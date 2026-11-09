@@ -1,0 +1,106 @@
+import { apiFetch } from './api';
+
+export interface PEQBand {
+  band: number;
+  type: 'Peak' | 'LowShelf' | 'HighShelf';
+  frequency: number;
+  gain: number;
+  q_factor: number;
+}
+
+export interface CustomConfigDB {
+  id: string;
+  usuario_id: string;
+  headphone_id: string;
+  source_id: string | null;
+  parent_profile_id?: string | null;
+  config_name: string;
+  peq_settings: PEQBand[];
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface DSPProfileDB {
+  id: string;
+  headphone_id: string;
+  target_id: string | null;
+  target_name: string | null;
+  is_official: boolean;
+  created_at: string;
+  author?: string | null;        // AutoEQ, oratory1990, Rtings/AutoEQ...
+  details?: string | null;       // ej. "Measured by crinacle" o "Harman Target"
+  measured_by?: string | null;
+  preamp_db?: number | string | null;
+  bandas?: number;
+  atribucion?: string | null;
+  peq_parameters?: PEQBand[];
+}
+
+export interface CrearConfigDTO {
+  headphone_id: string;
+  source_id?: string | null;
+  parent_profile_id?: string | null;
+  config_name: string;
+  peq_settings: PEQBand[];
+  is_active?: boolean;
+}
+
+export const peqService = {
+  // Obtener las configuraciones personalizadas del usuario
+  async getCustomConfigs(usuarioId: string): Promise<CustomConfigDB[]> {
+    const data = await apiFetch<{ custom_configs?: CustomConfigDB[] }>(`/usuarios/${usuarioId}/custom-configs`, {
+      auth: true,
+      errorPorDefecto: 'Error al obtener configuraciones PEQ'
+    });
+    return data.custom_configs || [];
+  },
+
+  // Crear una nueva configuración personalizada
+  async crearConfig(usuarioId: string, payload: CrearConfigDTO): Promise<CustomConfigDB> {
+    const data = await apiFetch<{ config_creada: CustomConfigDB }>(`/usuarios/${usuarioId}/custom-configs`, {
+      method: 'POST',
+      body: payload,
+      auth: true,
+      errorPorDefecto: 'Error al guardar configuración PEQ'
+    });
+    return data.config_creada;
+  },
+
+  // Modificar ganancias, frecuencias o estado de activación
+  async actualizarConfig(usuarioId: string, id: string, payload: Partial<CrearConfigDTO>): Promise<CustomConfigDB> {
+    const data = await apiFetch<{ config_actualizada: CustomConfigDB }>(`/usuarios/${usuarioId}/custom-configs/${id}`, {
+      method: 'PUT',
+      body: payload,
+      auth: true,
+      errorPorDefecto: 'Error al actualizar ecualización PEQ'
+    });
+    return data.config_actualizada;
+  },
+
+  // Eliminar configuración
+  async eliminarConfig(usuarioId: string, id: string): Promise<void> {
+    await apiFetch(`/usuarios/${usuarioId}/custom-configs/${id}`, {
+      method: 'DELETE',
+      auth: true,
+      errorPorDefecto: 'Error al eliminar perfil PEQ'
+    });
+  },
+
+  // Obtener perfiles de fábrica oficiales para un auricular
+  async getOfficialProfiles(headphoneId: string): Promise<DSPProfileDB[]> {
+    const data = await apiFetch<{ profiles?: DSPProfileDB[] }>(`/headphones/${headphoneId}/dsp-profiles?oficial=true`, {
+      errorPorDefecto: 'Error al obtener perfiles oficiales'
+    });
+    return data.profiles || [];
+  },
+
+  // Clonar perfil oficial a la biblioteca del usuario autenticado
+  async clonarOficial(headphoneId: string, profileId: string): Promise<CustomConfigDB> {
+    const data = await apiFetch<{ config_custom: CustomConfigDB }>(`/headphones/${headphoneId}/dsp-profiles/${profileId}/clone`, {
+      method: 'POST',
+      auth: true,
+      errorPorDefecto: 'Error al clonar perfil oficial'
+    });
+    return data.config_custom;
+  }
+};

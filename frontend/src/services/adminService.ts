@@ -1,0 +1,55 @@
+import { API_URL, apiFetch, sesion } from './api';
+
+export interface ResumenAdmin {
+  usuarios: number;
+  administradores: number;
+  auriculares: number;
+  fuentes: number;
+  mediciones: number;
+  curvas_objetivo: number;
+  perfiles_oficiales: number;
+  perfiles_de_usuarios: number;
+  setups: number;
+  equipos_en_inventarios: number;
+  ultima_importacion: string | null;
+}
+
+export type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
+// Respuesta cruda para el explorador de API: no lanza error ante un 4xx/5xx, lo muestra
+export interface RespuestaCruda {
+  status: number;
+  ok: boolean;
+  ms: number;
+  data: unknown;
+}
+
+export const adminService = {
+  async resumen(): Promise<ResumenAdmin> {
+    return apiFetch<ResumenAdmin>('/admin/resumen', { auth: true, errorPorDefecto: 'No se pudo cargar el resumen' });
+  },
+
+  // CRUD genérico de la API (lanza el error del backend si falla)
+  async enviar<T = unknown>(method: Metodo, path: string, body?: unknown): Promise<T> {
+    return apiFetch<T>(path, { method, body, auth: true, errorPorDefecto: `Error en ${method} ${path}` });
+  },
+
+  // Explorador: cualquier endpoint, con la sesión del admin; un 401 no cierra la sesión del panel
+  async pedirCrudo(method: Metodo, path: string, body?: unknown, conSesion = true): Promise<RespuestaCruda> {
+    const headers: Record<string, string> = {};
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const token = sesion.getToken();
+    if (conSesion && token) headers['Authorization'] = `Bearer ${token}`;
+
+    const inicio = performance.now();
+    const res = await fetch(`${API_URL}${path.startsWith('/') ? path : `/${path}`}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined
+    });
+    const texto = await res.text();
+    let data: unknown = texto;
+    try { data = texto ? JSON.parse(texto) : null; } catch { /* respuesta de texto */ }
+    return { status: res.status, ok: res.ok, ms: Math.round(performance.now() - inicio), data };
+  }
+};

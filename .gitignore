@@ -1,0 +1,28 @@
+# Dependencias
+node_modules/
+
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.csr
+*.srl
+
+# Builds (web y la futura app de escritorio)
+dist/
+dist-escritorio/
+build/
+
+# Logs y archivos temporales
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Respaldos locales de la base (contienen hashes de contraseñas)
+backups/
+
+# Caché de datasets descargados por backend/scripts/importarDatos (se regenera)
+database/datos_fuente/
