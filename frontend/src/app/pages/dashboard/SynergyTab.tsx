@@ -196,7 +196,7 @@ export function SynergyTab({ usuario, catalog, selectedHpId, setSelectedHpId, se
                 role="meter" aria-valuemin={0} aria-valuemax={200} aria-valuenow={r?.pct ?? 0} aria-label="Potencia disponible respecto de la necesaria"
               >
                 <div
-                  className="h-full bg-gradient-to-r from-[var(--c-secondary)] via-[var(--c-primary)] to-emerald-500 rounded-full transition-all duration-700 ease-out"
+                  className="h-full bg-linear-to-r from-[var(--c-secondary)] via-[var(--c-primary)] to-emerald-500 rounded-full transition-all duration-700 ease-out"
                   style={{ width: `${Math.min(100, ((r?.pct ?? 0) / 200) * 100)}%` }}
                 />
               </div>

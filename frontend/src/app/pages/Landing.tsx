@@ -89,13 +89,13 @@ export function Landing() {
           {/* Logo y Nombre */}
           <div className="flex items-center gap-3 cursor-pointer group" onClick={() => scrollTo('hero')}>
             <div className={cn(
-              "w-10 h-10 rounded-[14px] flex items-center justify-center bg-gradient-to-br shadow-md transition-transform group-hover:scale-105 group-hover:rotate-3",
+              "w-10 h-10 rounded-[14px] flex items-center justify-center bg-linear-to-br shadow-md transition-transform group-hover:scale-105 group-hover:rotate-3",
               "from-[var(--c-secondary)] to-[var(--c-primary)]"
             )}>
               <Activity className="w-6 h-6 text-white" />
             </div>
             <span className={cn(
-              "font-extrabold text-2xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r",
+              "font-extrabold text-2xl tracking-tight bg-clip-text text-transparent bg-linear-to-r",
               "from-[var(--c-primary)] to-[var(--c-secondary)]"
             )}>
               MixxMatch
@@ -162,7 +162,7 @@ export function Landing() {
                 "bg-[var(--c-card-bg)] hover:border-[var(--c-primary)] text-[var(--c-text)] shadow-sm hover:scale-[1.02]"
               )}
             >
-              <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-[var(--c-secondary)] to-[var(--c-primary)] flex items-center justify-center text-white text-xs font-black shadow-inner">
+              <div className="w-6 h-6 rounded-lg bg-linear-to-br from-[var(--c-secondary)] to-[var(--c-primary)] flex items-center justify-center text-white text-xs font-black shadow-inner">
                 {usuario.username.charAt(0).toUpperCase()}
               </div>
               <span className="max-w-[120px] truncate">{usuario.username}</span>
@@ -217,7 +217,7 @@ export function Landing() {
               <h1 className="text-5xl md:text-7xl font-extrabold leading-[1.15] tracking-tight mb-6">
                 Tu música, <br />
                 <span className={cn(
-                  "bg-clip-text text-transparent bg-gradient-to-r",
+                  "bg-clip-text text-transparent bg-linear-to-r",
                   "from-[var(--c-secondary)] via-[var(--c-primary)] to-[var(--c-accent)]"
                 )}>
                   exactamente como te gusta.
@@ -230,7 +230,7 @@ export function Landing() {
               <div className="flex flex-col sm:flex-row gap-4">
                 <Link to="/dashboard" className={cn(
                   "flex items-center justify-center gap-3 px-8 py-4 rounded-2xl font-bold text-white shadow-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl active:translate-y-0",
-                  "bg-gradient-to-r from-[var(--c-secondary)] to-[var(--c-primary)]"
+                  "bg-linear-to-r from-[var(--c-secondary)] to-[var(--c-primary)]"
                 )}>
                   Explorar App Web
                 </Link>
@@ -358,14 +358,14 @@ export function Landing() {
               )} style={{ boxShadow: `0 20px 60px var(--c-shadow)` }}>
                 <div className={cn(
                   "absolute top-0 left-0 w-full h-1.5",
-                  "bg-gradient-to-r from-[var(--c-primary)] to-[var(--c-secondary)]"
+                  "bg-linear-to-r from-[var(--c-primary)] to-[var(--c-secondary)]"
                 )} />
                 <div className="flex items-center gap-4 mb-8">
                   <div className="p-4 rounded-2xl shadow-inner bg-[var(--c-secondary-light)] text-[var(--c-secondary-dark)]">
                     <Monitor className="w-7 h-7" />
                   </div>
                   <h3 className={cn(
-                    "text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r",
+                    "text-2xl font-extrabold text-transparent bg-clip-text bg-linear-to-r",
                     "from-[var(--c-primary)] to-[var(--c-secondary)]"
                   )}>
                     MixxMatch Desktop

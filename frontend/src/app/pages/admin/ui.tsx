@@ -4,7 +4,7 @@ import { cn } from '../../components/ui/utils';
 
 export const CLASE_INPUT = 'w-full px-4 py-3 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] text-sm font-medium outline-none focus:border-[var(--c-primary)] transition-colors';
 export const CLASE_LABEL = 'text-[10px] font-bold text-[var(--c-text-muted)] uppercase tracking-wider block mb-1';
-export const BOTON_PRIMARIO = 'px-5 py-2.5 rounded-xl font-extrabold text-xs text-white bg-gradient-to-r from-[var(--c-secondary)] to-[var(--c-primary)] shadow-md hover:scale-[1.02] transition-all disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-2';
+export const BOTON_PRIMARIO = 'px-5 py-2.5 rounded-xl font-extrabold text-xs text-white bg-linear-to-r from-[var(--c-secondary)] to-[var(--c-primary)] shadow-md hover:scale-[1.02] transition-all disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-2';
 export const BOTON_SECUNDARIO = 'px-4 py-2.5 rounded-xl font-bold text-xs bg-[var(--c-bg)] border border-[var(--c-border)] hover:border-[var(--c-primary)] transition-colors disabled:opacity-50 flex items-center justify-center gap-2';
 export const BOTON_PELIGRO = 'px-4 py-2.5 rounded-xl font-extrabold text-xs text-rose-600 bg-rose-50 border border-rose-200 hover:bg-rose-100 transition-colors disabled:opacity-50 flex items-center justify-center gap-2';
 

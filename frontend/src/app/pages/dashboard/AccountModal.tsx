@@ -60,7 +60,7 @@ export function AccountModal({ usuario, onClose, onLogout, onCuentaEliminada }: 
         </button>
 
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[var(--c-secondary)] to-[var(--c-primary)] flex items-center justify-center text-white text-xl font-black shadow-md">
+          <div className="w-14 h-14 rounded-2xl bg-linear-to-br from-[var(--c-secondary)] to-[var(--c-primary)] flex items-center justify-center text-white text-xl font-black shadow-md">
             {usuario.username.charAt(0).toUpperCase()}
           </div>
           <div>
@@ -268,7 +268,7 @@ function SeccionSeguridad({ usuario, onCuentaEliminada }: { usuario: Usuario; on
         <button
           type="submit"
           disabled={cambiando}
-          className="w-full py-3.5 rounded-2xl font-extrabold text-sm text-white bg-gradient-to-r from-[var(--c-secondary)] to-[var(--c-primary)] shadow-[var(--c-shadow)] hover:scale-[1.02] active:scale-100 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:pointer-events-none"
+          className="w-full py-3.5 rounded-2xl font-extrabold text-sm text-white bg-linear-to-r from-[var(--c-secondary)] to-[var(--c-primary)] shadow-[var(--c-shadow)] hover:scale-[1.02] active:scale-100 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:pointer-events-none"
         >
           {cambiando ? <><Loader2 className="w-4 h-4 animate-spin" /> Guardando…</> : 'Cambiar contraseña'}
         </button>

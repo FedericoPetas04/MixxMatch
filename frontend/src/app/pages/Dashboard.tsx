@@ -321,7 +321,7 @@ export function Dashboard() {
               {funcionDisponible('recomendador') && (
                 <button
                   onClick={() => setIsWizardOpen(true)}
-                  className="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider bg-gradient-to-r from-[var(--c-secondary)] to-[var(--c-primary)] text-white shadow-md hover:scale-105 transition-all"
+                  className="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider bg-linear-to-r from-[var(--c-secondary)] to-[var(--c-primary)] text-white shadow-md hover:scale-105 transition-all"
                 >
                   <Wand2 className="w-4 h-4" aria-hidden="true" /> <span className="hidden sm:inline">Recomendador</span>
                 </button>
@@ -335,7 +335,7 @@ export function Dashboard() {
                     aria-expanded={isUserMenuOpen}
                     className="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-full bg-[var(--c-card-bg)] border border-[var(--c-border)] hover:border-[var(--c-primary)] shadow-sm transition-all text-xs font-bold"
                   >
-                    <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[var(--c-secondary)] to-[var(--c-primary)] flex items-center justify-center text-white text-xs font-black shadow-inner">
+                    <div className="w-7 h-7 rounded-full bg-linear-to-br from-[var(--c-secondary)] to-[var(--c-primary)] flex items-center justify-center text-white text-xs font-black shadow-inner">
                       {usuario.username.charAt(0).toUpperCase()}
                     </div>
                     <span className="hidden sm:inline max-w-[100px] truncate text-[var(--c-text)]">{usuario.username}</span>

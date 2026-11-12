@@ -465,7 +465,7 @@ function NewPresetModal({ catalog, hpInicial, onClose, onCreate }: {
 
           <button
             type="submit"
-            className="w-full py-3.5 rounded-2xl font-extrabold text-sm text-white bg-gradient-to-r from-[var(--c-secondary)] to-[var(--c-primary)] shadow-md hover:scale-[1.02] transition-all mt-4"
+            className="w-full py-3.5 rounded-2xl font-extrabold text-sm text-white bg-linear-to-r from-[var(--c-secondary)] to-[var(--c-primary)] shadow-md hover:scale-[1.02] transition-all mt-4"
           >
             Guardar Configuración
           </button>

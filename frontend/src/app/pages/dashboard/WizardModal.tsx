@@ -336,7 +336,7 @@ export function WizardModal({ usuario, catalog, onClose, onApply }: WizardModalP
           ) : (
             <button
               onClick={aplicar}
-              className="px-6 py-2.5 rounded-xl font-extrabold text-xs bg-gradient-to-r from-[var(--c-secondary)] to-[var(--c-primary)] text-white shadow-md hover:scale-105 transition-all"
+              className="px-6 py-2.5 rounded-xl font-extrabold text-xs bg-linear-to-r from-[var(--c-secondary)] to-[var(--c-primary)] text-white shadow-md hover:scale-105 transition-all"
             >
               Aplicar al Setup
             </button>

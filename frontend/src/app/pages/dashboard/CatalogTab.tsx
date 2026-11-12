@@ -400,7 +400,7 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory }: C
             <button
               onClick={() => setComparando(true)}
               disabled={itemsAComparar.length < 2}
-              className="px-4 py-1.5 rounded-full text-white bg-gradient-to-r from-[var(--c-secondary)] to-[var(--c-primary)] disabled:opacity-40"
+              className="px-4 py-1.5 rounded-full text-white bg-linear-to-r from-[var(--c-secondary)] to-[var(--c-primary)] disabled:opacity-40"
             >
               Comparar
             </button>
