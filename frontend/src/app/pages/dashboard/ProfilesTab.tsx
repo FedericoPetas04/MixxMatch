@@ -11,7 +11,10 @@ import { type CatalogItem } from '../../../services/catalogService';
 import { peqService, type CustomConfigDB, type DSPProfileDB, type PEQBand } from '../../../services/peqService';
 import { DynamicPEQGraph, ProfileList, LiveDpsMonitor, ExportPeqPanel } from './PeqComponents';
 import { ResultadoEqGraph } from './ResultadoEqGraph';
+import { AutoEqPanel } from './AutoEqPanel';
+import { EscuchaEq } from './EscuchaEq';
 import { importarTextoEq } from './peq';
+import { funcionDisponible } from '../../../plataforma/funciones';
 import { cn } from '../../components/ui/utils';
 
 interface ProfilesTabProps {
@@ -118,6 +121,16 @@ export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, s
     setIdsConCambios(prev => new Set(prev).add(updatedConfig.id));
   };
 
+  // AutoEQ: reemplaza las bandas del perfil seleccionado (quedan sin guardar, para escucharlas antes)
+  const handleAplicarAutoEq = (bandas: PEQBand[]) => {
+    if (!selectedConfig) return;
+    const actualizado = { ...selectedConfig, peq_settings: bandas };
+    setSelectedConfig(actualizado);
+    setConfigs(prev => prev.map(c => c.id === actualizado.id ? actualizado : c));
+    setIdsConCambios(prev => new Set(prev).add(actualizado.id));
+    toast.success('EQ generado aplicado: escuchalo y guardá los cambios si te convence');
+  };
+
   const handleGuardarCambios = async () => {
     if (!usuario?.id || !selectedConfig) return;
     try {
@@ -198,6 +211,8 @@ export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, s
   };
 
   const hpSeleccionadoNombre = catalog.find(c => c.id === selectedHpId)?.name || 'Auricular';
+  // AutoEQ trabaja sobre el auricular del perfil abierto o, si no hay ninguno, sobre el de la cadena
+  const hpAutoEq = catalog.find(c => c.id === (selectedConfig?.headphone_id || selectedHpId));
 
   return (
     <div className="space-y-8 relative">
@@ -316,6 +331,15 @@ export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, s
         </div>
 
         <div className="lg:col-span-2 space-y-8">
+          {funcionDisponible('autoEq') && (
+            <AutoEqPanel
+              hp={hpAutoEq}
+              catalog={catalog}
+              nombrePerfil={selectedConfig?.config_name}
+              onAplicar={selectedConfig ? handleAplicarAutoEq : undefined}
+              onCrear={(nombre, bandas) => handleCreateNewConfig(nombre, hpAutoEq?.id || '', bandas)}
+            />
+          )}
           {selectedConfig ? (
             <>
               <ResultadoEqGraph
@@ -332,7 +356,13 @@ export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, s
                 isBypass={isBypassActive}
                 setIsBypass={setIsBypassActive}
               />
-              <ExportPeqPanel activeConfig={selectedConfig} />
+              {funcionDisponible('escuchaEq') && (
+                <EscuchaEq
+                  bandas={isBypassActive ? [] : selectedConfig.peq_settings}
+                  descripcion={`Escuchá «${selectedConfig.config_name}» tal como está ahora, aunque no hayas guardado los cambios.`}
+                />
+              )}
+              <ExportPeqPanel nombre={selectedConfig.config_name} bandas={selectedConfig.peq_settings} />
             </>
           ) : (
             <div className="p-12 text-center rounded-[2rem] border border-[var(--c-border)] text-[var(--c-text-muted)] font-medium bg-[var(--c-card-bg)]">

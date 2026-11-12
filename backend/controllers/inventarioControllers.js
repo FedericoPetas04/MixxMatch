@@ -1,4 +1,5 @@
 const db = require('../db');
+const { equiposAccesibles } = require('../utils/acceso');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_NOTAS = 500;
@@ -51,6 +52,11 @@ const agregarAlInventario = async (req, res, next) => {
     if (errorNotas) return res.status(400).json({ error: errorNotas });
 
     try {
+        // Del catálogo o propio del usuario (no el equipo privado de otro)
+        const usuarioId = req.params.usuarioId;
+        if (!(await equiposAccesibles(usuarioId, tipo === 'headphone' ? { headphones: [item_id] } : { sources: [item_id] }))) {
+            return res.status(404).json({ error: 'Ese equipo no existe en el catálogo.' });
+        }
         const { rows } = await db.query(
             `INSERT INTO usuario_inventario (usuario_id, ${columna}, notas)
              VALUES ($1, $2, $3)
@@ -86,13 +92,13 @@ const sincronizarInventario = async (req, res, next) => {
         // Solo se insertan los que existen en el catálogo; los demás se ignoran
         const { rowCount: auriculares } = await db.query(
             `INSERT INTO usuario_inventario (usuario_id, headphone_id)
-             SELECT $1, h.id FROM headphones h WHERE h.id = ANY($2::uuid[])
+             SELECT $1, h.id FROM headphones h WHERE h.id = ANY($2::uuid[]) AND (h.propietario_id IS NULL OR h.propietario_id = $1)
              ON CONFLICT DO NOTHING`,
             [req.params.usuarioId, headphone_ids]
         );
         const { rowCount: fuentes } = await db.query(
             `INSERT INTO usuario_inventario (usuario_id, source_id)
-             SELECT $1, s.id FROM sources s WHERE s.id = ANY($2::uuid[])
+             SELECT $1, s.id FROM sources s WHERE s.id = ANY($2::uuid[]) AND (s.propietario_id IS NULL OR s.propietario_id = $1)
              ON CONFLICT DO NOTHING`,
             [req.params.usuarioId, source_ids]
         );

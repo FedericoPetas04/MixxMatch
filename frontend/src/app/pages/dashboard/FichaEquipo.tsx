@@ -162,7 +162,7 @@ export function FichaEquipo({ item, onClose }: { item: CatalogItem; onClose: () 
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--c-border)]">
             <p className="text-[10px] font-semibold text-[var(--c-text-muted)]">
-              Datos: {detalle.fuente_datos?.nombre || 's/d'}{detalle.fuente_datos?.licencia ? ` (${detalle.fuente_datos.licencia})` : ''}
+              Datos: {item.propio ? 'cargados por vos (equipo propio, privado)' : detalle.fuente_datos?.nombre || 's/d'}{detalle.fuente_datos?.licencia ? ` (${detalle.fuente_datos.licencia})` : ''}
             </p>
             {detalle.source_url && (
               <a href={detalle.source_url} target="_blank" rel="noopener noreferrer" className="text-[11px] font-extrabold text-[var(--c-primary)] flex items-center gap-1 hover:underline">

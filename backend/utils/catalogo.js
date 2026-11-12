@@ -6,7 +6,6 @@ const ENUMS = {
     acoustic_design: ['abierto', 'semi_abierto', 'cerrado'],
     driver_type: ['dinamico', 'planar_magnetico', 'balanced_armature', 'electrostatico', 'hibrido', 'otro'],
     sound_signature: ['analitico', 'calido', 'V', 'neutro', 'brillante', 'oscuro'],
-    tier: ['entrada', 'intermedio', 'gama_alta'],
     tipo_fuente: ['DAC', 'amplificador', 'DAP', 'interfaz_audio', 'DAC/Amp', 'receptor_bluetooth'],
     form_factor_fuente: ['desktop', 'portable', 'dongle'],
     rated_output: ['se', 'bal'],
@@ -75,7 +74,6 @@ const REGLAS_AURICULAR = {
     acoustic_design: { enum: ENUMS.acoustic_design },
     driver_type: { enum: ENUMS.driver_type },
     sound_signature: { enum: ENUMS.sound_signature },
-    tier: { enum: ENUMS.tier },
     needs_energizer: { tipo: 'booleano' },
     source_url: { tipo: 'texto', max: 2000 }
 };
@@ -85,7 +83,6 @@ const REGLAS_FUENTE = {
     model: { tipo: 'texto', max: 100 },
     type: { enum: ENUMS.tipo_fuente },
     form_factor: { enum: ENUMS.form_factor_fuente },
-    tier: { enum: ENUMS.tier },
     sound_profile: { enum: ENUMS.sound_signature },
     power_output_mw: { tipo: 'potencia' },
     power_rated_output: { enum: ENUMS.rated_output },

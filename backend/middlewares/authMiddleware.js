@@ -44,4 +44,22 @@ const requerirAutenticacion = async (req, res, next) => {
     }
 }
 
-module.exports = { requerirAutenticacion };
+// Para rutas públicas que muestran algo más a su dueño (por ejemplo, la ficha de un equipo propio):
+// si llega un token válido deja el usuario en req.usuario; si no llega o no es válido, sigue como anónimo
+const autenticacionOpcional = async (req, res, next) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return next();
+    try {
+        const decoded = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET, { algorithms: ['HS256'] });
+        const { rows } = await db.query('SELECT id, username, email, role, token_version FROM usuarios WHERE id = $1', [decoded.id]);
+        if (rows.length > 0 && rows[0].token_version === decoded.tv) {
+            const { token_version, ...usuario } = rows[0];
+            req.usuario = usuario;
+        }
+    } catch {
+        // Token vencido o inválido: la ruta es pública, se atiende como anónimo
+    }
+    next();
+};
+
+module.exports = { requerirAutenticacion, autenticacionOpcional };

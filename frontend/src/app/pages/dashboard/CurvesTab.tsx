@@ -4,7 +4,7 @@
 // =========================================================================
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Layers, AlertTriangle, Loader2, SlidersHorizontal, RotateCcw } from 'lucide-react';
+import { Layers, AlertTriangle, Loader2, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { type CatalogItem } from '../../../services/catalogService';
@@ -13,18 +13,13 @@ import {
   GRILLA, MARCAS_EJE, enGrilla, etiquetaFrecuencia, familiaRig, targetPorDefecto, useMediciones,
   suavizar, ajustarTarget, desvioRms, SIN_AJUSTES, type AjustesTarget
 } from './curvas';
+import { PanelAjustesTarget } from './ControlesCurvas';
 
 const SUAVIZADOS = [
   { valor: 0, label: 'Sin suavizar' },
   { valor: 12, label: '1/12 oct' },
   { valor: 6, label: '1/6 oct' },
   { valor: 3, label: '1/3 oct' }
-];
-
-const AJUSTES: { id: keyof AjustesTarget; label: string; min: number; max: number; paso: number; unidad: string }[] = [
-  { id: 'graves', label: 'Graves (shelf 105 Hz)', min: -10, max: 10, paso: 0.5, unidad: 'dB' },
-  { id: 'agudos', label: 'Agudos (shelf 10 kHz)', min: -10, max: 10, paso: 0.5, unidad: 'dB' },
-  { id: 'inclinacion', label: 'Inclinación', min: -1.5, max: 1.5, paso: 0.1, unidad: 'dB/oct' }
 ];
 
 export function CurvesTab({ catalog, selectedHpId }: { catalog: CatalogItem[]; selectedHpId: string }) {
@@ -203,33 +198,7 @@ export function CurvesTab({ catalog, selectedHpId }: { catalog: CatalogItem[]; s
           </label>
         </div>
 
-        {verAjustes && (
-          <div className="p-4 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] grid grid-cols-1 md:grid-cols-3 gap-4">
-            {AJUSTES.map(a => (
-              <div key={a.id} className="space-y-1">
-                <label htmlFor={`ajuste-${a.id}`} className="flex justify-between text-[11px] font-bold text-[var(--c-text-muted)]">
-                  <span>{a.label}</span>
-                  <span className="text-[var(--c-primary)]">{ajustes[a.id] > 0 ? '+' : ''}{ajustes[a.id]} {a.unidad}</span>
-                </label>
-                <input
-                  id={`ajuste-${a.id}`}
-                  type="range" min={a.min} max={a.max} step={a.paso}
-                  value={ajustes[a.id]}
-                  onChange={(e) => setAjustes(prev => ({ ...prev, [a.id]: Number(e.target.value) }))}
-                  className="w-full accent-[var(--c-primary)] cursor-pointer"
-                />
-              </div>
-            ))}
-            <div className="md:col-span-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[10px] font-semibold text-[var(--c-text-muted)]">
-                Adaptá el target a tu gusto (por ejemplo, más graves o un agudo más suave) antes de comparar o ecualizar.
-              </p>
-              <button onClick={() => setAjustes(SIN_AJUSTES)} className="text-[11px] font-extrabold text-[var(--c-primary)] flex items-center gap-1 hover:underline">
-                <RotateCcw className="w-3 h-3" /> Restablecer
-              </button>
-            </div>
-          </div>
-        )}
+        {verAjustes && <PanelAjustesTarget ajustes={ajustes} onChange={setAjustes} />}
 
         {(desvioA !== null || desvioB !== null) && (
           <div className="flex flex-wrap gap-2 text-[11px] font-bold">

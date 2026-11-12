@@ -58,7 +58,7 @@ npm run dev                 # http://localhost:5173
 |---|---|---|
 | backend | `npm test` | Tests de validaciones, conversiones e importador |
 | backend | `npm run datos:importar` | Importa el catálogo (upsert, conserva los IDs) |
-| frontend | `npm test` | Tests de sinergia, PEQ, curvas y plataforma |
+| frontend | `npm test` | Tests de sinergia (con amplificador), PEQ, AutoEQ, exportación, curvas y plataforma |
 | frontend | `npm run typecheck` | Chequeo de tipos |
 | frontend | `npm run build` | Build web en `dist/` |
 | frontend | `npm run dev:escritorio` / `build:escritorio` | El mismo frontend en modo "escritorio" (ver abajo) |

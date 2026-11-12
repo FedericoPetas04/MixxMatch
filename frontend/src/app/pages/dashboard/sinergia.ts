@@ -20,6 +20,9 @@ export interface OpcionesSinergia {
   splObjetivo?: number;
   // Preamp del EQ activo (negativo). Un preamp de -6 dB pide 4 veces más potencia para el mismo volumen
   preampDb?: number;
+  // Amplificador separado entre el DAC y el auricular: la potencia, la impedancia de salida
+  // y el ruido salen del último eslabón (el amplificador), no del DAC
+  amplificador?: CatalogItem | null;
 }
 
 export interface ResultadoSinergia {
@@ -45,6 +48,8 @@ export interface ResultadoSinergia {
   hissAudible?: boolean;
   splObjetivo: number;
   preampDb: number;
+  // Qué equipo alimenta al auricular
+  etapa: 'fuente' | 'amplificador';
 }
 
 const numero = (v: unknown): number | null => {
@@ -85,10 +90,12 @@ export function estimarHiss(hp: CatalogItem, src: CatalogItem): { hissDb: number
  * de impedancias (regla de 1/8), el ruido de fondo y el margen de volumen.
  * Usa la sensibilidad normalizada a dB SPL/mW.
  */
-export function calcularSinergia(hp: CatalogItem, src: CatalogItem, opciones: OpcionesSinergia = {}): ResultadoSinergia {
+export function calcularSinergia(hp: CatalogItem, fuente: CatalogItem, opciones: OpcionesSinergia = {}): ResultadoSinergia {
   const splObjetivo = opciones.splObjetivo ?? SPL_OBJETIVO_DB;
   const preampDb = Math.min(0, opciones.preampDb ?? 0);
-  const base = { splObjetivo, preampDb };
+  // La etapa analógica que ve el auricular: el amplificador si lo hay, si no la fuente
+  const src = opciones.amplificador ?? fuente;
+  const base = { splObjetivo, preampDb, etapa: (opciones.amplificador ? 'amplificador' : 'fuente') as ResultadoSinergia['etapa'] };
   const sensibilidadDudosa = SENSIBILIDAD_DUDOSA.has(hp.sensitivityBasis || '');
   const impedancia = evaluarImpedancia(hp, src);
 
@@ -137,7 +144,9 @@ export function resumirSinergia(r: ResultadoSinergia): { nivel: 'ok' | 'warning'
       ? 'Auricular electrostático: necesita un energizador dedicado, no un amplificador común.'
       : r.motivo === 'sin_sensibilidad'
         ? 'El fabricante no publica la sensibilidad del auricular: no se puede evaluar la potencia.'
-        : 'La fuente no publica su potencia de salida: no se puede evaluar la cadena.';
+        : r.etapa === 'amplificador'
+          ? 'El amplificador no publica su potencia de salida: no se puede evaluar la cadena.'
+          : 'La fuente no publica su potencia de salida: no se puede evaluar la cadena.';
     return { nivel: 'ok', mensaje };
   }
 
@@ -151,7 +160,7 @@ export function resumirSinergia(r: ResultadoSinergia): { nivel: 'ok' | 'warning'
   const sufijo = avisos ? ` ${avisos}` : '';
 
   if (r.nivel === 'insuficiente') {
-    return { nivel: 'warning', mensaje: `⚠️ Cuello de botella: la fuente no llega a ${r.splObjetivo} dB SPL limpios con este auricular.${sufijo}` };
+    return { nivel: 'warning', mensaje: `⚠️ Cuello de botella: ${r.etapa === 'amplificador' ? 'el amplificador' : 'la fuente'} no llega a ${r.splObjetivo} dB SPL limpios con este auricular.${sufijo}` };
   }
   if (r.nivel === 'aceptable') {
     return { nivel: 'warning', mensaje: `Potencia justa: alcanza el volumen, pero con poco margen para picos.${sufijo}` };

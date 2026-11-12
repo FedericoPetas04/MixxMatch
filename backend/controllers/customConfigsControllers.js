@@ -1,5 +1,6 @@
 const db = require('../db');
 const { validarBandasPEQ, validarNombre, validarBooleanoOpcional } = require('../utils/validaciones');
+const { equiposAccesibles } = require('../utils/acceso');
 
 //Obtener configuraciones guardadas del usuario
 const obtenerConfiguracionesUsuario = async (req, res, next) => {
@@ -74,6 +75,12 @@ const crearConfiguracionUsuario = async (req, res, next) => {
 
         await client.query('BEGIN');
 
+        // Solo equipos del catálogo o propios del usuario (no los equipos privados de otro)
+        if (!(await equiposAccesibles(usuarioId, { headphones: [headphone_id], sources: [source_id] }, client))) {
+            await client.query('ROLLBACK');
+            return res.status(400).json({ error: 'El auricular, fuente o perfil padre especificado no existe en el catálogo.' });
+        }
+
         if (is_active === true) {
             await client.query('UPDATE usuario_custom_configs SET is_active = false WHERE usuario_id = $1 AND headphone_id = $2', [usuarioId, headphone_id]);
         }
@@ -140,6 +147,11 @@ const actualizarConfiguracionUsuario = async (req, res, next) => {
         console.log(`[DB] Actualizando configuración ID: ${id} para usuario ID: ${usuarioId}`);
 
         await client.query('BEGIN');
+
+        if (source_id && !(await equiposAccesibles(usuarioId, { sources: [source_id] }, client))) {
+            await client.query('ROLLBACK');
+            return res.status(400).json({ error: 'La fuente especificada no existe en el catálogo.' });
+        }
 
         if (is_active === true) {
             const configInfo = await client.query('SELECT headphone_id FROM usuario_custom_configs WHERE id = $1 AND usuario_id = $2', [id, usuarioId]);

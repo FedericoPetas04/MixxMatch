@@ -2,7 +2,7 @@
 // MIXXMATCH - DASHBOARD PRINCIPAL (LABORATORIO DE AUDIO & CONTROL DSP)
 // =========================================================================
 import React, { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
-import { Search, Settings2, BarChart2, Zap, FolderHeart, Wand2, X, Disc3, User, LogOut, ChevronDown, Shield, ListMusic } from 'lucide-react';
+import { Search, Settings2, SlidersHorizontal, Zap, Wand2, X, Disc3, User, LogOut, ChevronDown, Shield, ListMusic } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast, Toaster } from 'sonner';
@@ -10,6 +10,8 @@ import { authService, type Usuario } from '../../services/authService';
 import { catalogService, type CatalogItem } from '../../services/catalogService';
 import { setupsService, type SetupUsuario } from '../../services/setupsService';
 import { inventarioService } from '../../services/inventarioService';
+import { equiposPropiosService, type TipoEquipo, type DatosAuricularPropio, type DatosFuentePropia } from '../../services/equiposPropiosService';
+import { type Ambiente } from '../../services/cuentaService';
 import { cn } from '../components/ui/utils';
 import { InventorySidebar } from './dashboard/InventorySidebar';
 import { funcionDisponible, type IdFuncion } from '../../plataforma/funciones';
@@ -18,28 +20,35 @@ import { SoloEn } from '../../plataforma/SoloEn';
 // Cada pestaña se carga bajo demanda para achicar el bundle inicial
 const SynergyTab = lazy(() => import('./dashboard/SynergyTab').then(m => ({ default: m.SynergyTab })));
 const CatalogTab = lazy(() => import('./dashboard/CatalogTab').then(m => ({ default: m.CatalogTab })));
-const CurvesTab = lazy(() => import('./dashboard/CurvesTab').then(m => ({ default: m.CurvesTab })));
+const AjustarSonidoTab = lazy(() => import('./dashboard/AjustarSonidoTab').then(m => ({ default: m.AjustarSonidoTab })));
 const SourcesTab = lazy(() => import('./dashboard/SourcesTab').then(m => ({ default: m.SourcesTab })));
 const DesktopControlTab = lazy(() => import('./dashboard/DesktopControlTab').then(m => ({ default: m.DesktopControlTab })));
-const ProfilesTab = lazy(() => import('./dashboard/ProfilesTab').then(m => ({ default: m.ProfilesTab })));
 // Los modales solo se abren con un clic: se cargan aparte
 const WizardModal = lazy(() => import('./dashboard/WizardModal').then(m => ({ default: m.WizardModal })));
 const AccountModal = lazy(() => import('./dashboard/AccountModal').then(m => ({ default: m.AccountModal })));
+const SetupsModal = lazy(() => import('./dashboard/SetupsModal').then(m => ({ default: m.SetupsModal })));
+const EquipoPropioModal = lazy(() => import('./dashboard/EquipoPropioModal').then(m => ({ default: m.EquipoPropioModal })));
 
-type TabId = 'catalog' | 'synergy' | 'curves' | 'profiles' | 'sources' | 'desktop';
+type TabId = 'catalog' | 'synergy' | 'ajustar' | 'sources' | 'desktop';
+type VistaAjuste = 'ecualizar' | 'comparar' | 'probar';
+const VISTAS: VistaAjuste[] = ['ecualizar', 'comparar', 'probar'];
+const VISTA_FUNCION: Record<VistaAjuste, IdFuncion> = { ecualizar: 'perfiles', comparar: 'curvas', probar: 'probarAntes' };
+// Links viejos (?tab=curves / ?tab=profiles) de antes de unir las pestañas en "Ajustar sonido"
+const TABS_VIEJAS: Record<string, VistaAjuste> = { curves: 'comparar', profiles: 'ecualizar' };
 
 // Cada pestaña declara a qué función del registro pertenece: si la función no está
 // disponible en esta plataforma (web o escritorio), la pestaña no se muestra
-const PESTANAS: { id: TabId; label: string; icon: typeof Search; funcion: IdFuncion }[] = [
+// (una pestaña con varias funciones se muestra si al menos una está disponible)
+const PESTANAS: { id: TabId; label: string; icon: typeof Search; funcion: IdFuncion | IdFuncion[] }[] = [
   { id: 'catalog', label: 'Catálogo', icon: Search, funcion: 'catalogo' },
   { id: 'synergy', label: 'Sinergia', icon: Zap, funcion: 'sinergia' },
-  { id: 'curves', label: 'Curvas A/B', icon: BarChart2, funcion: 'curvas' },
-  { id: 'profiles', label: 'Perfiles DSP', icon: FolderHeart, funcion: 'perfiles' },
+  { id: 'ajustar', label: 'Ajustar sonido', icon: SlidersHorizontal, funcion: Object.values(VISTA_FUNCION) },
   { id: 'sources', label: 'Fuentes Hi-Res', icon: Disc3, funcion: 'fuentesHiRes' },
   { id: 'desktop', label: 'Panel DAC', icon: Settings2, funcion: 'panelDac' }
 ];
-const PESTANAS_VISIBLES = PESTANAS.filter(p => funcionDisponible(p.funcion));
-const PESTANA_INICIAL: TabId = 'profiles';
+const PESTANAS_VISIBLES = PESTANAS.filter(p => (Array.isArray(p.funcion) ? p.funcion : [p.funcion]).some(f => funcionDisponible(f)));
+const VISTAS_VISIBLES = VISTAS.filter(v => funcionDisponible(VISTA_FUNCION[v]));
+const PESTANA_INICIAL: TabId = 'ajustar';
 
 // =========================================================================
 // COMPONENTE PRINCIPAL
@@ -47,37 +56,53 @@ const PESTANA_INICIAL: TabId = 'profiles';
 export function Dashboard() {
   // La pestaña activa vive en la URL (?tab=curves): se puede compartir el link y el botón "atrás" funciona
   const [searchParams, setSearchParams] = useSearchParams();
-  const tabEnUrl = searchParams.get('tab') as TabId | null;
-  const activeTab: TabId = PESTANAS_VISIBLES.some(p => p.id === tabEnUrl) ? tabEnUrl! : PESTANA_INICIAL;
+  const tabCruda = searchParams.get('tab') || '';
+  const tabEnUrl = (TABS_VIEJAS[tabCruda] ? 'ajustar' : tabCruda) as TabId;
+  const activeTab: TabId = PESTANAS_VISIBLES.some(p => p.id === tabEnUrl) ? tabEnUrl : PESTANA_INICIAL;
   const setActiveTab = (tab: TabId) => setSearchParams({ tab });
+  // Dentro de "Ajustar sonido", la vista también vive en la URL (?tab=ajustar&vista=comparar)
+  const vistaEnUrl = (TABS_VIEJAS[tabCruda] || searchParams.get('vista')) as VistaAjuste;
+  const vistaAjuste: VistaAjuste = VISTAS_VISIBLES.includes(vistaEnUrl) ? vistaEnUrl : VISTAS_VISIBLES[0];
+  const setVistaAjuste = (vista: VistaAjuste) => setSearchParams({ tab: 'ajustar', vista });
 
   const [selectedHpId, setSelectedHpId] = useState<string | ''>('');
   const [selectedSrcId, setSelectedSrcId] = useState<string | ''>('');
+  // Amplificador separado entre el DAC y el auricular ('' = no hay)
+  const [selectedAmpId, setSelectedAmpId] = useState<string | ''>('');
   const [inventory, setInventory] = useState<string[]>([]);
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [isLoadingCatalog, setIsLoadingCatalog] = useState(true);
   const [activeSetup, setActiveSetup] = useState<SetupUsuario | null>(null);
+  const [setups, setSetups] = useState<SetupUsuario[]>([]);
+  const [isSetupsOpen, setIsSetupsOpen] = useState(false);
+  const [equipoPropio, setEquipoPropio] = useState<{ abierto: boolean; equipo: CatalogItem | null }>({ abierto: false, equipo: null });
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  const [usuario, setUsuario] = useState<Usuario | null>(null);
+  const [usuario] = useState<Usuario | null>(() => authService.getUsuarioActual());
+  const usuarioId = usuario?.id ? String(usuario.id) : '';
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
-  // 1. Cargar catálogo
+  // 1. Cargar catálogo (con sesión incluye los equipos propios del usuario)
+  const recargarCatalogo = useCallback(async () => {
+    const items = await catalogService.getAllCatalog(usuarioId || undefined);
+    setCatalog(items);
+    return items;
+  }, [usuarioId]);
+
   useEffect(() => {
     const cargarCatalogoReal = async () => {
       try {
         setIsLoadingCatalog(true);
-        const items = await catalogService.getAllCatalog();
-        setCatalog(items);
+        const items = await recargarCatalogo();
 
-        const primerHp = items.find(i => i.type === 'headphone');
-        const primerSrc = items.find(i => i.type === 'source');
-        if (primerHp) setSelectedHpId(primerHp.id);
-        if (primerSrc) setSelectedSrcId(primerSrc.id);
+        const primerHp = items.find(i => i.type === 'headphone' && !i.propio);
+        const primerSrc = items.find(i => i.type === 'source' && !i.propio);
+        if (primerHp) setSelectedHpId(prev => prev || primerHp.id);
+        if (primerSrc) setSelectedSrcId(prev => prev || primerSrc.id);
       } catch {
         toast.error('No se pudo cargar el catálogo desde la base de datos');
       } finally {
@@ -88,10 +113,8 @@ export function Dashboard() {
     cargarCatalogoReal();
   }, []);
 
-  // 2. Sesión activa
+  // 2. Menú de usuario: se cierra al hacer clic afuera
   useEffect(() => {
-    setUsuario(authService.getUsuarioActual());
-
     const handleClickOutside = (e: MouseEvent) => {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
         setIsUserMenuOpen(false);
@@ -101,9 +124,10 @@ export function Dashboard() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // 3. Cargar el setup y el inventario guardados en la cuenta
+  // 3. Cargar los setups y el inventario guardados en la cuenta (una vez, cuando ya está el catálogo)
+  const catalogoListo = catalog.length > 0;
   useEffect(() => {
-    if (!usuario?.id || catalog.length === 0) return;
+    if (!usuario?.id || !catalogoListo) return;
     const usuarioId = String(usuario.id);
     const existe = (id: string) => catalog.some(c => c.id === id);
     const tipoDe = (id: string) => catalog.find(c => c.id === id)?.type;
@@ -111,13 +135,10 @@ export function Dashboard() {
     const cargarDatosUsuario = async () => {
       let setupActivo: SetupUsuario | undefined;
       try {
-        const setups = await setupsService.getSetups(usuarioId);
-        setupActivo = setups.find(s => s.is_active) || setups[0];
-        if (setupActivo) {
-          setActiveSetup(setupActivo);
-          setSelectedHpId(setupActivo.headphone.id);
-          setSelectedSrcId(setupActivo.source.id);
-        }
+        const lista = await setupsService.getSetups(usuarioId);
+        setSetups(lista);
+        setupActivo = lista.find(s => s.is_active);
+        if (setupActivo) aplicarSetup(setupActivo);
       } catch {
         console.warn('Sin setups previos para este usuario.');
       }
@@ -129,7 +150,7 @@ export function Dashboard() {
         // y los equipos del setup activo. Se suben una sola vez.
         const faltantes = [
           ...inventarioService.leerInventarioViejo(usuarioId),
-          ...(setupActivo ? [setupActivo.headphone.id, setupActivo.source.id] : [])
+          ...(setupActivo ? [setupActivo.headphone.id, setupActivo.source.id, setupActivo.amp?.id || ''] : [])
         ].filter(id => existe(id) && !enBase.includes(id));
         const unicos = [...new Set(faltantes)];
 
@@ -148,7 +169,7 @@ export function Dashboard() {
     };
 
     cargarDatosUsuario();
-  }, [usuario, catalog]);
+  }, [usuario, catalogoListo]);
 
   const handleLogout = async () => {
     await authService.logout();
@@ -156,24 +177,109 @@ export function Dashboard() {
     navigate('/auth');
   };
 
-  // Persiste la cadena auricular + fuente como setup activo del usuario
-  const guardarSetup = useCallback(async (hpId: string, srcId: string) => {
-    if (!usuario?.id) return;
-    try {
-      const hpItem = catalog.find(c => c.id === hpId);
-      const srcItem = catalog.find(c => c.id === srcId);
-      const nombreSetup = `${hpItem?.name || 'Auricular'} + ${srcItem?.name || 'DAC'}`.slice(0, 100);
-      const datos = { headphone_id: hpId, source_id: srcId, setup_name: nombreSetup, is_active: true };
+  // Carga la cadena de un setup en la pantalla
+  function aplicarSetup(s: SetupUsuario) {
+    setActiveSetup(s);
+    setSelectedHpId(s.headphone.id);
+    setSelectedSrcId(s.source.id);
+    setSelectedAmpId(s.amp?.id || '');
+  }
+  // Reemplaza un setup en la lista; si queda activo, los demás dejan de estarlo
+  const reemplazarSetup = (act: SetupUsuario) =>
+    setSetups(prev => prev.map(x => (x.id === act.id ? act : act.is_active ? { ...x, is_active: false } : x)));
 
+  // Persiste la cadena actual en el setup activo (sin cambiarle el nombre) o crea uno si no hay
+  const guardarSetup = useCallback(async (hpId: string, srcId: string, ampId: string = selectedAmpId) => {
+    if (!usuario?.id) return;
+    const amp_id = ampId && ampId !== srcId ? ampId : null;
+    try {
       if (activeSetup) {
-        await setupsService.actualizarSetup(String(usuario.id), activeSetup.id, datos);
+        const act = await setupsService.actualizarSetup(usuarioId, activeSetup.id, { headphone_id: hpId, source_id: srcId, amp_id });
+        setActiveSetup(act);
+        reemplazarSetup(act);
       } else {
-        setActiveSetup(await setupsService.crearSetup(String(usuario.id), datos));
+        const hpItem = catalog.find(c => c.id === hpId);
+        const srcItem = catalog.find(c => c.id === srcId);
+        const nombreSetup = `${hpItem?.name || 'Auricular'} + ${srcItem?.name || 'DAC'}`.slice(0, 100);
+        const nuevo = await setupsService.crearSetup(usuarioId, { headphone_id: hpId, source_id: srcId, amp_id, setup_name: nombreSetup, is_active: true });
+        setActiveSetup(nuevo);
+        setSetups(prev => [nuevo, ...prev.map(x => ({ ...x, is_active: false }))]);
       }
     } catch {
       toast.error('No se pudo guardar el setup en tu cuenta');
     }
-  }, [usuario, catalog, activeSetup]);
+  }, [usuario, usuarioId, catalog, activeSetup, selectedAmpId]);
+
+  // --- Mis setups (varias cadenas con nombre) ---
+  // Muestra el error y lo vuelve a lanzar para que el modal sepa que la acción falló
+  const conAviso = async <T,>(accion: () => Promise<T>): Promise<T> => {
+    try { return await accion(); } catch (e) { toast.error((e as Error).message); throw e; }
+  };
+  const ampValido = () => (selectedAmpId && selectedAmpId !== selectedSrcId ? selectedAmpId : null);
+
+  const activarSetup = (s: SetupUsuario) => conAviso(async () => {
+    const act = await setupsService.actualizarSetup(usuarioId, s.id, { is_active: true });
+    reemplazarSetup(act);
+    aplicarSetup(act);
+    toast.success(`Setup «${act.setup_name}» activo`);
+  });
+  const crearSetupNombrado = (nombre: string, ambiente: Ambiente | null) => conAviso(async () => {
+    const nuevo = await setupsService.crearSetup(usuarioId, {
+      headphone_id: selectedHpId, source_id: selectedSrcId, amp_id: ampValido(), ambiente, setup_name: nombre, is_active: true
+    });
+    setSetups(prev => [nuevo, ...prev.map(x => ({ ...x, is_active: false }))]);
+    setActiveSetup(nuevo);
+    toast.success(`Setup «${nombre}» creado y activo`);
+  });
+  const editarSetup = (s: SetupUsuario, cambios: { setup_name?: string; ambiente?: Ambiente | null }) => conAviso(async () => {
+    const act = await setupsService.actualizarSetup(usuarioId, s.id, cambios);
+    reemplazarSetup(act);
+    if (activeSetup?.id === act.id) setActiveSetup(act);
+  });
+  const guardarCadenaEnSetup = (s: SetupUsuario) => conAviso(async () => {
+    const act = await setupsService.actualizarSetup(usuarioId, s.id, {
+      headphone_id: selectedHpId, source_id: selectedSrcId, amp_id: ampValido(), is_active: true
+    });
+    reemplazarSetup(act);
+    setActiveSetup(act);
+    toast.success(`Cadena guardada en «${act.setup_name}»`);
+  });
+  const eliminarSetup = (s: SetupUsuario) => conAviso(async () => {
+    await setupsService.eliminarSetup(usuarioId, s.id);
+    setSetups(prev => prev.filter(x => x.id !== s.id));
+    if (activeSetup?.id === s.id) setActiveSetup(null);
+    toast.success('Setup borrado');
+  });
+
+  // --- Equipos propios (los que no están en el catálogo) ---
+  const guardarEquipoPropio = async (tipo: TipoEquipo, datos: DatosAuricularPropio | DatosFuentePropia) => {
+    const editando = equipoPropio.equipo;
+    if (editando) {
+      await equiposPropiosService.actualizar(usuarioId, tipo, editando.id, datos);
+    } else {
+      // Si lo carga es porque lo tiene: queda en el inventario
+      const nuevo = await equiposPropiosService.crear(usuarioId, tipo, datos);
+      await inventarioService.agregar(usuarioId, tipo, nuevo.id).then(() => setInventory(prev => [...prev, nuevo.id])).catch(() => {});
+    }
+    await recargarCatalogo();
+    toast.success(editando ? 'Equipo actualizado' : 'Equipo guardado y agregado a tu inventario');
+  };
+
+  const borrarEquipoPropio = async (item: CatalogItem) => {
+    if (!window.confirm(`¿Borrar «${item.name}»? Se quita también de tu inventario.`)) return;
+    try {
+      await equiposPropiosService.eliminar(usuarioId, item.type, item.id);
+    } catch (e) {
+      toast.error((e as Error).message);
+      return;
+    }
+    setInventory(prev => prev.filter(x => x !== item.id));
+    const items = await recargarCatalogo().catch(() => catalog);
+    if (selectedAmpId === item.id) setSelectedAmpId('');
+    if (selectedHpId === item.id) setSelectedHpId(items.find(i => i.type === 'headphone')?.id || '');
+    if (selectedSrcId === item.id) setSelectedSrcId(items.find(i => i.type === 'source')?.id || '');
+    toast.success(`«${item.name}» borrado`);
+  };
 
   const toggleInventory = async (id: string) => {
     const item = catalog.find(c => c.id === id);
@@ -204,6 +310,12 @@ export function Dashboard() {
       }
       setInventory(restantes);
 
+      // Si era el amplificador de la cadena, la cadena queda sin amplificador separado
+      if (id === selectedAmpId) {
+        setSelectedAmpId('');
+        if (selectedHpId && selectedSrcId) await guardarSetup(selectedHpId, selectedSrcId, '');
+      }
+
       if (reemplazo) {
         const hpId = item.type === 'headphone' ? reemplazo.id : selectedHpId;
         const srcId = item.type === 'source' ? reemplazo.id : selectedSrcId;
@@ -233,8 +345,10 @@ export function Dashboard() {
   };
 
   const handleApplyRecommendation = async (hpId: string, srcId: string) => {
+    // La recomendación es una fuente que maneja el auricular directo: sin amplificador separado
     setSelectedHpId(hpId);
     setSelectedSrcId(srcId);
+    setSelectedAmpId('');
     const nuevos = [hpId, srcId].filter(id => !inventory.includes(id));
     if (usuario?.id && nuevos.length > 0) {
       try {
@@ -250,7 +364,7 @@ export function Dashboard() {
     }
     setActiveTab('synergy');
     toast.success('Cadena recomendada cargada');
-    await guardarSetup(hpId, srcId);
+    await guardarSetup(hpId, srcId, '');
   };
 
   const sidebar = (
@@ -259,6 +373,11 @@ export function Dashboard() {
       inventory={inventory}
       selectedHpId={selectedHpId}
       selectedSrcId={selectedSrcId}
+      selectedAmpId={selectedAmpId}
+      setups={setups}
+      activeSetupId={activeSetup?.id}
+      onCambiarSetup={usuario ? (id) => { const s = setups.find(x => x.id === id); if (s) activarSetup(s).catch(() => {}); } : undefined}
+      onGestionarSetups={usuario ? () => { setIsSidebarOpen(false); setIsSetupsOpen(true); } : undefined}
     />
   );
 
@@ -416,6 +535,7 @@ export function Dashboard() {
                 catalog={catalog}
                 selectedHpId={selectedHpId} setSelectedHpId={setSelectedHpId}
                 selectedSrcId={selectedSrcId} setSelectedSrcId={setSelectedSrcId}
+                selectedAmpId={selectedAmpId} setSelectedAmpId={setSelectedAmpId}
               />
             )}
 
@@ -426,20 +546,19 @@ export function Dashboard() {
                 inventory={inventory}
                 toggleInventory={toggleInventory}
                 selectedSrcId={selectedSrcId}
+                onCargarPropio={usuario && funcionDisponible('equiposPropios') ? () => setEquipoPropio({ abierto: true, equipo: null }) : undefined}
+                onEditarPropio={(item) => setEquipoPropio({ abierto: true, equipo: item })}
+                onBorrarPropio={borrarEquipoPropio}
               />
             )}
 
-            {activeTab === 'curves' && (
-              <CurvesTab
-                catalog={catalog}
-                selectedHpId={selectedHpId}
-              />
-            )}
-
-            {activeTab === 'profiles' && (
-              <ProfilesTab
+            {activeTab === 'ajustar' && (
+              <AjustarSonidoTab
+                vista={vistaAjuste}
+                setVista={setVistaAjuste}
                 usuario={usuario}
                 catalog={catalog}
+                inventory={inventory}
                 selectedHpId={selectedHpId}
                 setSelectedHpId={setSelectedHpId}
                 selectedSrcId={selectedSrcId}
@@ -473,6 +592,36 @@ export function Dashboard() {
               catalog={catalog}
               onClose={() => setIsWizardOpen(false)}
               onApply={handleApplyRecommendation}
+            />
+          </Suspense>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {isSetupsOpen && usuario && (
+          <Suspense fallback={null}>
+            <SetupsModal
+              setups={setups}
+              catalog={catalog}
+              cadenaActual={{ hpId: selectedHpId, srcId: selectedSrcId, ampId: selectedAmpId }}
+              onClose={() => setIsSetupsOpen(false)}
+              onCrear={crearSetupNombrado}
+              onActivar={activarSetup}
+              onEditar={editarSetup}
+              onGuardarCadena={guardarCadenaEnSetup}
+              onEliminar={eliminarSetup}
+            />
+          </Suspense>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {equipoPropio.abierto && usuario && (
+          <Suspense fallback={null}>
+            <EquipoPropioModal
+              equipo={equipoPropio.equipo}
+              onClose={() => setEquipoPropio({ abierto: false, equipo: null })}
+              onGuardar={guardarEquipoPropio}
             />
           </Suspense>
         )}

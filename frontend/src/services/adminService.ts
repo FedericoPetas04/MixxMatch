@@ -11,7 +11,16 @@ export interface ResumenAdmin {
   perfiles_de_usuarios: number;
   setups: number;
   equipos_en_inventarios: number;
+  equipos_propios: number;
   ultima_importacion: string | null;
+}
+
+// Equipo propio que cargaron dos o más usuarios: candidato a sumarse al catálogo
+export interface EquipoPropioRepetido {
+  tipo: 'headphone' | 'source';
+  marca: string;
+  modelo: string;
+  usuarios: number;
 }
 
 export type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -27,6 +36,10 @@ export interface RespuestaCruda {
 export const adminService = {
   async resumen(): Promise<ResumenAdmin> {
     return apiFetch<ResumenAdmin>('/admin/resumen', { auth: true, errorPorDefecto: 'No se pudo cargar el resumen' });
+  },
+
+  async equiposPropiosRepetidos(): Promise<EquipoPropioRepetido[]> {
+    return apiFetch<EquipoPropioRepetido[]>('/admin/equipos-propios-repetidos', { auth: true, errorPorDefecto: 'No se pudieron cargar los equipos propios' });
   },
 
   // CRUD genérico de la API (lanza el error del backend si falla)

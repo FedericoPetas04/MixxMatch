@@ -9,7 +9,7 @@ import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, A
 import { type CatalogItem } from '../../../services/catalogService';
 import { type CustomConfigDB, type PEQBand } from '../../../services/peqService';
 import { cn } from '../../components/ui/utils';
-import { frecuenciasLog, gananciaTotal, exportarEqualizerAPO, exportarGraphicEq, SLIDER_MAX, sliderAFrecuencia, frecuenciaASlider } from './peq';
+import { frecuenciasLog, gananciaTotal, SLIDER_MAX, sliderAFrecuencia, frecuenciaASlider, DESTINOS_EXPORTACION, textoExportacion, type DestinoExportacion } from './peq';
 
 export interface DynamicPEQGraphProps {
   peqSettings: PEQBand[];
@@ -240,22 +240,14 @@ export function LiveDpsMonitor({ activeConfig, onBandChange, onSave, hayCambios,
 }
 
 export interface ExportPanelProps {
-  activeConfig: CustomConfigDB;
+  nombre: string;
+  bandas: PEQBand[];
 }
-// Formatos de exportación: el paramétrico de Equalizer APO (también Peace, squig.link y la mayoría de las apps)
-// y el GraphicEQ, que usan Wavelet en Android y el ecualizador gráfico de Equalizer APO
-const FORMATOS_EXPORTACION = {
-  apo: { label: 'Equalizer APO / Peace', descripcion: 'Paramétrico, con preamp para evitar clipping. También lo leen squig.link y la mayoría de los ecualizadores.', sufijo: '' },
-  graphiceq: { label: 'GraphicEQ (Wavelet)', descripcion: 'Curva de 127 puntos para Wavelet (Android) o el GraphicEQ de Equalizer APO. Ya incluye el preamp.', sufijo: ' GraphicEQ' }
-} as const;
-type FormatoExportacion = keyof typeof FORMATOS_EXPORTACION;
 
-export function ExportPeqPanel({ activeConfig }: ExportPanelProps) {
-  const [formato, setFormato] = useState<FormatoExportacion>('apo');
-  const textoAPO = useMemo(
-    () => (formato === 'apo' ? exportarEqualizerAPO(activeConfig.peq_settings) : exportarGraphicEq(activeConfig.peq_settings)),
-    [activeConfig.peq_settings, formato]
-  );
+// Un archivo por app de destino: cada una importa el paramétrico de AutoEQ/Equalizer APO o el GraphicEQ (ver peq.ts)
+export function ExportPeqPanel({ nombre, bandas }: ExportPanelProps) {
+  const [destino, setDestino] = useState<DestinoExportacion>('apo');
+  const textoAPO = useMemo(() => textoExportacion(bandas, destino), [bandas, destino]);
 
   const handleCopy = async () => {
     try {
@@ -271,7 +263,7 @@ export function ExportPeqPanel({ activeConfig }: ExportPanelProps) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${activeConfig.config_name.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim() || 'mixxmatch'}${FORMATOS_EXPORTACION[formato].sufijo}.txt`;
+    a.download = `${nombre.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim() || 'mixxmatch'}${DESTINOS_EXPORTACION[destino].sufijo}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -282,22 +274,22 @@ export function ExportPeqPanel({ activeConfig }: ExportPanelProps) {
         <h3 className="text-base font-black tracking-tight mb-1 flex items-center gap-2">
           <Download className="w-5 h-5 text-[var(--c-primary)]" /> Exportación de Configuración PEQ
         </h3>
-        <p className="text-xs text-[var(--c-text-muted)]">{FORMATOS_EXPORTACION[formato].descripcion}</p>
+        <p className="text-xs text-[var(--c-text-muted)]">{DESTINOS_EXPORTACION[destino].instrucciones}</p>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Formato de exportación">
-        {(Object.keys(FORMATOS_EXPORTACION) as FormatoExportacion[]).map(f => (
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="App de destino">
+        {(Object.keys(DESTINOS_EXPORTACION) as DestinoExportacion[]).map(d => (
           <button
-            key={f}
+            key={d}
             role="radio"
-            aria-checked={formato === f}
-            onClick={() => setFormato(f)}
+            aria-checked={destino === d}
+            onClick={() => setDestino(d)}
             className={cn(
               "px-3 py-1.5 rounded-full text-xs font-bold border transition-all",
-              formato === f ? "bg-[var(--c-primary)] text-white border-[var(--c-primary)] shadow-md" : "bg-[var(--c-bg)] border-[var(--c-border)] text-[var(--c-text-muted)]"
+              destino === d ? "bg-[var(--c-primary)] text-white border-[var(--c-primary)] shadow-md" : "bg-[var(--c-bg)] border-[var(--c-border)] text-[var(--c-text-muted)]"
             )}
           >
-            {FORMATOS_EXPORTACION[f].label}
+            {DESTINOS_EXPORTACION[d].label}
           </button>
         ))}
       </div>

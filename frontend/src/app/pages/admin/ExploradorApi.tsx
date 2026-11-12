@@ -23,7 +23,7 @@ const ENDPOINTS: Endpoint[] = [
   { metodo: 'GET', ruta: '/health', descripcion: 'Estado de la API y de la base', permiso: 'público' },
   { metodo: 'GET', ruta: '/admin/resumen', descripcion: 'Conteos generales', permiso: 'admin', usadoEn: 'Panel de administración' },
   { metodo: 'GET', ruta: '/fuentes-datos', descripcion: 'Fuentes de datos y licencias', permiso: 'público', usadoEn: 'Catálogo' },
-  { metodo: 'GET', ruta: '/headphones', descripcion: 'Lista de auriculares (acepta ?form_factor=, ?tier=)', permiso: 'público', usadoEn: 'Catálogo' },
+  { metodo: 'GET', ruta: '/headphones', descripcion: 'Lista de auriculares (acepta ?form_factor=, ?acoustic_design=, ?con_medicion=true)', permiso: 'público', usadoEn: 'Catálogo' },
   { metodo: 'GET', ruta: '/headphones/:id', descripcion: 'Ficha completa de un auricular', permiso: 'público', usadoEn: 'Ficha del catálogo, admin' },
   { metodo: 'GET', ruta: '/headphones/:id/fr-measurements', descripcion: 'Mediciones FR de un auricular', permiso: 'público', usadoEn: 'Curvas A/B, Perfiles DSP' },
   { metodo: 'POST', ruta: '/headphones', descripcion: 'Crear auricular', permiso: 'admin', usadoEn: 'Admin › Auriculares', cuerpo: { brand: 'Marca', model: 'Modelo', impedance_ohms: 32, sensitivity_db_mw: 100 } },

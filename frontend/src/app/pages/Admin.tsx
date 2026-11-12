@@ -6,7 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { motion } from 'motion/react';
 import { Toaster, toast } from 'sonner';
-import { Activity, ArrowLeft, Headphones, Zap, Target, FolderHeart, Terminal, Shield, Users, Database } from 'lucide-react';
+import { Activity, ArrowLeft, Headphones, Zap, Target, FolderHeart, Terminal, Shield, Users, Database, PackagePlus } from 'lucide-react';
 import { authService } from '../../services/authService';
 import { adminService, type ResumenAdmin } from '../../services/adminService';
 import { cn } from '../components/ui/utils';
@@ -14,14 +14,16 @@ import { GestorEquipos } from './admin/GestorEquipos';
 import { GestorCurvas } from './admin/GestorCurvas';
 import { GestorPerfiles } from './admin/GestorPerfiles';
 import { ExploradorApi } from './admin/ExploradorApi';
+import { EquiposPropiosAdmin } from './admin/EquiposPropiosAdmin';
 
-type Seccion = 'auriculares' | 'fuentes' | 'curvas' | 'perfiles' | 'api';
+type Seccion = 'auriculares' | 'fuentes' | 'curvas' | 'perfiles' | 'propios' | 'api';
 
 const SECCIONES: { id: Seccion; label: string; icon: typeof Headphones }[] = [
   { id: 'auriculares', label: 'Auriculares', icon: Headphones },
   { id: 'fuentes', label: 'Fuentes', icon: Zap },
   { id: 'curvas', label: 'Curvas objetivo', icon: Target },
   { id: 'perfiles', label: 'Perfiles oficiales', icon: FolderHeart },
+  { id: 'propios', label: 'Equipos propios', icon: PackagePlus },
   { id: 'api', label: 'Explorador de API', icon: Terminal }
 ];
 
@@ -41,7 +43,7 @@ export function Admin() {
     { label: 'Auriculares', valor: resumen.auriculares, detalle: `${resumen.mediciones} mediciones`, icon: Headphones },
     { label: 'Fuentes', valor: resumen.fuentes, detalle: `${resumen.curvas_objetivo} curvas objetivo`, icon: Zap },
     { label: 'Perfiles oficiales', valor: resumen.perfiles_oficiales, detalle: `${resumen.perfiles_de_usuarios} de usuarios`, icon: FolderHeart },
-    { label: 'Uso', valor: resumen.setups, detalle: `setups • ${resumen.equipos_en_inventarios} en inventarios`, icon: Database }
+    { label: 'Uso', valor: resumen.setups, detalle: `setups • ${resumen.equipos_en_inventarios} en inventarios • ${resumen.equipos_propios ?? 0} propios`, icon: Database }
   ] : [];
 
   return (
@@ -109,6 +111,7 @@ export function Admin() {
           {seccion === 'fuentes' && <GestorEquipos tipo="sources" />}
           {seccion === 'curvas' && <GestorCurvas />}
           {seccion === 'perfiles' && <GestorPerfiles />}
+          {seccion === 'propios' && <EquiposPropiosAdmin total={resumen?.equipos_propios ?? 0} />}
           {seccion === 'api' && usuario && <ExploradorApi usuarioId={usuario.id} />}
         </motion.div>
       </main>

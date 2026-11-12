@@ -4,7 +4,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { Headphones, Search, Plus, CheckCircle2, Zap, Loader2, LineChart, AlertTriangle, Info, Scale, SlidersHorizontal } from 'lucide-react';
+import { Headphones, Search, Plus, CheckCircle2, Zap, Loader2, LineChart, AlertTriangle, Info, Scale, SlidersHorizontal, PackagePlus, Pencil, Trash2, UserRound } from 'lucide-react';
 import {
   catalogService,
   potenciaEnCarga,
@@ -25,7 +25,6 @@ import { FichaEquipo, ComparadorEquipos } from './FichaEquipo';
 // El catálogo tiene cientos de equipos: se muestran de a bloques
 const TAMANO_PAGINA = 30;
 
-const ETIQUETA_TIER: Record<string, string> = { entrada: 'Entrada', intermedio: 'Intermedia', gama_alta: 'Gama alta' };
 const MAX_COMPARAR = 3;
 
 type Orden = 'nombre' | 'impedancia' | 'sensibilidad' | 'potencia32' | 'zsalida' | 'ruido';
@@ -58,8 +57,12 @@ interface CatalogTabProps {
   inventory: string[];
   toggleInventory: (id: string) => void;
   selectedSrcId: string | '';
+  // Equipos propios (solo con sesión): cargar, editar y borrar
+  onCargarPropio?: () => void;
+  onEditarPropio?: (item: CatalogItem) => void;
+  onBorrarPropio?: (item: CatalogItem) => void;
 }
-export function CatalogTab({ catalog, isLoading, inventory, toggleInventory }: CatalogTabProps) {
+export function CatalogTab({ catalog, isLoading, inventory, toggleInventory, onCargarPropio, onEditarPropio, onBorrarPropio }: CatalogTabProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'headphone' | 'source'>('all');
   const [filterForma, setFilterForma] = useState<FormaAuricular | ''>('');
@@ -71,6 +74,7 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory }: C
   const [formaFuente, setFormaFuente] = useState('');
   const [soloMedidos, setSoloMedidos] = useState(false);
   const [soloConPerfil, setSoloConPerfil] = useState(false);
+  const [soloPropios, setSoloPropios] = useState(false);
   const [orden, setOrden] = useState<Orden>('nombre');
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
   const [ficha, setFicha] = useState<CatalogItem | null>(null);
@@ -101,8 +105,9 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory }: C
       const matchesFormaFuente = !formaFuente || (item.type === 'source' && item.formFactor === formaFuente);
       const matchesMedido = !soloMedidos || (item.type === 'headphone' && item.hasMeasurement);
       const matchesPerfil = !soloConPerfil || (item.type === 'headphone' && (item.officialProfiles ?? 0) > 0);
+      const matchesPropio = !soloPropios || !!item.propio;
       return matchesSearch && matchesType && matchesForma && matchesMarca && matchesFirma
-        && matchesTipoFuente && matchesFormaFuente && matchesMedido && matchesPerfil;
+        && matchesTipoFuente && matchesFormaFuente && matchesMedido && matchesPerfil && matchesPropio;
     });
     if (orden === 'nombre') return [...lista].sort((a, b) => a.name.localeCompare(b.name));
     return [...lista].sort((a, b) => {
@@ -113,15 +118,17 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory }: C
       if (vb === null) return -1;
       return va - vb;
     });
-  }, [catalog, searchTerm, filterType, filterForma, marca, firma, tipoFuente, formaFuente, soloMedidos, soloConPerfil, orden]);
+  }, [catalog, searchTerm, filterType, filterForma, marca, firma, tipoFuente, formaFuente, soloMedidos, soloConPerfil, soloPropios, orden]);
 
-  const filtrosActivos = [marca, firma, tipoFuente, formaFuente].filter(Boolean).length + (soloMedidos ? 1 : 0) + (soloConPerfil ? 1 : 0);
+  const filtrosActivos = [marca, firma, tipoFuente, formaFuente].filter(Boolean).length + (soloMedidos ? 1 : 0) + (soloConPerfil ? 1 : 0) + (soloPropios ? 1 : 0);
   const limpiarFiltros = () => {
-    setMarca(''); setFirma(''); setTipoFuente(''); setFormaFuente(''); setSoloMedidos(false); setSoloConPerfil(false); setFilterForma('');
+    setMarca(''); setFirma(''); setTipoFuente(''); setFormaFuente(''); setSoloMedidos(false); setSoloConPerfil(false); setSoloPropios(false); setFilterForma('');
   };
+  const cantidadPropios = catalog.filter(c => c.propio).length;
+  const publicos = catalog.filter(c => !c.propio);
 
   // Al cambiar los filtros se vuelve a la primera página
-  useEffect(() => setVisibles(TAMANO_PAGINA), [searchTerm, filterType, filterForma, marca, firma, tipoFuente, formaFuente, soloMedidos, soloConPerfil, orden]);
+  useEffect(() => setVisibles(TAMANO_PAGINA), [searchTerm, filterType, filterForma, marca, firma, tipoFuente, formaFuente, soloMedidos, soloConPerfil, soloPropios, orden]);
   // El orden elegido tiene que tener sentido para el tipo filtrado
   useEffect(() => { if (!ordenesDisponibles.some(o => o.id === orden)) setOrden('nombre'); }, [filterType]);
 
@@ -142,7 +149,8 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory }: C
         <div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-[var(--c-text)] mb-1">Catálogo de Equipos</h1>
           <p className="text-[var(--c-text-muted)] text-sm">
-            {catalog.filter(c => c.type === 'headphone').length} auriculares y {catalog.filter(c => c.type === 'source').length} fuentes con specs del fabricante y mediciones independientes.
+            {publicos.filter(c => c.type === 'headphone').length} auriculares y {publicos.filter(c => c.type === 'source').length} fuentes con specs del fabricante y mediciones independientes
+            {cantidadPropios > 0 ? `, más ${cantidadPropios} ${cantidadPropios === 1 ? 'equipo propio' : 'equipos propios'}` : ''}.
           </p>
         </div>
 
@@ -196,6 +204,16 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory }: C
           >
             <SlidersHorizontal className="w-4 h-4" /> Filtros{filtrosActivos > 0 ? ` (${filtrosActivos})` : ''}
           </button>
+
+          {onCargarPropio && (
+            <button
+              onClick={onCargarPropio}
+              title="Para equipos que no están en el catálogo"
+              className="flex items-center gap-2 py-2.5 px-3 rounded-2xl text-xs font-bold bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] hover:bg-[var(--c-primary)] hover:text-white transition-all shadow-sm"
+            >
+              <PackagePlus className="w-4 h-4" /> Cargar equipo propio
+            </button>
+          )}
         </div>
       </div>
 
@@ -236,6 +254,13 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory }: C
                 <option value="desktop">De escritorio</option>
               </select>
             </>
+          )}
+
+          {cantidadPropios > 0 && (
+            <label className="flex items-center gap-2 text-xs font-bold cursor-pointer select-none">
+              <input type="checkbox" checked={soloPropios} onChange={(e) => setSoloPropios(e.target.checked)} className="accent-[var(--c-primary)] w-4 h-4" />
+              Solo mis equipos propios
+            </label>
           )}
 
           <select aria-label="Ordenar por" value={orden} onChange={(e) => setOrden(e.target.value as Orden)} className={CLASE_SELECT}>
@@ -288,14 +313,14 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory }: C
                         </div>
                       </div>
 
+                      {item.propio && (
+                        <span title="Equipo que cargaste vos: solo lo ves en tu cuenta" className="px-2.5 py-1 rounded-full text-[10px] font-black bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] border border-[var(--c-primary)] shrink-0 flex items-center gap-1">
+                          <UserRound className="w-3 h-3" /> Propio
+                        </span>
+                      )}
                       {isHp && item.hasMeasurement && (
                         <span title="Tiene medición de respuesta en frecuencia" className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0 flex items-center gap-1">
                           <LineChart className="w-3 h-3" /> FR
-                        </span>
-                      )}
-                      {!isHp && item.tier && (
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-[var(--c-bg)] text-[var(--c-text-muted)] border border-[var(--c-border)] shrink-0">
-                          {ETIQUETA_TIER[item.tier] || item.tier}
                         </span>
                       )}
                     </div>
@@ -362,6 +387,22 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory }: C
                         <Scale className="w-3.5 h-3.5" /> {aComparar.includes(item.id) ? 'Comparando' : 'Comparar'}
                       </button>
                     </div>
+                    {item.propio && onEditarPropio && onBorrarPropio && (
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => onEditarPropio(item)}
+                          className="flex-1 py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 bg-[var(--c-bg)] border border-[var(--c-border)] hover:border-[var(--c-primary)] transition-colors"
+                        >
+                          <Pencil className="w-3.5 h-3.5" /> Editar
+                        </button>
+                        <button
+                          onClick={() => onBorrarPropio(item)}
+                          className="flex-1 py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 bg-[var(--c-bg)] border border-[var(--c-border)] text-rose-600 hover:border-rose-400 transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" /> Borrar
+                        </button>
+                      </div>
+                    )}
                     <button
                       onClick={() => toggleInventory(item.id)}
                       className={cn(

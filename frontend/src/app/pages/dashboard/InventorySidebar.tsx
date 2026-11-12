@@ -3,10 +3,11 @@
 // =========================================================================
 
 import React from 'react';
-import { Headphones, Activity, CheckCircle2, Zap, ArrowLeft, Laptop, Cpu } from 'lucide-react';
+import { Headphones, Activity, CheckCircle2, Zap, ArrowLeft, Laptop, Cpu, Cable, Layers } from 'lucide-react';
 import { Link } from 'react-router';
 import { type CatalogItem } from '../../../services/catalogService';
 import { cn } from '../../components/ui/utils';
+import { type SetupUsuario } from '../../../services/setupsService';
 import { calcularSinergia, resumirSinergia } from './sinergia';
 
 interface SidebarProps {
@@ -14,15 +15,22 @@ interface SidebarProps {
   inventory: string[];
   selectedHpId: string | '';
   selectedSrcId: string | '';
+  selectedAmpId?: string | '';
+  // Setups con nombre (solo con sesión)
+  setups?: SetupUsuario[];
+  activeSetupId?: string;
+  onCambiarSetup?: (id: string) => void;
+  onGestionarSetups?: () => void;
 }
-export function InventorySidebar({ catalog, inventory, selectedHpId, selectedSrcId }: SidebarProps) {
+export function InventorySidebar({ catalog, inventory, selectedHpId, selectedSrcId, selectedAmpId, setups = [], activeSetupId, onCambiarSetup, onGestionarSetups }: SidebarProps) {
   const hp = catalog.find(c => c.id === selectedHpId);
   const src = catalog.find(c => c.id === selectedSrcId);
+  const amp = selectedAmpId ? catalog.find(c => c.id === selectedAmpId) : undefined;
 
   // Diagnóstico según el nivel real de sinergia (incluye la relación de impedancias)
   const getBottleneck = () => {
     if (!hp || !src) return { level: 'ok', msg: 'Selecciona tus equipos para evaluar la cadena.' };
-    const { nivel, mensaje } = resumirSinergia(calcularSinergia(hp, src));
+    const { nivel, mensaje } = resumirSinergia(calcularSinergia(hp, src, { amplificador: amp }));
     return { level: nivel, msg: mensaje };
   };
 
@@ -51,6 +59,32 @@ export function InventorySidebar({ catalog, inventory, selectedHpId, selectedSrc
             <Cpu className="w-4 h-4" /> Cadena de Sonido Activa
           </h2>
 
+          {onGestionarSetups && (
+            <div className="flex items-center gap-2 mb-3">
+              {setups.length > 0 && onCambiarSetup ? (
+                <select
+                  aria-label="Setup activo"
+                  value={activeSetupId || ''}
+                  onChange={(e) => onCambiarSetup(e.target.value)}
+                  className="flex-1 min-w-0 p-2 rounded-xl bg-[var(--c-bg)] border border-[var(--c-border)] text-xs font-bold outline-none cursor-pointer"
+                >
+                  {!activeSetupId && <option value="">Sin setup activo</option>}
+                  {setups.map(s => <option key={s.id} value={s.id}>{s.setup_name}</option>)}
+                </select>
+              ) : (
+                <span className="flex-1 text-[11px] font-semibold text-[var(--c-text-muted)]">Sin setups guardados</span>
+              )}
+              <button
+                onClick={onGestionarSetups}
+                aria-label="Gestionar setups"
+                title="Mis setups"
+                className="p-2 rounded-xl bg-[var(--c-bg)] border border-[var(--c-border)] hover:border-[var(--c-primary)] text-[var(--c-primary)] transition-colors"
+              >
+                <Layers className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
           <div className="p-4 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] space-y-3 text-xs font-bold">
             <div className="flex items-center gap-3">
               <Laptop className="w-4 h-4 text-[var(--c-secondary)]" />
@@ -62,6 +96,15 @@ export function InventorySidebar({ catalog, inventory, selectedHpId, selectedSrc
               <span className="truncate">{src ? src.name : 'Sin DAC Activo'}</span>
             </div>
             <div className="pl-2 text-[var(--c-text-muted)] text-[10px]">↓ Salida Analógica</div>
+            {amp && (
+              <>
+                <div className="flex items-center gap-3">
+                  <Cable className="w-4 h-4 text-[var(--c-secondary)]" />
+                  <span className="truncate">{amp.name}</span>
+                </div>
+                <div className="pl-2 text-[var(--c-text-muted)] text-[10px]">↓ Amplificación</div>
+              </>
+            )}
             <div className="flex items-center gap-3">
               <Headphones className="w-4 h-4 text-[var(--c-primary)]" />
               <span className="truncate">{hp ? hp.name : 'Sin Auricular'}</span>

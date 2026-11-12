@@ -62,6 +62,14 @@ export interface AjustesTarget {
   inclinacion: number; // dB por octava, centrada en 1 kHz
 }
 export const SIN_AJUSTES: AjustesTarget = { graves: 0, agudos: 0, inclinacion: 0 };
+export const hayAjustes = (a: AjustesTarget) => a.graves !== 0 || a.agudos !== 0 || a.inclinacion !== 0;
+
+// Controles de los ajustes (los usan Comparar curvas, AutoEQ y el resultado del EQ)
+export const CONTROLES_AJUSTE: { id: keyof AjustesTarget; label: string; min: number; max: number; paso: number; unidad: string }[] = [
+  { id: 'graves', label: 'Graves (shelf 105 Hz)', min: -10, max: 10, paso: 0.5, unidad: 'dB' },
+  { id: 'agudos', label: 'Agudos (shelf 10 kHz)', min: -10, max: 10, paso: 0.5, unidad: 'dB' },
+  { id: 'inclinacion', label: 'Inclinación', min: -1.5, max: 1.5, paso: 0.1, unidad: 'dB/oct' }
+];
 
 export function ajustarTarget(valores: number[], a: AjustesTarget): number[] {
   if (!a.graves && !a.agudos && !a.inclinacion) return valores;
@@ -101,7 +109,37 @@ export function useMediciones(hpId: string) {
   return { mediciones, cargando };
 }
 
-// Curvas objetivo con datos, y la curva de un target puntual (se pide una sola vez por id)
+// Curvas objetivo que tienen puntos cargados (la lista se pide una sola vez por sesión)
+let listaTargets: Promise<TargetCurveDB[]> | null = null;
+export function useTargets() {
+  const [targets, setTargets] = useState<TargetCurveDB[]>([]);
+  useEffect(() => {
+    let vigente = true;
+    if (!listaTargets) {
+      listaTargets = targetCurvesService.getTargets()
+        .then(t => t.filter(x => x.tiene_curva))
+        .catch(() => { listaTargets = null; toast.error('No se pudieron cargar las curvas objetivo'); return []; });
+    }
+    listaTargets.then(t => { if (vigente) setTargets(t); });
+    return () => { vigente = false; };
+  }, []);
+  return targets;
+}
+
+// La curva de un target puntual, ya llevada a la grilla común (null mientras carga o si no tiene datos)
+export function useCurvaTarget(id: string): number[] | null {
+  const [curva, setCurva] = useState<number[] | null>(null);
+  useEffect(() => {
+    setCurva(null);
+    if (!id) return;
+    let vigente = true;
+    curvaDeTarget(id).then(c => { if (vigente) setCurva(c ? enGrilla(c) : null); });
+    return () => { vigente = false; };
+  }, [id]);
+  return curva;
+}
+
+// La curva de un target puntual (se pide una sola vez por id)
 const cacheTargets = new Map<string, Promise<CurvaFR | null>>();
 export function curvaDeTarget(id: string): Promise<CurvaFR | null> {
   if (!cacheTargets.has(id)) {

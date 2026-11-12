@@ -1,9 +1,18 @@
 import { apiFetch } from './api';
+import { type Ambiente } from './cuentaService';
+
+interface EquipoResumido {
+  id: string;
+  brand: string;
+  model: string;
+  type: string;
+}
 
 export interface SetupUsuario {
   id: string;
   setup_name: string;
   is_active: boolean;
+  ambiente: Ambiente | null;
   created_at: string;
   headphone: {
     id: string;
@@ -14,12 +23,9 @@ export interface SetupUsuario {
     impedance_ohms: number;
     sensitivity_db_mw: number | null;
   };
-  source: {
-    id: string;
-    brand: string;
-    model: string;
-    type: string;
-  };
+  source: EquipoResumido;
+  // Amplificador separado entre el DAC y el auricular (null si la fuente maneja el auricular directo)
+  amp: EquipoResumido | null;
   // Configuración personalizada activa para ese auricular (null si el usuario no activó ninguna)
   config_activa?: {
     tipo: 'custom';
@@ -31,6 +37,8 @@ export interface SetupUsuario {
 export interface CrearSetupDTO {
   headphone_id: string;
   source_id: string;
+  amp_id?: string | null;
+  ambiente?: Ambiente | null;
   setup_name: string;
   is_active?: boolean;
 }
@@ -54,13 +62,14 @@ export const setupsService = {
     return data.setup_creado;
   },
 
-  async actualizarSetup(usuarioId: string, setupId: string, setup: Partial<CrearSetupDTO>): Promise<void> {
-    await apiFetch(`/usuarios/${usuarioId}/setups/${setupId}`, {
+  async actualizarSetup(usuarioId: string, setupId: string, setup: Partial<CrearSetupDTO>): Promise<SetupUsuario> {
+    const data = await apiFetch<{ datos_actualizados: SetupUsuario }>(`/usuarios/${usuarioId}/setups/${setupId}`, {
       method: 'PUT',
       body: setup,
       auth: true,
       errorPorDefecto: 'Error al actualizar setup'
     });
+    return data.datos_actualizados;
   },
 
   async eliminarSetup(usuarioId: string, setupId: string): Promise<void> {

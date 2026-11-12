@@ -1,4 +1,5 @@
 import { apiFetch } from './api';
+import { equiposPropiosService } from './equiposPropiosService';
 
 // Valores de los enums de la base (database/migrations/002_catalogo_datos_abiertos.sql)
 export type FormaAuricular = 'over_ear' | 'on_ear' | 'in_ear' | 'earbud';
@@ -51,7 +52,6 @@ export interface HeadphoneDB {
   sensitivity_basis?: string | null;
   sound_signature: string | null;
   sound_signature_origin?: string | null;
-  tier?: string | null;
   form_factor: FormaAuricular | null;
   acoustic_design?: DisenoAcustico | null;
   driver_type?: TipoTransductor | null;
@@ -106,10 +106,7 @@ export interface SourceDB {
   data_confidence?: string | null;
   sound_profile?: string;
   exclusive_mode?: boolean;
-  output_ports?: string[] | null;
-  input_ports?: string[] | null;
   form_factor?: 'desktop' | 'portable' | 'dongle';
-  tier?: string;
 }
 
 // Respuesta de GET /headphones/:id y GET /sources/:id: la fila completa más la procedencia
@@ -151,12 +148,13 @@ export interface CatalogItem {
   needsEnergizer?: boolean;
   hasMeasurement?: boolean;
   officialProfiles?: number;
-  tier?: string;
   power?: string;
   powerOutput?: PotenciaSalida | null;
   outputImpedance?: number | null;
   typeLabel?: string;
   formFactor?: SourceDB['form_factor'];
+  // Equipo propio del usuario (no está en el catálogo público)
+  propio?: boolean;
   rawHeadphone?: HeadphoneDB;
   rawSource?: SourceDB;
 }
@@ -237,13 +235,14 @@ export const catalogService = {
     return data.sources || [];
   },
 
-  // Detalle completo de un equipo (todas las columnas, procedencia y, en auriculares, las mediciones)
+  // Detalle completo de un equipo (todas las columnas, procedencia y, en auriculares, las mediciones).
+  // Manda el token si hay sesión: la ficha de un equipo propio solo la ve su dueño
   async getHeadphoneDetalle(id: string): Promise<DetalleEquipo> {
-    return apiFetch<DetalleEquipo>(`/headphones/${id}`, { errorPorDefecto: 'No se pudo cargar la ficha del auricular' });
+    return apiFetch<DetalleEquipo>(`/headphones/${id}`, { auth: true, errorPorDefecto: 'No se pudo cargar la ficha del auricular' });
   },
 
   async getSourceDetalle(id: string): Promise<DetalleEquipo> {
-    return apiFetch<DetalleEquipo>(`/sources/${id}`, { errorPorDefecto: 'No se pudo cargar la ficha de la fuente' });
+    return apiFetch<DetalleEquipo>(`/sources/${id}`, { auth: true, errorPorDefecto: 'No se pudo cargar la ficha de la fuente' });
   },
 
   // Procedencia y licencias de los datos (hay que mostrar la atribución)
@@ -254,50 +253,61 @@ export const catalogService = {
     return data.fuentes || [];
   },
 
-  async getAllCatalog(): Promise<CatalogItem[]> {
-    const [headphones, sources] = await Promise.all([
+  // Catálogo completo. Con sesión, suma los equipos propios del usuario (marcados con propio: true)
+  async getAllCatalog(usuarioId?: string): Promise<CatalogItem[]> {
+    const [headphones, sources, propios] = await Promise.all([
       this.getHeadphones(),
-      this.getSources()
+      this.getSources(),
+      usuarioId
+        ? equiposPropiosService.listar(usuarioId).catch(() => ({ headphones: [] as HeadphoneDB[], sources: [] as SourceDB[] }))
+        : Promise.resolve({ headphones: [] as HeadphoneDB[], sources: [] as SourceDB[] })
     ]);
 
-    const mappedHeadphones: CatalogItem[] = headphones.map(h => ({
-      id: h.id,
-      name: `${h.brand} ${h.model}`,
-      brand: h.brand,
-      model: h.model,
-      type: 'headphone',
-      impedance: Number(h.impedance_ohms),
-      sensitivity: numeroONull(h.sensitivity_db_mw),
-      sensitivityBasis: h.sensitivity_basis,
-      sensitivityPublished: h.sensitivity_published,
-      signatureDeviation: h.desvio_firma || null,
-      signature: h.sound_signature || undefined,
-      signatureOrigin: h.sound_signature_origin,
-      headphoneForm: h.form_factor,
-      acousticDesign: h.acoustic_design,
-      driverType: h.driver_type,
-      needsEnergizer: !!h.needs_energizer,
-      hasMeasurement: !!h.tiene_medicion,
-      officialProfiles: h.perfiles_oficiales ?? 0,
-      tier: h.tier || undefined,
-      rawHeadphone: h
-    }));
-
-    const mappedSources: CatalogItem[] = sources.map(s => ({
-      id: s.id,
-      name: `${s.brand} ${s.model}`,
-      brand: s.brand,
-      model: s.model,
-      type: 'source',
-      typeLabel: ETIQUETA_TIPO_FUENTE[s.type] || s.type,
-      formFactor: s.form_factor,
-      tier: s.tier,
-      power: formatearPotencia(s.power_output_mw),
-      powerOutput: s.power_output_mw,
-      outputImpedance: numeroONull(s.output_impedance_ohms),
-      rawSource: s
-    }));
-
-    return [...mappedHeadphones, ...mappedSources];
+    return [
+      ...propios.headphones.map(h => ({ ...mapearAuricular(h), propio: true })),
+      ...headphones.map(mapearAuricular),
+      ...propios.sources.map(s => ({ ...mapearFuente(s), propio: true })),
+      ...sources.map(mapearFuente)
+    ];
   }
 };
+
+export function mapearAuricular(h: HeadphoneDB): CatalogItem {
+  return {
+    id: h.id,
+    name: `${h.brand} ${h.model}`,
+    brand: h.brand,
+    model: h.model,
+    type: 'headphone',
+    impedance: Number(h.impedance_ohms),
+    sensitivity: numeroONull(h.sensitivity_db_mw),
+    sensitivityBasis: h.sensitivity_basis,
+    sensitivityPublished: h.sensitivity_published,
+    signatureDeviation: h.desvio_firma || null,
+    signature: h.sound_signature || undefined,
+    signatureOrigin: h.sound_signature_origin,
+    headphoneForm: h.form_factor,
+    acousticDesign: h.acoustic_design,
+    driverType: h.driver_type,
+    needsEnergizer: !!h.needs_energizer,
+    hasMeasurement: !!h.tiene_medicion,
+    officialProfiles: h.perfiles_oficiales ?? 0,
+    rawHeadphone: h
+  };
+}
+
+export function mapearFuente(s: SourceDB): CatalogItem {
+  return {
+    id: s.id,
+    name: `${s.brand} ${s.model}`,
+    brand: s.brand,
+    model: s.model,
+    type: 'source',
+    typeLabel: ETIQUETA_TIPO_FUENTE[s.type] || s.type,
+    formFactor: s.form_factor,
+    power: formatearPotencia(s.power_output_mw),
+    powerOutput: s.power_output_mw,
+    outputImpedance: numeroONull(s.output_impedance_ohms),
+    rawSource: s
+  };
+}

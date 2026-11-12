@@ -1,5 +1,5 @@
 --
--- Esquema de "Asesor Hi-Fi 2" (MixxMatch) después de la migración 004_sin_precios_inventario_indices.
+-- Esquema de "Asesor Hi-Fi 2" (MixxMatch) después de la migración 006_sin_gama_ni_conectores.
 -- Generado con: pg_dump --schema-only --no-owner --no-privileges (9/11/2026)
 --
 
@@ -112,17 +112,6 @@ CREATE TYPE public.forma_auricular AS ENUM (
 
 
 --
--- Name: tier_hardware; Type: TYPE; Schema: public; Owner: -
---
-
-CREATE TYPE public.tier_hardware AS ENUM (
-    'entrada',
-    'intermedio',
-    'gama_alta'
-);
-
-
---
 -- Name: transductor_tipos; Type: TYPE; Schema: public; Owner: -
 --
 
@@ -212,9 +201,7 @@ CREATE TABLE public.headphones (
     impedance_ohms numeric(9,2) NOT NULL,
     sensitivity_db_mw numeric(5,2),
     sound_signature public.firmas_sonoras_tipos,
-    tier public.tier_hardware,
     technical_specs jsonb,
-    connector_types jsonb,
     form_factor public.forma_auricular,
     acoustic_design public.diseno_acustico,
     driver_type public.transductor_tipos,
@@ -229,6 +216,7 @@ CREATE TABLE public.headphones (
     external_ids jsonb DEFAULT '{}'::jsonb NOT NULL,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    propietario_id uuid,
     CONSTRAINT chk_headphones_external_ids CHECK ((jsonb_typeof(external_ids) = 'object'::text)),
     CONSTRAINT chk_headphones_impedancia CHECK ((impedance_ohms > (0)::numeric)),
     CONSTRAINT chk_headphones_sensibilidad CHECK (((sensitivity_db_mw IS NULL) OR ((sensitivity_db_mw >= (60)::numeric) AND (sensitivity_db_mw <= (140)::numeric)))),
@@ -249,10 +237,7 @@ CREATE TABLE public.sources (
     output_impedance_ohms numeric(7,3),
     sound_profile public.firmas_sonoras_tipos,
     exclusive_mode boolean DEFAULT true,
-    output_ports jsonb,
-    input_ports jsonb,
     form_factor public.forma,
-    tier public.tier_hardware,
     power_output_basis jsonb,
     power_rated_output character varying(10),
     power_published text,
@@ -272,6 +257,7 @@ CREATE TABLE public.sources (
     external_ids jsonb DEFAULT '{}'::jsonb NOT NULL,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    propietario_id uuid,
     CONSTRAINT chk_sources_dsd CHECK (((dsd_max IS NULL) OR (dsd_max = ANY (ARRAY[64, 128, 256, 512, 1024])))),
     CONSTRAINT chk_sources_external_ids CHECK ((jsonb_typeof(external_ids) = 'object'::text)),
     CONSTRAINT chk_sources_potencia CHECK (((power_output_mw IS NULL) OR (jsonb_typeof(power_output_mw) = 'object'::text))),
@@ -347,7 +333,10 @@ CREATE TABLE public.usuario_setups (
     source_id uuid NOT NULL,
     setup_name character varying(100),
     is_active boolean DEFAULT true,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    amp_id uuid,
+    ambiente public.ambiente_tipos,
+    CONSTRAINT chk_setups_amp_distinto CHECK (((amp_id IS NULL) OR (amp_id <> source_id)))
 );
 
 
@@ -449,14 +438,6 @@ ALTER TABLE ONLY public.fr_measurements
 
 
 --
--- Name: headphones uq_headphones_brand_model; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.headphones
-    ADD CONSTRAINT uq_headphones_brand_model UNIQUE (brand, model);
-
-
---
 -- Name: usuario_inventario uq_inventario_auricular; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -470,14 +451,6 @@ ALTER TABLE ONLY public.usuario_inventario
 
 ALTER TABLE ONLY public.usuario_inventario
     ADD CONSTRAINT uq_inventario_fuente UNIQUE (usuario_id, source_id);
-
-
---
--- Name: sources uq_sources_brand_model; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.sources
-    ADD CONSTRAINT uq_sources_brand_model UNIQUE (brand, model);
 
 
 --
@@ -628,6 +601,13 @@ CREATE INDEX idx_inventario_source ON public.usuario_inventario USING btree (sou
 
 
 --
+-- Name: idx_setups_amp; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_setups_amp ON public.usuario_setups USING btree (amp_id);
+
+
+--
 -- Name: idx_setups_headphone; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -674,6 +654,34 @@ CREATE INDEX idx_usuario_setups_usuario ON public.usuario_setups USING btree (us
 --
 
 CREATE UNIQUE INDEX uq_fr_measurement_preferida ON public.fr_measurements USING btree (headphone_id) WHERE is_preferred;
+
+
+--
+-- Name: uq_headphones_catalogo; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uq_headphones_catalogo ON public.headphones USING btree (brand, model) WHERE (propietario_id IS NULL);
+
+
+--
+-- Name: uq_headphones_propio; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uq_headphones_propio ON public.headphones USING btree (propietario_id, brand, model) WHERE (propietario_id IS NOT NULL);
+
+
+--
+-- Name: uq_sources_catalogo; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uq_sources_catalogo ON public.sources USING btree (brand, model) WHERE (propietario_id IS NULL);
+
+
+--
+-- Name: uq_sources_propio; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uq_sources_propio ON public.sources USING btree (propietario_id, brand, model) WHERE (propietario_id IS NOT NULL);
 
 
 --
@@ -739,11 +747,27 @@ ALTER TABLE ONLY public.headphones
 
 
 --
+-- Name: headphones headphones_propietario_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.headphones
+    ADD CONSTRAINT headphones_propietario_id_fkey FOREIGN KEY (propietario_id) REFERENCES public.usuarios(id) ON DELETE CASCADE;
+
+
+--
 -- Name: sources sources_fuente_datos_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.sources
     ADD CONSTRAINT sources_fuente_datos_id_fkey FOREIGN KEY (fuente_datos_id) REFERENCES public.fuentes_datos(id) ON DELETE SET NULL;
+
+
+--
+-- Name: sources sources_propietario_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sources
+    ADD CONSTRAINT sources_propietario_id_fkey FOREIGN KEY (propietario_id) REFERENCES public.usuarios(id) ON DELETE CASCADE;
 
 
 --
@@ -808,6 +832,14 @@ ALTER TABLE ONLY public.usuario_inventario
 
 ALTER TABLE ONLY public.usuario_inventario
     ADD CONSTRAINT usuario_inventario_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id) ON DELETE CASCADE;
+
+
+--
+-- Name: usuario_setups usuario_setups_amp_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usuario_setups
+    ADD CONSTRAINT usuario_setups_amp_id_fkey FOREIGN KEY (amp_id) REFERENCES public.sources(id) ON DELETE SET NULL;
 
 
 --

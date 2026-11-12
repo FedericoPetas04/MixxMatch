@@ -117,7 +117,8 @@ export function WizardModal({ usuario, catalog, onClose, onApply }: WizardModalP
       }))
       .sort((a, b) => b.puntaje - a.puntaje);
 
-    const fuentes = catalog.filter(c => c.type === 'source');
+    // Se recomiendan equipos del catálogo, no los propios del usuario
+    const fuentes = catalog.filter(c => c.type === 'source' && !c.propio);
     const formasValidas = FORMAS_FUENTE_POR_AMBIENTE[ambiente];
     const paraAmbiente = fuentes.filter(s => !s.formFactor || formasValidas.includes(s.formFactor));
     const fuentesPosibles = paraAmbiente.length > 0 ? paraAmbiente : fuentes;

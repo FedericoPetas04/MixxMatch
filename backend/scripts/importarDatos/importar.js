@@ -44,7 +44,6 @@ const contar = (obj, k) => { obj[k] = (obj[k] || 0) + 1; };
 // Mapeos de The Phone Path al esquema de MixxMatch
 // ---------------------------------------------------------------------------
 const FORMA_TPP = { 'over-ear': 'over_ear', iem: 'in_ear', electrostatic: 'over_ear' };
-const TIER_TPP = { budget: 'entrada', midfi: 'intermedio', highend: 'gama_alta' };
 const TIPO_FUENTE_TPP = {
     desktop: { type: 'amplificador', form_factor: 'desktop' },
     combo: { type: 'DAC/Amp', form_factor: 'desktop' },
@@ -202,7 +201,7 @@ async function main() {
                     impedance_published, sensitivity_published, form_factor, driver_type, needs_energizer,
                     technical_specs, fuente_datos_id, source_url, external_ids
                  ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'thephonepath', $13, $14)
-                 ON CONFLICT (brand, model) DO UPDATE SET
+                 ON CONFLICT (brand, model) WHERE propietario_id IS NULL DO UPDATE SET
                      impedance_ohms = EXCLUDED.impedance_ohms, sensitivity_db_mw = EXCLUDED.sensitivity_db_mw,
                      sensitivity_db_v = EXCLUDED.sensitivity_db_v, sensitivity_basis = EXCLUDED.sensitivity_basis,
                      impedance_published = EXCLUDED.impedance_published, sensitivity_published = EXCLUDED.sensitivity_published,
@@ -440,12 +439,12 @@ async function main() {
 
             const { rows: [fila] } = await client.query(
                 `INSERT INTO sources (
-                    brand, model, type, form_factor, tier, power_output_mw, power_output_basis, power_rated_output,
+                    brand, model, type, form_factor, power_output_mw, power_output_basis, power_rated_output,
                     power_published, output_impedance_ohms, output_noise_uv, data_confidence,
                     fuente_datos_id, source_url, external_ids
-                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'thephonepath', $13, $14)
-                 ON CONFLICT (brand, model) DO UPDATE SET
-                     type = EXCLUDED.type, form_factor = EXCLUDED.form_factor, tier = EXCLUDED.tier,
+                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'thephonepath', $12, $13)
+                 ON CONFLICT (brand, model) WHERE propietario_id IS NULL DO UPDATE SET
+                     type = EXCLUDED.type, form_factor = EXCLUDED.form_factor,
                      power_output_mw = EXCLUDED.power_output_mw, power_output_basis = EXCLUDED.power_output_basis,
                      power_rated_output = EXCLUDED.power_rated_output, power_published = EXCLUDED.power_published,
                      output_impedance_ohms = EXCLUDED.output_impedance_ohms, output_noise_uv = EXCLUDED.output_noise_uv,
@@ -454,7 +453,7 @@ async function main() {
                      updated_at = CURRENT_TIMESTAMP
                  RETURNING id`,
                 [
-                    brand, model, tipo.type, tipo.form_factor, TIER_TPP[s.tier] || null,
+                    brand, model, tipo.type, tipo.form_factor,
                     Object.keys(potencia).length ? JSON.stringify(potencia) : null,
                     Object.keys(basis).length ? JSON.stringify(basis) : null,
                     ['se', 'bal'].includes(s.rated_output) ? s.rated_output : null,
@@ -472,7 +471,7 @@ async function main() {
         // Fuentes que ya no están en el dataset: se borran salvo que algún usuario las use
         const fuentesObsoletas = await client.query(
             `SELECT s.id, s.brand || ' ' || s.model AS nombre,
-                    EXISTS (SELECT 1 FROM usuario_setups u WHERE u.source_id = s.id)
+                    EXISTS (SELECT 1 FROM usuario_setups u WHERE u.source_id = s.id OR u.amp_id = s.id)
                     OR EXISTS (SELECT 1 FROM usuario_custom_configs c WHERE c.source_id = s.id)
                     OR EXISTS (SELECT 1 FROM usuario_inventario i WHERE i.source_id = s.id) AS en_uso
              FROM sources s WHERE s.fuente_datos_id = 'thephonepath' AND NOT (s.id = ANY($1))`,

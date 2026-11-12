@@ -12,7 +12,6 @@ export interface Campo {
 }
 
 const FIRMAS = ['analitico', 'calido', 'V', 'neutro', 'brillante', 'oscuro'];
-const TIERS = ['entrada', 'intermedio', 'gama_alta'];
 
 export const CAMPOS_AURICULAR: Campo[] = [
   { id: 'brand', label: 'Marca', tipo: 'texto', requerido: true },
@@ -25,7 +24,6 @@ export const CAMPOS_AURICULAR: Campo[] = [
   { id: 'acoustic_design', label: 'Diseño acústico', tipo: 'select', opciones: ['abierto', 'semi_abierto', 'cerrado'] },
   { id: 'driver_type', label: 'Transductor', tipo: 'select', opciones: ['dinamico', 'planar_magnetico', 'balanced_armature', 'electrostatico', 'hibrido', 'otro'] },
   { id: 'sound_signature', label: 'Firma sonora', tipo: 'select', opciones: FIRMAS, ayuda: 'Cargada a mano queda como origen "manual" y el importador no la pisa' },
-  { id: 'tier', label: 'Gama', tipo: 'select', opciones: TIERS },
   { id: 'needs_energizer', label: 'Necesita energizador (electrostático)', tipo: 'bool' },
   { id: 'source_url', label: 'URL del documento del fabricante', tipo: 'texto', completo: true }
 ];
@@ -35,7 +33,6 @@ export const CAMPOS_FUENTE: Campo[] = [
   { id: 'model', label: 'Modelo', tipo: 'texto', requerido: true },
   { id: 'type', label: 'Tipo', tipo: 'select', opciones: ['DAC', 'amplificador', 'DAP', 'interfaz_audio', 'DAC/Amp', 'receptor_bluetooth'] },
   { id: 'form_factor', label: 'Formato', tipo: 'select', opciones: ['desktop', 'portable', 'dongle'] },
-  { id: 'tier', label: 'Gama', tipo: 'select', opciones: TIERS },
   { id: 'sound_profile', label: 'Perfil sonoro', tipo: 'select', opciones: FIRMAS },
   { id: 'power_output_mw', label: 'Potencia por carga (JSON)', tipo: 'json', completo: true, ayuda: 'Ejemplo: {"32": 1000, "300": 120, "bal_32": 2000}' },
   { id: 'power_rated_output', label: 'Salida de referencia', tipo: 'select', opciones: ['se', 'bal'] },

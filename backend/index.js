@@ -22,6 +22,7 @@ const sourcesRoutes = require('./routes/sourcesRoutes');
 const targetCurvesRoutes = require ('./routes/targetCurvesRoutes');
 const fuentesDatosRoutes = require('./routes/fuentesDatosRoutes');
 const inventarioRoutes = require('./routes/inventarioRoutes');
+const equiposPropiosRoutes = require('./routes/equiposPropiosRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const db = require('./db');
 
@@ -50,6 +51,7 @@ app.use('/headphones/:headphoneId/dsp-profiles', dspProfilesRoutes);
 app.use('/usuarios/:usuarioId/custom-configs', requerirAutenticacion, soloPropietario('usuarioId'), customConfigsRoutes);
 app.use('/usuarios/:usuarioId/setups', requerirAutenticacion, soloPropietario('usuarioId'), setupsRoutes);
 app.use('/usuarios/:usuarioId/inventario', requerirAutenticacion, soloPropietario('usuarioId'), inventarioRoutes);
+app.use('/usuarios/:usuarioId/equipos', requerirAutenticacion, soloPropietario('usuarioId'), equiposPropiosRoutes);
 
 
 //Ruta base

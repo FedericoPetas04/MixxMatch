@@ -1,10 +1,11 @@
 const db = require('../db');
 const { REGLAS_AURICULAR, validarCampos, dbVaDbMw, dbMwaDbV } = require('../utils/catalogo');
+const { FILTRO_FICHA, parametrosFicha } = require('../utils/acceso');
 
 // Columnas del listado (sin datos pesados: las curvas FR se piden aparte)
 const COLUMNAS_LISTADO = `
     h.id, h.brand, h.model, h.impedance_ohms, h.sensitivity_db_mw, h.sensitivity_db_v, h.sensitivity_basis,
-    h.sound_signature, h.sound_signature_origin, h.tier, h.form_factor, h.acoustic_design, h.driver_type,
+    h.sound_signature, h.sound_signature_origin, h.form_factor, h.acoustic_design, h.driver_type,
     h.needs_energizer, h.sensitivity_published,
     h.technical_specs->'firma_heuristica'->'relativo_a_mediana_db' AS desvio_firma,
     EXISTS (SELECT 1 FROM fr_measurements m WHERE m.headphone_id = h.id) AS tiene_medicion,
@@ -14,7 +15,7 @@ const COLUMNAS_LISTADO = `
 // Campos editables por un administrador
 const CAMPOS_EDITABLES = [
     'brand', 'model', 'impedance_ohms', 'sensitivity_db_mw', 'sensitivity_db_v', 'sensitivity_basis',
-    'sound_signature', 'tier', 'form_factor', 'acoustic_design', 'driver_type',
+    'sound_signature', 'form_factor', 'acoustic_design', 'driver_type',
     'needs_energizer', 'source_url'
 ];
 // sound_signature_origin no se recibe: lo fija completarSensibilidad() en 'manual' cuando un admin carga la firma
@@ -68,7 +69,8 @@ const obtenerAuriculares = async (req, res, next) => {
         console.log('[DB] Obteniendo auriculares con filtros', { form_factor, acoustic_design, driver_type, signature, con_medicion });
 
         const queryParams = [];
-        const whereClauses = [];
+        // El listado público es el catálogo: los equipos propios de cada usuario se piden aparte
+        const whereClauses = ['h.propietario_id IS NULL'];
         const filtro = (columna, valor) => {
             if (!valor) return;
             queryParams.push(valor);
@@ -80,8 +82,7 @@ const obtenerAuriculares = async (req, res, next) => {
         filtro('sound_signature', signature);
         if (con_medicion === 'true') whereClauses.push('EXISTS (SELECT 1 FROM fr_measurements m WHERE m.headphone_id = h.id)');
 
-        let queryText = `SELECT ${COLUMNAS_LISTADO} FROM headphones h`;
-        if (whereClauses.length > 0) queryText += ' WHERE ' + whereClauses.join(' AND ');
+        let queryText = `SELECT ${COLUMNAS_LISTADO} FROM headphones h WHERE ` + whereClauses.join(' AND ');
         queryText += ' ORDER BY h.brand, h.model';
 
         const resultado = await db.query(queryText, queryParams);
@@ -117,9 +118,10 @@ const obtenerAuricularPorId = async (req, res, next) => {
                    ), '[]'::json) AS mediciones
             FROM headphones h
             LEFT JOIN fuentes_datos f ON f.id = h.fuente_datos_id
-            WHERE h.id = $1
+            WHERE h.id = $1 AND ${FILTRO_FICHA('h')}
         `;
-        const resultado = await db.query(queryText, [id]);
+        // Un equipo propio solo lo ven su dueño y los administradores
+        const resultado = await db.query(queryText, [id, ...parametrosFicha(req)]);
 
         if (resultado.rowCount === 0) {
             return res.status(404).json({ error: 'Auricular no encontrado.' });
@@ -289,6 +291,10 @@ const eliminarAuricular = async (req, res, next) => {
 
 //Exportar funciones para ser usadas en rutas
 module.exports = {
+    COLUMNAS_LISTADO,
+    CAMPOS_EDITABLES,
+    completarSensibilidad,
+    errorDeBase,
     obtenerAuriculares,
     obtenerAuricularPorId,
     obtenerMedicionesFR,

@@ -1,23 +1,24 @@
 const db = require('../db');
 const { REGLAS_FUENTE, validarCampos } = require('../utils/catalogo');
+const { FILTRO_FICHA, parametrosFicha } = require('../utils/acceso');
 
 // Columnas del listado (MixxMatch no maneja precios desde la migración 004)
 const COLUMNAS_LISTADO = `
-    s.id, s.brand, s.model, s.type, s.form_factor, s.tier,
+    s.id, s.brand, s.model, s.type, s.form_factor,
     s.power_output_mw, s.power_output_basis, s.power_rated_output, s.output_impedance_ohms,
     s.max_output_vrms, s.output_noise_uv, s.snr_db, s.sinad_db, s.dynamic_range_db, s.thd_n_percent,
     s.pcm_max_khz, s.pcm_max_bits, s.dsd_max, s.data_confidence,
-    s.sound_profile, s.exclusive_mode, s.output_ports, s.input_ports
+    s.sound_profile, s.exclusive_mode
 `;
 
 // Campos editables por un administrador (los JSONB se serializan antes de guardar)
 const CAMPOS_EDITABLES = [
-    'brand', 'model', 'type', 'form_factor', 'tier', 'power_output_mw', 'power_output_basis', 'power_rated_output',
+    'brand', 'model', 'type', 'form_factor', 'power_output_mw', 'power_output_basis', 'power_rated_output',
     'power_published', 'output_impedance_ohms', 'max_output_vrms', 'output_noise_uv', 'snr_db', 'sinad_db',
     'dynamic_range_db', 'thd_n_percent', 'pcm_max_khz', 'pcm_max_bits', 'dsd_max', 'data_confidence',
-    'sound_profile', 'exclusive_mode', 'output_ports', 'input_ports', 'technical_specs', 'source_url'
+    'sound_profile', 'exclusive_mode', 'technical_specs', 'source_url'
 ];
-const CAMPOS_JSON = new Set(['power_output_mw', 'power_output_basis', 'output_ports', 'input_ports', 'technical_specs']);
+const CAMPOS_JSON = new Set(['power_output_mw', 'power_output_basis', 'technical_specs']);
 
 const extraerDatos = (body) => Object.fromEntries(
     CAMPOS_EDITABLES
@@ -26,7 +27,7 @@ const extraerDatos = (body) => Object.fromEntries(
 );
 
 const errorDeBase = (error, res) => {
-    if (error.code === '22P02') return res.status(400).json({ error: 'Uno o más valores no son válidos para el catálogo (revisá type, form_factor, tier, sound_profile o el ID).' });
+    if (error.code === '22P02') return res.status(400).json({ error: 'Uno o más valores no son válidos para el catálogo (revisá type, form_factor, sound_profile o el ID).' });
     if (error.code === '23505') return res.status(409).json({ error: 'Ya existe una fuente con esa marca y modelo.' });
     if (error.code === '23514') return res.status(400).json({ error: 'Algún valor está fuera del rango permitido.' });
     if (error.code === '22001') return res.status(400).json({ error: 'Algún texto supera el largo permitido.' });
@@ -35,13 +36,14 @@ const errorDeBase = (error, res) => {
 
 //Obtener todas las fuentes
 const obtenerSources = async (req, res, next) => {
-    const { type, form_factor, tier } = req.query;
+    const { type, form_factor } = req.query;
 
     try {
-        console.log('[DB] Obteniendo fuentes con filtros', { type, form_factor, tier });
+        console.log('[DB] Obteniendo fuentes con filtros', { type, form_factor });
 
         const queryParams = [];
-        const whereClauses = [];
+        // El listado público es el catálogo: los equipos propios de cada usuario se piden aparte
+        const whereClauses = ['s.propietario_id IS NULL'];
         const filtro = (columna, valor) => {
             if (!valor) return;
             queryParams.push(valor);
@@ -49,10 +51,8 @@ const obtenerSources = async (req, res, next) => {
         };
         filtro('type', type);
         filtro('form_factor', form_factor);
-        filtro('tier', tier);
 
-        let queryText = `SELECT ${COLUMNAS_LISTADO} FROM sources s`;
-        if (whereClauses.length > 0) queryText += ' WHERE ' + whereClauses.join(' AND ');
+        let queryText = `SELECT ${COLUMNAS_LISTADO} FROM sources s WHERE ` + whereClauses.join(' AND ');
         queryText += ' ORDER BY s.brand, s.model';
 
         const resultado = await db.query(queryText, queryParams);
@@ -82,9 +82,10 @@ const obtenerSourcePorId = async (req, res, next) => {
                    json_build_object('id', f.id, 'nombre', f.nombre, 'licencia', f.licencia, 'atribucion', f.atribucion) AS fuente_datos
             FROM sources s
             LEFT JOIN fuentes_datos f ON f.id = s.fuente_datos_id
-            WHERE s.id = $1
+            WHERE s.id = $1 AND ${FILTRO_FICHA('s')}
         `;
-        const resultado = await db.query(queryText, [id]);
+        // Un equipo propio solo lo ven su dueño y los administradores
+        const resultado = await db.query(queryText, [id, ...parametrosFicha(req)]);
 
         if (resultado.rowCount === 0) {
             return res.status(404).json({
@@ -208,6 +209,9 @@ const eliminarSource = async (req, res, next) => {
 
 //Exportar las funciones del controlador para ser usadas en las rutas
 module.exports = {
+    COLUMNAS_LISTADO,
+    extraerDatos,
+    errorDeBase,
     obtenerSources,
     obtenerSourcePorId,
     crearSource,

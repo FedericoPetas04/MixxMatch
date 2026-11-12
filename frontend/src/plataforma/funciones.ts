@@ -23,6 +23,22 @@ export const FUNCIONES = {
   fuentesHiRes: { nombre: 'Fuentes Hi-Res', plataformas: ['web', 'escritorio'] },
   recomendador: { nombre: 'Recomendador', plataformas: ['web', 'escritorio'] },
   exportarEq: { nombre: 'Exportar e importar EQ', plataformas: ['web', 'escritorio'] },
+  autoEq: {
+    nombre: 'AutoEQ',
+    plataformas: ['web', 'escritorio'],
+    candidataEscritorio: 'Corre entero en el navegador. Si se reserva para escritorio, la app podría además aplicar el resultado al sistema.'
+  },
+  escuchaEq: {
+    nombre: 'Escuchar el EQ',
+    plataformas: ['web', 'escritorio'],
+    candidataEscritorio: 'Hoy procesa un archivo local con Web Audio. En escritorio podría ecualizar todo el audio del sistema.'
+  },
+  probarAntes: {
+    nombre: 'Probá antes de comprar',
+    plataformas: ['web', 'escritorio'],
+    candidataEscritorio: 'Usa AutoEQ y la escucha: buen gancho para la app de escritorio si se decide reservarla.'
+  },
+  equiposPropios: { nombre: 'Equipos propios', plataformas: ['web', 'escritorio'] },
   panelDac: {
     nombre: 'Panel DAC',
     plataformas: ['web', 'escritorio'],

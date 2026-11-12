@@ -147,3 +147,19 @@ describe('plataforma', () => {
     expect(funcionDisponible('aplicarEqSistema', 'escritorio')).toBe(true);
   });
 });
+
+describe('sinergia con amplificador separado', () => {
+  it('la potencia, la impedancia y el ruido salen del amplificador, no del DAC', () => {
+    const hp = auricular({ impedance: 300, sensitivity: 95 });
+    const dacDebil = fuente({ powerOutput: { '32': 30, '300': 3 }, outputImpedance: 10 });
+    const amp = fuente({ id: 'amp', powerOutput: { '32': 1000, '300': 200 }, outputImpedance: 0.5 });
+    const soloDac = calcularSinergia(hp, dacDebil);
+    const conAmp = calcularSinergia(hp, dacDebil, { amplificador: amp });
+    expect(soloDac.etapa).toBe('fuente');
+    expect(soloDac.nivel).toBe('insuficiente');
+    expect(conAmp.etapa).toBe('amplificador');
+    expect(conAmp.maxMw).toBeCloseTo(200);
+    expect(conAmp.relacionImpedancia).toBeCloseTo(600);
+    expect(resumirSinergia(calcularSinergia(hp, amp, { amplificador: dacDebil })).mensaje).toMatch(/el amplificador no llega/);
+  });
+});

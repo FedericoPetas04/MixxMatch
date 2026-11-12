@@ -4,13 +4,20 @@ const FS = 48000;
 export const FREQ_MIN = 20;
 export const FREQ_MAX = 20000;
 
+export interface CoeficientesBiquad {
+  // Numerador [b0, b1, b2] y denominador [a0, a1, a2], normalizados para que a0 = 1
+  b: [number, number, number];
+  a: [number, number, number];
+}
+
 /**
- * Ganancia (dB) de un filtro biquad en una frecuencia, según el "Audio EQ Cookbook" de R. Bristow-Johnson.
+ * Coeficientes de un filtro biquad según el "Audio EQ Cookbook" de R. Bristow-Johnson.
  * Es la misma familia de filtros que usan Equalizer APO y la mayoría de los DSP.
+ * La escucha en el navegador los usa tal cual (IIRFilterNode), así suena igual que en el gráfico.
  */
-export function gananciaBanda(band: PEQBand, freq: number): number {
+export function coeficientesBiquad(band: PEQBand, fs: number = FS): CoeficientesBiquad {
   const A = Math.pow(10, band.gain / 40);
-  const w0 = (2 * Math.PI * band.frequency) / FS;
+  const w0 = (2 * Math.PI * band.frequency) / fs;
   const cosw0 = Math.cos(w0);
   const alpha = Math.sin(w0) / (2 * (band.q_factor || 0.71));
 
@@ -34,14 +41,27 @@ export function gananciaBanda(band: PEQBand, freq: number): number {
     a2 = 1 - alpha / A;
   }
 
-  // |H(e^jw)| evaluado en la frecuencia pedida
+  return { b: [b0 / a0, b1 / a0, b2 / a0], a: [1, a1 / a0, a2 / a0] };
+}
+
+// |H(e^jw)| en dB de un biquad, evaluado en la frecuencia pedida
+function magnitudDb({ b: [b0, b1, b2], a: [a0, a1, a2] }: CoeficientesBiquad, freq: number): number {
   const w = (2 * Math.PI * freq) / FS;
   const cos1 = Math.cos(w), cos2 = Math.cos(2 * w), sin1 = Math.sin(w), sin2 = Math.sin(2 * w);
   const numRe = b0 + b1 * cos1 + b2 * cos2, numIm = -(b1 * sin1 + b2 * sin2);
   const denRe = a0 + a1 * cos1 + a2 * cos2, denIm = -(a1 * sin1 + a2 * sin2);
-  const mag2 = (numRe * numRe + numIm * numIm) / (denRe * denRe + denIm * denIm);
+  return 10 * Math.log10((numRe * numRe + numIm * numIm) / (denRe * denRe + denIm * denIm));
+}
 
-  return 10 * Math.log10(mag2);
+// Ganancia (dB) de un filtro biquad en una frecuencia
+export function gananciaBanda(band: PEQBand, freq: number): number {
+  return magnitudDb(coeficientesBiquad(band), freq);
+}
+
+// Respuesta (dB) de una banda en muchas frecuencias: los coeficientes se calculan una sola vez
+export function respuestaBanda(band: PEQBand, freqs: number[]): number[] {
+  const c = coeficientesBiquad(band);
+  return freqs.map(f => magnitudDb(c, f));
 }
 
 export function gananciaTotal(bandas: PEQBand[], freq: number): number {
@@ -129,6 +149,49 @@ export function importarTextoEq(texto: string): ResultadoImportacion {
   }
 
   return { bandas, preampDb, descartadas };
+}
+
+// -------------------------------------------------------------------------
+// Destinos de exportación
+// Poweramp y EasyEffects importan el mismo texto paramétrico que publica AutoEQ (formato de Equalizer APO);
+// Wavelet importa el GraphicEQ. Cada destino dice qué archivo genera y cómo cargarlo.
+// -------------------------------------------------------------------------
+export type DestinoExportacion = 'apo' | 'easyeffects' | 'poweramp' | 'wavelet';
+
+export const DESTINOS_EXPORTACION: Record<DestinoExportacion, {
+  label: string;
+  formato: 'parametrico' | 'graphiceq';
+  sufijo: string;
+  instrucciones: string;
+}> = {
+  apo: {
+    label: 'Equalizer APO / Peace',
+    formato: 'parametrico',
+    sufijo: ' ParametricEQ',
+    instrucciones: 'Paramétrico con preamp para evitar clipping. En Equalizer APO, agregalo con "Include" en config.txt o pegalo en Peace. También lo leen squig.link y la mayoría de los ecualizadores.'
+  },
+  easyeffects: {
+    label: 'EasyEffects (Linux)',
+    formato: 'parametrico',
+    sufijo: ' ParametricEQ',
+    instrucciones: 'En el Ecualizador de EasyEffects, usá la opción de importar un preset APO y elegí el archivo descargado. El preamp va como ganancia de entrada.'
+  },
+  poweramp: {
+    label: 'Poweramp (Android)',
+    formato: 'parametrico',
+    sufijo: ' ParametricEQ',
+    instrucciones: 'Poweramp y Poweramp Equalizer importan el texto paramétrico de AutoEQ: abrí el archivo .txt con Poweramp desde el administrador de archivos, con el ecualizador en modo paramétrico.'
+  },
+  wavelet: {
+    label: 'Wavelet / GraphicEQ',
+    formato: 'graphiceq',
+    sufijo: ' GraphicEQ',
+    instrucciones: 'Curva de 127 puntos que ya incluye el preamp. Importala en Wavelet (Android) o en el GraphicEQ de Equalizer APO.'
+  }
+};
+
+export function textoExportacion(bandas: PEQBand[], destino: DestinoExportacion): string {
+  return DESTINOS_EXPORTACION[destino].formato === 'graphiceq' ? exportarGraphicEq(bandas) : exportarEqualizerAPO(bandas);
 }
 
 /**

@@ -3,7 +3,7 @@ const router = express.Router();
 const headphonesController = require('../controllers/headphonesControllers');
 
 //Middlewares de validación
-const { requerirAutenticacion } = require('../middlewares/authMiddleware');
+const { requerirAutenticacion, autenticacionOpcional } = require('../middlewares/authMiddleware');
 const { verificarRol } = require('../middlewares/adminMiddleware');
 
 // Rutas para la colección general
@@ -13,7 +13,8 @@ router.post('/',requerirAutenticacion, verificarRol('admin'), headphonesControll
 // Rutas para un recurso específico
 router.put('/:id', requerirAutenticacion, verificarRol('admin'), headphonesController.actualizarAuricular);
 router.delete('/:id', requerirAutenticacion, verificarRol('admin'), headphonesController.eliminarAuricular);
-router.get('/:id', headphonesController.obtenerAuricularPorId);
+// Ficha pública; un equipo propio solo lo ve su dueño (por eso lee el token si viene)
+router.get('/:id', autenticacionOpcional, headphonesController.obtenerAuricularPorId);
 
 // Mediciones de respuesta en frecuencia (públicas, de solo lectura)
 router.get('/:id/fr-measurements', headphonesController.obtenerMedicionesFR);
