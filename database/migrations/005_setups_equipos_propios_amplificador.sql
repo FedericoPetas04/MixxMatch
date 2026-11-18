@@ -11,6 +11,7 @@
 --    (Casa, Oficina, Viaje…), con el mismo enum que usuarios.environment.
 -- No borra datos. Todo en una transacción: si algo falla, no cambia nada.
 -- =========================================================================
+
 BEGIN;
 
 -- -------------------------------------------------------------------------

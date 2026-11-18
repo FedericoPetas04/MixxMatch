@@ -1,3 +1,8 @@
+// =========================================================================
+// MIXXMATCH FRONTEND - TESTS DE CÁLCULOS
+// Sinergia (con amplificador), PEQ, exportación, curvas y registro de plataformas. Correr con: npm test
+// =========================================================================
+
 // Tests de los cálculos del frontend (sinergia, PEQ y curvas). Correr con: npm test
 import { describe, it, expect } from 'vitest';
 import type { CatalogItem } from '../../../services/catalogService';
@@ -145,6 +150,13 @@ describe('plataforma', () => {
     expect(funcionDisponible('catalogo', 'escritorio')).toBe(true);
     expect(funcionDisponible('aplicarEqSistema', 'web')).toBe(false);
     expect(funcionDisponible('aplicarEqSistema', 'escritorio')).toBe(true);
+  });
+
+  it('el EQ automático, la bandeja y el atajo son solo de la app de escritorio', () => {
+    for (const id of ['eqAutomatico', 'bandeja', 'atajoComparar'] as const) {
+      expect(funcionDisponible(id, 'web')).toBe(false);
+      expect(funcionDisponible(id, 'escritorio')).toBe(true);
+    }
   });
 });
 

@@ -1,5 +1,8 @@
-// Validaciones y conversiones del catálogo de hardware (auriculares, fuentes y curvas).
-// Los valores de los enums deben coincidir con los tipos de PostgreSQL (database/migrations/002_*.sql).
+// =========================================================================
+// MIXXMATCH BACKEND - REGLAS DEL CATÁLOGO DE HARDWARE
+// Enums válidos (iguales a los tipos de PostgreSQL), reglas de validación de auriculares y fuentes,
+// y conversiones de sensibilidad entre dB/mW y dB/V.
+// =========================================================================
 
 const ENUMS = {
     form_factor_auricular: ['over_ear', 'on_ear', 'in_ear', 'earbud'],
@@ -16,6 +19,7 @@ const ENUMS = {
 const dbVaDbMw = (dbV, ohms) => Math.round((dbV - 10 * Math.log10(1000 / ohms)) * 100) / 100;
 const dbMwaDbV = (dbMw, ohms) => Math.round((dbMw + 10 * Math.log10(1000 / ohms)) * 100) / 100;
 
+// true si es un número finito (descarta NaN e Infinity)
 const esNumero = (v) => typeof v === 'number' && Number.isFinite(v);
 
 /**

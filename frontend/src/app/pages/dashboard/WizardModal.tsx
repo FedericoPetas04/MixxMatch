@@ -1,5 +1,7 @@
 // =========================================================================
-// MIXXMATCH - DASHBOARD: ASISTENTE DE RECOMENDACIÓN
+// MIXXMATCH FRONTEND - RECOMENDADOR
+// Asistente de tres pasos (géneros, firma sonora y dónde escucha) que recomienda un auricular y una
+// fuente del catálogo que combinen bien. Recuerda las respuestas anteriores del usuario.
 // =========================================================================
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -82,6 +84,7 @@ interface Recomendacion {
   sinFuenteParaAmbiente: boolean;
 }
 
+// Modal del asistente
 export function WizardModal({ usuario, catalog, onClose, onApply }: WizardModalProps) {
   const [step, setStep] = useState(1);
   const [genre, setGenre] = useState<string>(GENEROS[0].label);

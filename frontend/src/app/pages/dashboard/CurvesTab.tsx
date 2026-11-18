@@ -1,6 +1,7 @@
 // =========================================================================
-// MIXXMATCH - DASHBOARD: COMPARADOR DE CURVAS A/B
-// Muestra mediciones reales de respuesta en frecuencia (AutoEq) contra curvas objetivo.
+// MIXXMATCH FRONTEND - VISTA COMPARAR CURVAS
+// Uno o dos auriculares contra una curva objetivo ajustable, con mediciones reales (AutoEq),
+// suavizado, aviso de rigs no comparables y desvío respecto del target.
 // =========================================================================
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -14,6 +15,8 @@ import {
   suavizar, ajustarTarget, desvioRms, SIN_AJUSTES, type AjustesTarget
 } from './curvas';
 import { PanelAjustesTarget } from './ControlesCurvas';
+import { useGraficos } from '../../../configuracion/useApariencia';
+import { leerPreferencia } from '../../../configuracion/usePreferencias';
 
 const SUAVIZADOS = [
   { valor: 0, label: 'Sin suavizar' },
@@ -22,6 +25,7 @@ const SUAVIZADOS = [
   { valor: 3, label: '1/3 oct' }
 ];
 
+// Comparador: elegir auriculares y target y ver las curvas superpuestas
 export function CurvesTab({ catalog, selectedHpId }: { catalog: CatalogItem[]; selectedHpId: string }) {
   // Solo se pueden graficar los auriculares que tienen al menos una medición
   const headphones = useMemo(() => catalog.filter(c => c.type === 'headphone' && c.hasMeasurement), [catalog]);
@@ -35,7 +39,8 @@ export function CurvesTab({ catalog, selectedHpId }: { catalog: CatalogItem[]; s
   const [selectedTargetId, setSelectedTargetId] = useState<string>('');
   const [curvasTarget, setCurvasTarget] = useState<Record<string, CurvaFR | null>>({});
   const [verDesvio, setVerDesvio] = useState(false);
-  const [suavizado, setSuavizado] = useState(0);
+  const [suavizado, setSuavizado] = useState(() => leerPreferencia<number>('graficos.suavizado'));
+  const graficos = useGraficos();
   const [ajustes, setAjustes] = useState<AjustesTarget>(SIN_AJUSTES);
   const [verAjustes, setVerAjustes] = useState(false);
   const hayAjustes = ajustes.graves !== 0 || ajustes.agudos !== 0 || ajustes.inclinacion !== 0;
@@ -224,7 +229,7 @@ export function CurvesTab({ catalog, selectedHpId }: { catalog: CatalogItem[]; s
           )}
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 10 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--c-border)" />
+              {graficos.rejilla && <CartesianGrid strokeDasharray="3 3" stroke="var(--c-border)" />}
               <XAxis
                 dataKey="freq" type="number" scale="log" domain={[20, 20000]} ticks={MARCAS_EJE}
                 tickFormatter={etiquetaFrecuencia} allowDataOverflow
@@ -241,13 +246,13 @@ export function CurvesTab({ catalog, selectedHpId }: { catalog: CatalogItem[]; s
               />
               {verDesvio && <ReferenceLine y={0} stroke="var(--c-text-muted)" />}
 
-              {medA && <Line type="monotone" dataKey="hpA" name={`A: ${hpA?.name || 'A'}`} stroke="var(--c-primary)" strokeWidth={3} dot={false} isAnimationActive={false} />}
-              {medB && <Line type="monotone" dataKey="hpB" name={`B: ${hpB?.name || 'B'}`} stroke="var(--c-secondary)" strokeWidth={3} dot={false} isAnimationActive={false} />}
+              {medA && <Line type="monotone" dataKey="hpA" name={`A: ${hpA?.name || 'A'}`} stroke="var(--c-primary)" strokeWidth={3 * graficos.grosor} dot={false} isAnimationActive={false} />}
+              {medB && <Line type="monotone" dataKey="hpB" name={`B: ${hpB?.name || 'B'}`} stroke="var(--c-secondary)" strokeWidth={3 * graficos.grosor} dot={false} isAnimationActive={false} />}
               {curvaTarget && !verDesvio && (
                 <Line
                   type="monotone" dataKey="target"
                   name={targetActual ? `Target: ${targetActual.name}` : 'Curva de Referencia'}
-                  stroke="var(--c-text-muted)" strokeWidth={2} strokeDasharray="4 4" dot={false} isAnimationActive={false}
+                  stroke="var(--c-text-muted)" strokeWidth={2 * graficos.grosor} strokeDasharray="4 4" dot={false} isAnimationActive={false}
                 />
               )}
             </LineChart>

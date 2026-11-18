@@ -1,19 +1,24 @@
 // =========================================================================
-// MIXXMATCH - VISTA DE AUTENTICACIÓN (CONEXIÓN API REAL)
+// MIXXMATCH FRONTEND - ACCESO (/auth)
+// Iniciar sesión, crear cuenta y "¿Olvidaste tu contraseña?" (pide el link de recuperación por email).
+// Al entrar o registrarse guarda la sesión y lleva al dashboard.
 // =========================================================================
 
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { motion } from 'motion/react';
 import { 
-  Activity, ArrowLeft, Lock, Mail, User, Shield, KeyRound, ArrowRight, Loader2
+  Activity, ArrowLeft, Lock, Mail, MailCheck, User, Shield, KeyRound, ArrowRight, Loader2
 } from 'lucide-react';
 import { toast, Toaster } from 'sonner';
 import { authService } from '../../services/authService';
 import { cn } from '../components/ui/utils';
 
+// Tarjeta de acceso con sus tres modos: login, registro y recuperar
 export function Auth() {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  // 'recuperar' es el formulario de "¿Olvidaste tu contraseña?" (no tiene pestaña propia)
+  const [mode, setMode] = useState<'login' | 'register' | 'recuperar'>('login');
+  const [linkEnviado, setLinkEnviado] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
@@ -25,6 +30,10 @@ export function Auth() {
     setIsLoading(true);
 
     try {
+      if (mode === 'recuperar') {
+        setLinkEnviado(await authService.solicitarRecuperacion(email));
+        return;
+      }
       if (mode === 'login') {
         const res = await authService.login(email, password);
         toast.success(res.mensaje || '¡Bienvenido de nuevo!');
@@ -40,6 +49,11 @@ export function Auth() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const cambiarModo = (nuevo: typeof mode) => {
+    setMode(nuevo);
+    setLinkEnviado(null);
   };
 
   return (
@@ -77,12 +91,14 @@ export function Auth() {
             <Activity className="w-8 h-8 text-white" />
           </div>
           <h1 className="text-3xl font-black tracking-tight">
-            {mode === 'login' ? '¡Hola de nuevo!' : 'Unite a MixxMatch'}
+            {mode === 'login' ? '¡Hola de nuevo!' : mode === 'register' ? 'Unite a MixxMatch' : 'Recuperá tu acceso'}
           </h1>
           <p className="text-xs font-semibold text-[var(--c-text-muted)] max-w-xs mx-auto leading-relaxed">
-            {mode === 'login' 
-              ? 'Accedé a tu centro de control de audio, setups e inventario Hi-Fi.' 
-              : 'Especializá tu cadena de sonido con cálculos de sinergia e ingeniería acústica.'}
+            {mode === 'login'
+              ? 'Accedé a tu centro de control de audio, setups e inventario Hi-Fi.'
+              : mode === 'register'
+                ? 'Especializá tu cadena de sonido con cálculos de sinergia e ingeniería acústica.'
+                : 'Ingresá el email de tu cuenta y te mandamos un link para crear una contraseña nueva.'}
           </p>
         </div>
 
@@ -90,7 +106,7 @@ export function Auth() {
         <div className="p-1 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] grid grid-cols-2 gap-1 font-bold text-xs">
           <button
             type="button"
-            onClick={() => setMode('login')}
+            onClick={() => cambiarModo('login')}
             className={cn(
               "py-3 rounded-xl transition-all",
               mode === 'login'
@@ -102,7 +118,7 @@ export function Auth() {
           </button>
           <button
             type="button"
-            onClick={() => setMode('register')}
+            onClick={() => cambiarModo('register')}
             className={cn(
               "py-3 rounded-xl transition-all",
               mode === 'register'
@@ -117,6 +133,22 @@ export function Auth() {
         {/* ----------------------------------------------------------------- */}
         {/* 4. FORMULARIO CONECTADO AL BACKEND                                */}
         {/* ----------------------------------------------------------------- */}
+        {mode === 'recuperar' && linkEnviado ? (
+          <div className="space-y-6 text-center" role="status">
+            <div className="p-5 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] flex items-start gap-3 text-left">
+              <MailCheck className="w-5 h-5 shrink-0 text-[var(--c-primary)]" />
+              <p className="text-sm font-semibold text-[var(--c-text)] leading-relaxed">{linkEnviado}</p>
+            </div>
+            <p className="text-xs font-medium text-[var(--c-text-muted)]">El link vence en 30 minutos y sirve una sola vez.</p>
+            <button
+              type="button"
+              onClick={() => cambiarModo('login')}
+              className="w-full py-4 rounded-2xl font-extrabold text-sm text-white bg-linear-to-r from-[var(--c-secondary)] to-[var(--c-primary)] shadow-[var(--c-shadow)] hover:scale-[1.02] active:scale-100 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" /> Volver a iniciar sesión
+            </button>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === 'register' && (
             <div className="space-y-1.5">
@@ -160,10 +192,22 @@ export function Auth() {
             </div>
           </div>
 
+          {mode !== 'recuperar' && (
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-[var(--c-text-muted)] uppercase tracking-wider block">
-              Contraseña
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-[var(--c-text-muted)] uppercase tracking-wider block">
+                Contraseña
+              </label>
+              {mode === 'login' && (
+                <button
+                  type="button"
+                  onClick={() => cambiarModo('recuperar')}
+                  className="text-xs font-bold text-[var(--c-primary)] hover:underline"
+                >
+                  ¿Olvidaste tu contraseña?
+                </button>
+              )}
+            </div>
             <div className="relative">
               <Lock className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[var(--c-text-muted)]" />
               <input
@@ -179,6 +223,7 @@ export function Auth() {
               />
             </div>
           </div>
+          )}
 
           <button
             type="submit"
@@ -191,12 +236,23 @@ export function Auth() {
               </>
             ) : (
               <>
-                {mode === 'login' ? 'Entrar al Dashboard' : 'Crear mi Cuenta'}
+                {mode === 'login' ? 'Entrar al Dashboard' : mode === 'register' ? 'Crear mi Cuenta' : 'Enviarme el link'}
                 <ArrowRight className="w-4 h-4" />
               </>
             )}
           </button>
+
+          {mode === 'recuperar' && (
+            <button
+              type="button"
+              onClick={() => cambiarModo('login')}
+              className="w-full text-xs font-bold text-[var(--c-text-muted)] hover:text-[var(--c-text)] transition-colors"
+            >
+              Volver a iniciar sesión
+            </button>
+          )}
         </form>
+        )}
 
         {/* Badge de Seguridad */}
         <p className="text-center text-xs font-medium text-[var(--c-text-muted)] flex items-center justify-center gap-1.5 pt-2">

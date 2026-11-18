@@ -1,13 +1,15 @@
 // =========================================================================
-// MIXXMATCH - AUTOEQ PROPIO
+// MIXXMATCH FRONTEND - AUTOEQ PROPIO
 // Calcula las bandas de un PEQ que llevan la medición de un auricular hacia un target:
 // una curva objetivo (con los ajustes del usuario) o la medición de otro auricular.
 // Corre entero en el navegador, sobre la grilla común de 240 puntos.
 // =========================================================================
+
 import type { PEQBand } from '../../../services/peqService';
 import { GRILLA, suavizar } from './curvas';
 import { MAX_BANDAS, gananciaTotal, respuestaBanda } from './peq';
 
+// Opciones que elige el usuario
 export interface OpcionesAutoEq {
   bandas: number;        // cantidad máxima de filtros
   gananciaMax: number;   // dB, en valor absoluto, por filtro
@@ -41,8 +43,10 @@ const RESIDUO_MINIMO_DB = 0.3;
 
 interface Banda { type: PEQBand['type']; f: number; g: number; q: number }
 
+// Recorta un valor al rango [min, max]
 const limitar = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const aBandaPeq = (b: Banda, n = 0): PEQBand => ({ band: n, type: b.type, frequency: b.f, gain: b.g, q_factor: b.q });
+// Respuesta de una banda sobre la grilla común
 const respuesta = (b: Banda) => respuestaBanda(aBandaPeq(b), GRILLA);
 
 // Ganancia permitida para un filtro: los realces en agudos tienen un techo más bajo

@@ -1,3 +1,9 @@
+// =========================================================================
+// MIXXMATCH FRONTEND - MOSTRAR SEGÚN LA PLATAFORMA
+// <SoloEn funcion="..."> muestra su contenido solo si esa función está disponible en la plataforma
+// actual (web o escritorio, ver funciones.ts); si no, un aviso o lo que se pase en "alternativa".
+// =========================================================================
+
 import React from 'react';
 import { Monitor } from 'lucide-react';
 import { funcionDisponible, FUNCIONES, type IdFuncion } from './funciones';

@@ -1,3 +1,8 @@
+// =========================================================================
+// MIXXMATCH BACKEND - FUENTES DE DATOS (/fuentes-datos)
+// Lista las fuentes externas del catálogo con su licencia y el texto de atribución a mostrar.
+// =========================================================================
+
 const db = require('../db');
 
 //Listar las fuentes de datos externas con su licencia y el texto de atribución que hay que mostrar

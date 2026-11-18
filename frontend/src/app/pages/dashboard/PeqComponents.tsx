@@ -1,5 +1,7 @@
 // =========================================================================
-// MIXXMATCH - DASHBOARD: COMPONENTES DEL LABORATORIO PEQ
+// MIXXMATCH FRONTEND - PIEZAS DEL ECUALIZADOR
+// Gráfico de la curva del EQ, lista de perfiles, monitor con faders por banda y el panel de
+// exportación (por app de destino y, en la app de escritorio, aplicar a todo el sistema).
 // =========================================================================
 
 import React, { useMemo, useState } from 'react';
@@ -10,12 +12,19 @@ import { type CatalogItem } from '../../../services/catalogService';
 import { type CustomConfigDB, type PEQBand } from '../../../services/peqService';
 import { cn } from '../../components/ui/utils';
 import { frecuenciasLog, gananciaTotal, SLIDER_MAX, sliderAFrecuencia, frecuenciaASlider, DESTINOS_EXPORTACION, textoExportacion, type DestinoExportacion } from './peq';
+import { SoloEn } from '../../../plataforma/SoloEn';
+import { EqSistemaPanel } from './EqSistemaPanel';
+import { useGraficos } from '../../../configuracion/useApariencia';
+import { leerPreferencia } from '../../../configuracion/usePreferencias';
 
+// Props del gráfico del EQ
 export interface DynamicPEQGraphProps {
   peqSettings: PEQBand[];
   isBypass: boolean;
 }
+// Curva de respuesta del EQ (plana si está en bypass)
 export function DynamicPEQGraph({ peqSettings, isBypass }: DynamicPEQGraphProps) {
+  const graficos = useGraficos();
   const chartData = useMemo(() => {
     return frecuenciasLog(60).map(f => {
       const freq = Math.round(f);
@@ -42,11 +51,11 @@ export function DynamicPEQGraph({ peqSettings, isBypass }: DynamicPEQGraphProps)
       <div className="h-44 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--c-border)" vertical={false} />
+            {graficos.rejilla && <CartesianGrid strokeDasharray="3 3" stroke="var(--c-border)" vertical={false} />}
             <XAxis dataKey="freq" tick={{ fill: 'var(--c-text-muted)', fontSize: 10 }} axisLine={false} />
             <YAxis domain={[-10, 10]} tick={{ fill: 'var(--c-text-muted)', fontSize: 10 }} axisLine={false} />
             <Tooltip contentStyle={{ backgroundColor: 'var(--c-card-bg)', borderColor: 'var(--c-border)', borderRadius: '1rem', fontSize: 12 }} />
-            <Area type="monotone" dataKey="db" stroke={isBypass ? "var(--c-text-muted)" : "var(--c-primary)"} fill={isBypass ? "transparent" : "var(--c-primary-light)"} strokeWidth={3} />
+            <Area type="monotone" dataKey="db" stroke={isBypass ? "var(--c-text-muted)" : "var(--c-primary)"} fill={isBypass ? "transparent" : "var(--c-primary-light)"} strokeWidth={3 * graficos.grosor} />
           </AreaChart>
         </ResponsiveContainer>
       </div>
@@ -54,6 +63,7 @@ export function DynamicPEQGraph({ peqSettings, isBypass }: DynamicPEQGraphProps)
   );
 }
 
+// Props de la lista de perfiles
 export interface ProfileListProps {
   configs: CustomConfigDB[];
   catalog: CatalogItem[];
@@ -62,6 +72,7 @@ export interface ProfileListProps {
   onActivate: (id: string) => void;
   onDelete: (id: string, e: React.MouseEvent) => void;
 }
+// Lista de perfiles del usuario: elegir, activar y borrar
 export function ProfileList({ configs, catalog, selectedId, onSelect, onActivate, onDelete }: ProfileListProps) {
   return (
     <div className="space-y-3">
@@ -116,6 +127,7 @@ export function ProfileList({ configs, catalog, selectedId, onSelect, onActivate
   );
 }
 
+// Props del monitor de bandas
 export interface LiveMonitorProps {
   activeConfig: CustomConfigDB;
   onBandChange: (bandNumber: number, field: 'gain' | 'frequency' | 'q_factor', value: number) => void;
@@ -124,6 +136,7 @@ export interface LiveMonitorProps {
   isBypass: boolean;
   setIsBypass: (v: boolean) => void;
 }
+// Faders de cada banda, bypass y guardar cambios
 export function LiveDpsMonitor({ activeConfig, onBandChange, onSave, hayCambios, isBypass, setIsBypass }: LiveMonitorProps) {
   return (
     <div className="p-6 rounded-[2.5rem] bg-[var(--c-card-bg)] border border-[var(--c-border)] shadow-sm space-y-6">
@@ -239,6 +252,7 @@ export function LiveDpsMonitor({ activeConfig, onBandChange, onSave, hayCambios,
   );
 }
 
+// Props del panel de exportación
 export interface ExportPanelProps {
   nombre: string;
   bandas: PEQBand[];
@@ -246,7 +260,7 @@ export interface ExportPanelProps {
 
 // Un archivo por app de destino: cada una importa el paramétrico de AutoEQ/Equalizer APO o el GraphicEQ (ver peq.ts)
 export function ExportPeqPanel({ nombre, bandas }: ExportPanelProps) {
-  const [destino, setDestino] = useState<DestinoExportacion>('apo');
+  const [destino, setDestino] = useState<DestinoExportacion>(() => leerPreferencia<DestinoExportacion>('audio.formatoExportacion'));
   const textoAPO = useMemo(() => textoExportacion(bandas, destino), [bandas, destino]);
 
   const handleCopy = async () => {
@@ -315,6 +329,10 @@ export function ExportPeqPanel({ nombre, bandas }: ExportPanelProps) {
           <Download className="w-4 h-4" /> Descargar .txt
         </button>
       </div>
+
+      <SoloEn funcion="aplicarEqSistema" alternativa={null}>
+        <EqSistemaPanel nombre={nombre} bandas={bandas} />
+      </SoloEn>
     </div>
   );
 }

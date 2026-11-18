@@ -1,4 +1,8 @@
-// Normalización de nombres y unidades para unir datasets distintos.
+// =========================================================================
+// MIXXMATCH BACKEND - IMPORTADOR: NORMALIZACIÓN
+// Nombres y unidades para unir datasets distintos: claves de comparación, marca y modelo,
+// sensibilidad, potencia, voltaje y distorsión.
+// =========================================================================
 
 // Clave de comparación: "Audio-Technica ATH-M50x" y "audio technica ath m50x" dan lo mismo.
 // Es deliberadamente estricta (sin coincidencias aproximadas): "HD 600" y "HD 650" son equipos distintos.
@@ -24,6 +28,7 @@ const MARCAS_COMPUESTAS = [
 ];
 const ALIAS_MARCA = { Headamp: 'HeadAmp', Tempotec: 'TempoTec' };
 
+// Separa "Marca Modelo" respetando marcas de varias palabras y alias
 function separarMarcaModelo(nombre) {
     const compuesta = MARCAS_COMPUESTAS.find(m => nombre === m || nombre.startsWith(m + ' '));
     if (compuesta) return { brand: compuesta, model: nombre.slice(compuesta.length).trim() || nombre };
@@ -52,6 +57,7 @@ function parsearPuntosPotencia(texto) {
     return puntos;
 }
 
+// Convierte a número; vacío o inválido → null
 const numeroONull = (v) => {
     if (v === undefined || v === null || String(v).trim() === '') return null;
     const n = Number(v);

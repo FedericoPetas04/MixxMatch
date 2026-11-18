@@ -1,5 +1,7 @@
 // =========================================================================
-// MIXXMATCH - DASHBOARD: DIRECTORIO DE FUENTES HI-RES
+// MIXXMATCH FRONTEND - PESTAÑA FUENTES HI-RES
+// Directorio informativo de servicios de streaming de alta resolución: calidad máxima, formato y si
+// permiten salida bit-perfect.
 // =========================================================================
 
 import React from 'react';
@@ -16,6 +18,7 @@ const STREAMING_SERVICES = [
 ];
 
 
+// Tarjetas de los servicios de streaming
 export function SourcesTab() {
   return (
     <div className="space-y-8">

@@ -1,3 +1,9 @@
+// =========================================================================
+// MIXXMATCH BACKEND - CATÁLOGO DE FUENTES (/sources)
+// DACs, amplificadores, DAPs y dongles: listado con filtros, ficha con procedencia y el CRUD de
+// administrador. También exporta las columnas y reglas que reutilizan los equipos propios.
+// =========================================================================
+
 const db = require('../db');
 const { REGLAS_FUENTE, validarCampos } = require('../utils/catalogo');
 const { FILTRO_FICHA, parametrosFicha } = require('../utils/acceso');
@@ -20,12 +26,14 @@ const CAMPOS_EDITABLES = [
 ];
 const CAMPOS_JSON = new Set(['power_output_mw', 'power_output_basis', 'technical_specs']);
 
+// Toma del body solo los campos editables y serializa los que son JSON
 const extraerDatos = (body) => Object.fromEntries(
     CAMPOS_EDITABLES
         .filter(c => body[c] !== undefined)
         .map(c => [c, CAMPOS_JSON.has(c) && body[c] !== null ? JSON.stringify(body[c]) : body[c]])
 );
 
+// Traduce los errores de PostgreSQL de este recurso a respuestas claras; devuelve la respuesta o null
 const errorDeBase = (error, res) => {
     if (error.code === '22P02') return res.status(400).json({ error: 'Uno o más valores no son válidos para el catálogo (revisá type, form_factor, sound_profile o el ID).' });
     if (error.code === '23505') return res.status(409).json({ error: 'Ya existe una fuente con esa marca y modelo.' });

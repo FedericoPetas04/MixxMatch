@@ -1,3 +1,8 @@
+// =========================================================================
+// MIXXMATCH BACKEND - RUTAS DEL CATÁLOGO DE AURICULARES (/headphones)
+// Lectura pública (la ficha de un equipo propio solo la ve su dueño); escritura solo admin.
+// =========================================================================
+
 const express = require('express');
 const router = express.Router();
 const headphonesController = require('../controllers/headphonesControllers');

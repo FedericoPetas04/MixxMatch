@@ -1,5 +1,10 @@
+// =========================================================================
+// MIXXMATCH BACKEND - IMPORTADOR: LECTOR CSV
 // Parser CSV mínimo (RFC 4180): comillas, comillas escapadas, saltos de línea dentro de campos y BOM.
 // Devuelve un array de objetos usando la primera fila como encabezado.
+// =========================================================================
+
+// Texto CSV → array de objetos (una clave por columna del encabezado)
 function parsearCSV(texto, separador = ',') {
     const filas = [];
     let fila = [];

@@ -1,9 +1,15 @@
+// =========================================================================
+// MIXXMATCH FRONTEND - SERVICIO DE EQUIPOS PROPIOS
+// Cargar, listar, editar y borrar los auriculares y fuentes propios del usuario.
+// =========================================================================
+
 import { apiFetch } from './api';
 import type { HeadphoneDB, SourceDB, FormaAuricular, DisenoAcustico, TipoTransductor, PotenciaSalida } from './catalogService';
 
 // Equipos que el usuario carga para sí porque no están en el catálogo (privados, migración 005)
 export type TipoEquipo = 'headphone' | 'source';
 
+// Campos que el usuario puede cargar de un auricular propio
 export interface DatosAuricularPropio {
   brand: string;
   model: string;
@@ -15,6 +21,7 @@ export interface DatosAuricularPropio {
   driver_type?: TipoTransductor | null;
 }
 
+// Campos que el usuario puede cargar de una fuente propia
 export interface DatosFuentePropia {
   brand: string;
   model: string;
@@ -26,6 +33,7 @@ export interface DatosFuentePropia {
   output_noise_uv?: number | null;
 }
 
+// CRUD de equipos propios
 export const equiposPropiosService = {
   async listar(usuarioId: string): Promise<{ headphones: HeadphoneDB[]; sources: SourceDB[] }> {
     return apiFetch(`/usuarios/${usuarioId}/equipos`, { auth: true, errorPorDefecto: 'No se pudieron cargar tus equipos propios' });

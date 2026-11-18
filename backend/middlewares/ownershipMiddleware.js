@@ -1,3 +1,8 @@
+// =========================================================================
+// MIXXMATCH BACKEND - CONTROL DE PROPIEDAD
+// soloPropietario(param): el recurso /usuarios/:param/... solo lo puede tocar su dueño o un admin.
+// =========================================================================
+
 /**
  * Verifica que el usuario autenticado sea el dueño del recurso.
  * Debe ejecutarse después de requerirAutenticacion.

@@ -1,5 +1,7 @@
 // =========================================================================
-// MIXMATCH - LANDING PAGE (VISTA PRINCIPAL)
+// MIXXMATCH FRONTEND - LANDING (PÁGINA DE INICIO)
+// Presentación pública: portada, funciones del programa, comparación web/escritorio, sección
+// "Sobre mí" y accesos a crear cuenta o entrar. Incluye el selector de tema.
 // =========================================================================
 
 import React, { useRef, useEffect, useState } from 'react';
@@ -14,6 +16,7 @@ import { Link } from 'react-router';
 import { useTheme, THEMES } from '../components/ThemeProvider';
 import { authService, type Usuario } from '../../services/authService';
 
+// Une clases de Tailwind resolviendo conflictos
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
@@ -480,6 +483,7 @@ export function Landing() {
 // SUB-COMPONENTES AUXILIARES
 // =========================================================================
 
+// Link del menú superior que baja hasta una sección
 function NavLink({ label, onClick }: { label: string, onClick: () => void }) {
   return (
     <button 
@@ -491,6 +495,7 @@ function NavLink({ label, onClick }: { label: string, onClick: () => void }) {
   );
 }
 
+// Tarjeta de una función del programa
 function FeatureCard({ icon, title, description, colorType }: { icon: React.ReactNode, title: string, description: string, colorType: 'primary' | 'secondary' | 'accent' }) {
   const getColors = () => {
     if (colorType === 'secondary') return "bg-[var(--c-secondary-light)] text-[var(--c-secondary-dark)] border-[var(--c-secondary-light)]";
@@ -517,6 +522,7 @@ function FeatureCard({ icon, title, description, colorType }: { icon: React.Reac
   );
 }
 
+// Fila de la comparación web / escritorio (incluida o no)
 function ComparisonItem({ text, active, highlight = false }: { text: string, active: boolean, highlight?: boolean }) {
   return (
     <li className="flex items-center gap-4">
@@ -542,6 +548,7 @@ function ComparisonItem({ text, active, highlight = false }: { text: string, act
   );
 }
 
+// Etiqueta chica con ícono
 function Badge({ icon, text }: { icon: React.ReactNode, text: string }) {
   return (
     <div className={cn(

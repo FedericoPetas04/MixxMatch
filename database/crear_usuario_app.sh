@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =========================================================================
-# MIXXMATCH - USUARIO PROPIO DE POSTGRESQL PARA LA APP (punto S3 de REVISION_CODIGO.md)
+# MIXXMATCH - USUARIO PROPIO DE POSTGRESQL PARA LA APP
 #
 # Uso, desde la raíz del proyecto:
 #     bash database/crear_usuario_app.sh
@@ -88,7 +88,7 @@ GRANT USAGE ON SCHEMA public TO :"rol";
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO :"rol";
 GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO :"rol";
 
--- Las tablas que creen migraciones futuras (como postgres) heredan los mismos permisos
+-- Las tablas que creen las migraciones siguientes (como postgres) heredan los mismos permisos
 ALTER DEFAULT PRIVILEGES FOR ROLE :"admin" IN SCHEMA public
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO :"rol";
 ALTER DEFAULT PRIVILEGES FOR ROLE :"admin" IN SCHEMA public

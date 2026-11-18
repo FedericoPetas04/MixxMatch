@@ -1,3 +1,8 @@
+// =========================================================================
+// MIXXMATCH FRONTEND - TESTS DE AUTOEQ
+// Correr con: npm test
+// =========================================================================
+
 // Tests del AutoEQ propio, la exportación por destino y los coeficientes para la escucha. Correr con: npm test
 import { describe, it, expect } from 'vitest';
 import type { PEQBand } from '../../../services/peqService';

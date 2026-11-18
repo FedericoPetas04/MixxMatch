@@ -1,3 +1,9 @@
+// =========================================================================
+// MIXXMATCH FRONTEND - CÁLCULO DE SINERGIA
+// Funciones puras que evalúan una cadena fuente (+ amplificador) → auricular: volumen máximo
+// alcanzable, margen, relación de impedancias, ruido audible y un resumen en una frase.
+// =========================================================================
+
 import { potenciaEnCarga, SENSIBILIDAD_DUDOSA, type CatalogItem } from '../../../services/catalogService';
 
 export const SPL_OBJETIVO_DB = 110;
@@ -15,6 +21,7 @@ export const HISS_AUDIBLE_DB = 10;
 // de la perilla, donde los potenciómetros analógicos desbalancean los canales
 export const MARGEN_VOLUMEN_INCOMODO_DB = 25;
 
+// Opciones del cálculo (SPL objetivo, amplificador, carga…)
 export interface OpcionesSinergia {
   // Volumen máximo que se quiere alcanzar (por defecto 110 dB SPL)
   splObjetivo?: number;
@@ -25,6 +32,7 @@ export interface OpcionesSinergia {
   amplificador?: CatalogItem | null;
 }
 
+// Todo lo que devuelve el cálculo
 export interface ResultadoSinergia {
   pct: number;
   reqMw: number;
@@ -58,6 +66,7 @@ const numero = (v: unknown): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
+// Relación entre la impedancia del auricular y la de salida de la fuente
 function evaluarImpedancia(hp: CatalogItem, src: CatalogItem) {
   const zOut = src.outputImpedance;
   if (zOut === null || zOut === undefined || !hp.impedance) return { relacionImpedancia: null, impedanciaSalidaAlta: false };

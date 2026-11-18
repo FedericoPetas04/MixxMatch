@@ -1,4 +1,9 @@
-// Procesamiento de curvas de respuesta en frecuencia (mediciones y curvas objetivo).
+// =========================================================================
+// MIXXMATCH BACKEND - IMPORTADOR: CURVAS DE RESPUESTA EN FRECUENCIA
+// Lee mediciones y curvas objetivo, las remuestrea a una grilla común, normaliza el nivel y
+// estima la firma sonora comparando la medición con su curva objetivo.
+// =========================================================================
+
 const fs = require('fs');
 const { parsearCSV } = require('./csv');
 
@@ -45,11 +50,13 @@ function remuestrear(curva) {
     };
 }
 
+// Promedio de la curva (dB) entre dos frecuencias
 const promedioEnRango = (curva, desde, hasta) => {
     const valores = curva.freq.map((f, i) => [f, curva.db[i]]).filter(([f]) => f >= desde && f <= hasta).map(p => p[1]);
     return valores.reduce((a, b) => a + b, 0) / valores.length;
 };
 
+// Redondeo a un decimal
 const r1 = (x) => Math.round(x * 10) / 10;
 
 /**

@@ -1,4 +1,8 @@
-// Tests de las funciones puras del importador de datos abiertos. Correr con: npm test
+// =========================================================================
+// MIXXMATCH BACKEND - TESTS DEL IMPORTADOR
+// Funciones puras de normalización y curvas (sin base de datos). Correr con: npm test
+// =========================================================================
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { clave, claveSinVariante, separarMarcaModelo, mwDesdeVrms, vrmsDesdeMw, sinadDesdeThdN } = require('../scripts/importarDatos/lib/normalizar');

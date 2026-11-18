@@ -10,7 +10,7 @@ node_modules/
 *.csr
 *.srl
 
-# Builds (web y la futura app de escritorio)
+# Builds (web y escritorio)
 dist/
 dist-escritorio/
 build/
@@ -26,3 +26,8 @@ backups/
 
 # Caché de datasets descargados por backend/scripts/importarDatos (se regenera)
 database/datos_fuente/
+
+# Tests de punta a punta: sesión del usuario de prueba y resultados
+frontend/e2e/.estado/
+frontend/e2e/.resultados/
+playwright-report/

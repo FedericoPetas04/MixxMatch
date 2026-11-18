@@ -1,7 +1,8 @@
 // =========================================================================
-// MIXXMATCH - CARGAR O EDITAR UN EQUIPO PROPIO
+// MIXXMATCH FRONTEND - CARGAR O EDITAR UN EQUIPO PROPIO
 // Para auriculares y fuentes que no están en el catálogo. Quedan privados en la cuenta del usuario.
 // =========================================================================
+
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { X, PackagePlus, Headphones, Zap, Loader2 } from 'lucide-react';
@@ -24,8 +25,10 @@ const labelCls = 'text-xs font-bold text-[var(--c-text-muted)] uppercase trackin
 
 // Número opcional: '' = sin dato
 const numero = (v: string): number | null => (v.trim() === '' ? null : Number(v.replace(',', '.')));
+// Número del formulario como texto (vacío si no hay dato)
 const texto = (v: unknown) => (v === null || v === undefined ? '' : String(Number(v)));
 
+// Formulario de auricular o fuente propia (alta o edición)
 export function EquipoPropioModal({ equipo, onClose, onGuardar }: Props) {
   const editando = !!equipo;
   const hp = equipo?.rawHeadphone;

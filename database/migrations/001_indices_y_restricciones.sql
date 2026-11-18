@@ -3,6 +3,7 @@
 -- Aplicar con: psql -h <host> -U <usuario> -d <base> -f database/migrations/001_indices_y_restricciones.sql
 -- Es idempotente en los índices; las restricciones fallan si ya existen o si hay datos que las violan.
 -- =========================================================================
+
 BEGIN;
 
 -- Índices sobre claves foráneas usadas en los filtros principales (PostgreSQL no los crea solo)

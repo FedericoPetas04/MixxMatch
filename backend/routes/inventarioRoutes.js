@@ -1,3 +1,8 @@
+// =========================================================================
+// MIXXMATCH BACKEND - RUTAS DEL INVENTARIO
+// Se monta en /usuarios/:usuarioId/inventario (con autenticación y control de propiedad en index.js).
+// =========================================================================
+
 const express = require('express');
 const router = express.Router({ mergeParams: true });
 const inventarioController = require('../controllers/inventarioControllers');

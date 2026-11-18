@@ -1,4 +1,9 @@
-// Configuración compartida por descargar.js e importar.js
+// =========================================================================
+// MIXXMATCH BACKEND - IMPORTADOR: CONFIGURACIÓN
+// Carpeta de datos, reviewers de AutoEq por prioridad, curvas objetivo y fuentes de datos con su
+// licencia. La usan descargar.js e importar.js.
+// =========================================================================
+
 const path = require('path');
 
 const DIR_DATOS = path.resolve(__dirname, '../../../database/datos_fuente');

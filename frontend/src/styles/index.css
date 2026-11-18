@@ -1,6 +1,49 @@
+/* =========================================================================
+   MIXXMATCH FRONTEND - ESTILOS GLOBALES
+   Junta fuentes, Tailwind y el tema, y define utilidades propias de la app.
+   ========================================================================= */
+
 @import './fonts.css';
 @import './tailwind.css';
 @import './theme.css';
+
+/* App de escritorio: la ventana no tiene marco. La barra de título propia sirve para arrastrarla
+   (.zona-arrastre); sus botones y links no (.sin-arrastre). */
+.zona-arrastre {
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.sin-arrastre {
+  -webkit-app-region: no-drag;
+}
+
+/* App de escritorio: el marco ocupa toda la ventana y las pantallas, el alto que queda debajo de la
+   barra de título (en lugar del alto de la ventana) */
+.marco-escritorio {
+  height: 100vh;
+}
+.marco-contenido .min-h-screen {
+  min-height: 100%;
+}
+.marco-contenido .h-screen {
+  height: 100%;
+}
+
+/* App de escritorio: barras de desplazamiento finas y con los colores del tema */
+.marco-escritorio * {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--c-text-muted) 45%, transparent) transparent;
+}
+
+/* Ajuste "Animaciones: reducidas" (Configuración › Apariencia): sin transiciones ni animaciones de CSS */
+.reducir-movimiento *,
+.reducir-movimiento *::before,
+.reducir-movimiento *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
 
 /* Barras de pestañas desplazables sin barra de scroll visible (Dashboard, Admin) */
 .hide-scrollbar {

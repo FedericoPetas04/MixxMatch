@@ -1,12 +1,15 @@
 // =========================================================================
-// MIXXMATCH - PIEZAS COMPARTIDAS DE "AJUSTAR SONIDO"
+// MIXXMATCH FRONTEND - PIEZAS COMPARTIDAS DE "AJUSTAR SONIDO"
 // Panel de ajustes del target y gráfico de resultado (medición, con EQ y referencia).
 // =========================================================================
+
 import React from 'react';
 import { RotateCcw } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { GRILLA, MARCAS_EJE, etiquetaFrecuencia, CONTROLES_AJUSTE, SIN_AJUSTES, type AjustesTarget } from './curvas';
+import { useGraficos } from '../../../configuracion/useApariencia';
 
+// Controles de graves, agudos e inclinación del target
 export function PanelAjustesTarget({ ajustes, onChange, idPrefijo = 'ajuste' }: {
   ajustes: AjustesTarget;
   onChange: (a: AjustesTarget) => void;
@@ -56,6 +59,7 @@ export function GraficoResultado({
   original, conEq, referencia,
   etiquetaOriginal = 'Medición original', etiquetaConEq = 'Con EQ', etiquetaReferencia = 'Target', alto = 'h-64'
 }: GraficoResultadoProps) {
+  const graficos = useGraficos();
   const datos = GRILLA.map((freq, i) => ({
     freq,
     original: original ? Number(original[i].toFixed(2)) : undefined,
@@ -67,7 +71,7 @@ export function GraficoResultado({
     <div className={`${alto} w-full`}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={datos} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--c-border)" />
+          {graficos.rejilla && <CartesianGrid strokeDasharray="3 3" stroke="var(--c-border)" />}
           <XAxis
             dataKey="freq" type="number" scale="log" domain={[20, 20000]} ticks={MARCAS_EJE}
             tickFormatter={etiquetaFrecuencia} allowDataOverflow
@@ -80,10 +84,10 @@ export function GraficoResultado({
             contentStyle={{ backgroundColor: 'var(--c-card-bg)', borderColor: 'var(--c-border)', borderRadius: '1rem', fontSize: 12 }}
           />
           <Legend wrapperStyle={{ fontSize: 11, fontWeight: 700 }} />
-          {original && <Line type="monotone" dataKey="original" name={etiquetaOriginal} stroke="var(--c-text-muted)" strokeWidth={1.5} dot={false} isAnimationActive={false} />}
-          {conEq && <Line type="monotone" dataKey="conEq" name={etiquetaConEq} stroke="var(--c-primary)" strokeWidth={3} dot={false} isAnimationActive={false} />}
+          {original && <Line type="monotone" dataKey="original" name={etiquetaOriginal} stroke="var(--c-text-muted)" strokeWidth={1.5 * graficos.grosor} dot={false} isAnimationActive={false} />}
+          {conEq && <Line type="monotone" dataKey="conEq" name={etiquetaConEq} stroke="var(--c-primary)" strokeWidth={3 * graficos.grosor} dot={false} isAnimationActive={false} />}
           {referencia && (
-            <Line type="monotone" dataKey="referencia" name={etiquetaReferencia} stroke="var(--c-secondary)" strokeWidth={2} strokeDasharray="4 4" dot={false} isAnimationActive={false} />
+            <Line type="monotone" dataKey="referencia" name={etiquetaReferencia} stroke="var(--c-secondary)" strokeWidth={2 * graficos.grosor} strokeDasharray="4 4" dot={false} isAnimationActive={false} />
           )}
         </LineChart>
       </ResponsiveContainer>

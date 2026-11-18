@@ -1,6 +1,10 @@
-// Campos editables de auriculares y fuentes: los mismos que acepta el backend
-// (CAMPOS_EDITABLES y REGLAS_* en backend/utils/catalogo.js)
+// =========================================================================
+// MIXXMATCH FRONTEND - ADMIN: CAMPOS DE LOS FORMULARIOS
+// Campos editables de auriculares y fuentes, iguales a los que acepta el backend
+// (CAMPOS_EDITABLES y REGLAS_* en backend/utils/catalogo.js).
+// =========================================================================
 
+// Definición de un campo del formulario (tipo, opciones, ayuda)
 export interface Campo {
   id: string;
   label: string;
@@ -50,6 +54,7 @@ export const CAMPOS_FUENTE: Campo[] = [
   { id: 'source_url', label: 'URL del documento del fabricante', tipo: 'texto', completo: true }
 ];
 
+// Valor de un campo mientras se edita
 export type ValorFormulario = string | boolean;
 
 // Fila de la base → valores del formulario (todo como texto salvo los booleanos)

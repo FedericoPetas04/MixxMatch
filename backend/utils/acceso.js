@@ -1,3 +1,10 @@
+// =========================================================================
+// MIXXMATCH BACKEND - ACCESO A EQUIPOS (CATÁLOGO Y PROPIOS)
+// Reglas para que nadie use ni vea el equipo propio (privado) de otro usuario: filtros SQL para
+// listados y fichas, y la comprobación de que los equipos de un setup, perfil o inventario existen
+// y son accesibles para el usuario.
+// =========================================================================
+
 const db = require('../db');
 
 // Los equipos del catálogo no tienen dueño (propietario_id NULL). Los equipos propios
@@ -25,6 +32,7 @@ async function equiposAccesibles(usuarioId, { headphones = [], sources = [] }, c
 // Fichas públicas (GET /headphones/:id, /sources/:id): un equipo propio solo lo ven su dueño y los admins.
 // Usa los parámetros $2 (id del usuario o null) y $3 (es admin) que arma parametrosFicha
 const FILTRO_FICHA = (alias) => `(${alias}.propietario_id IS NULL OR ${alias}.propietario_id = $2 OR $3::boolean)`;
+// Parámetros $2 y $3 de FILTRO_FICHA a partir del usuario autenticado (o anónimo)
 const parametrosFicha = (req) => [req.usuario?.id ?? null, req.usuario?.role === 'admin'];
 
 module.exports = { visibleParaUsuario, equiposAccesibles, FILTRO_FICHA, parametrosFicha };

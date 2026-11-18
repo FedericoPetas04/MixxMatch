@@ -1,6 +1,14 @@
+// =========================================================================
+// MIXXMATCH BACKEND - AUTENTICACIÓN (JWT)
+// requerirAutenticacion: exige un token Bearer válido y vigente (compara la versión de sesión
+// "tv" con usuarios.token_version) y deja el usuario en req.usuario.
+// autenticacionOpcional: igual, pero si no hay token sigue como anónimo (rutas públicas).
+// =========================================================================
+
 const db = require('../db');
 const jwt = require('jsonwebtoken');
 
+// Rutas protegidas: sin token válido responde 401
 const requerirAutenticacion = async (req, res, next) => {
     const authHeader = req.headers.authorization;
 

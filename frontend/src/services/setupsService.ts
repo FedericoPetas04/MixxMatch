@@ -1,3 +1,8 @@
+// =========================================================================
+// MIXXMATCH FRONTEND - SERVICIO DE SETUPS
+// Cadenas con nombre (auricular, DAC y amplificador opcional): listar, crear, editar, activar y borrar.
+// =========================================================================
+
 import { apiFetch } from './api';
 import { type Ambiente } from './cuentaService';
 
@@ -8,6 +13,7 @@ interface EquipoResumido {
   type: string;
 }
 
+// Setup con su cadena completa
 export interface SetupUsuario {
   id: string;
   setup_name: string;
@@ -34,6 +40,7 @@ export interface SetupUsuario {
   } | null;
 }
 
+// Datos para crear un setup
 export interface CrearSetupDTO {
   headphone_id: string;
   source_id: string;
@@ -43,6 +50,7 @@ export interface CrearSetupDTO {
   is_active?: boolean;
 }
 
+// Llamadas de setups
 export const setupsService = {
   async getSetups(usuarioId: string): Promise<SetupUsuario[]> {
     const data = await apiFetch<{ setups?: SetupUsuario[] }>(`/usuarios/${usuarioId}/setups`, {

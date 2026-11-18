@@ -1,5 +1,11 @@
+// =========================================================================
+// MIXXMATCH FRONTEND - SERVICIO DEL PANEL DE ADMINISTRACIÓN
+// Resumen con conteos, equipos propios repetidos y el pedido "crudo" que usa el explorador de la API.
+// =========================================================================
+
 import { API_URL, apiFetch, sesion } from './api';
 
+// Conteos del panel de administración
 export interface ResumenAdmin {
   usuarios: number;
   administradores: number;
@@ -23,6 +29,7 @@ export interface EquipoPropioRepetido {
   usuarios: number;
 }
 
+// Métodos HTTP que admite el explorador de la API
 export type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 // Respuesta cruda para el explorador de API: no lanza error ante un 4xx/5xx, lo muestra
@@ -33,6 +40,7 @@ export interface RespuestaCruda {
   data: unknown;
 }
 
+// Llamadas del panel de administración
 export const adminService = {
   async resumen(): Promise<ResumenAdmin> {
     return apiFetch<ResumenAdmin>('/admin/resumen', { auth: true, errorPorDefecto: 'No se pudo cargar el resumen' });

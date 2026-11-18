@@ -1,3 +1,8 @@
+// =========================================================================
+// MIXXMATCH FRONTEND - RUTA SOLO PARA ADMINISTRADORES
+// Redirige a /dashboard si el usuario guardado no es admin. La seguridad real está en el backend.
+// =========================================================================
+
 import React from 'react';
 import { Navigate } from 'react-router';
 import { authService } from '../../services/authService';

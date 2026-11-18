@@ -1,5 +1,11 @@
+// =========================================================================
+// MIXXMATCH FRONTEND - SERVICIO DE PERFILES DE EQ
+// Perfiles propios del usuario (CRUD) y perfiles oficiales de cada auricular (listar y clonar).
+// =========================================================================
+
 import { apiFetch } from './api';
 
+// Una banda de EQ paramétrico: tipo, frecuencia, ganancia y Q
 export interface PEQBand {
   band: number;
   type: 'Peak' | 'LowShelf' | 'HighShelf';
@@ -8,6 +14,7 @@ export interface PEQBand {
   q_factor: number;
 }
 
+// Perfil de EQ del usuario
 export interface CustomConfigDB {
   id: string;
   usuario_id: string;
@@ -20,6 +27,7 @@ export interface CustomConfigDB {
   created_at: string;
 }
 
+// Perfil de EQ oficial de un auricular
 export interface DSPProfileDB {
   id: string;
   headphone_id: string;
@@ -36,6 +44,7 @@ export interface DSPProfileDB {
   peq_parameters?: PEQBand[];
 }
 
+// Datos para crear un perfil de EQ
 export interface CrearConfigDTO {
   headphone_id: string;
   source_id?: string | null;
@@ -45,6 +54,7 @@ export interface CrearConfigDTO {
   is_active?: boolean;
 }
 
+// Llamadas de perfiles de EQ
 export const peqService = {
   // Obtener las configuraciones personalizadas del usuario
   async getCustomConfigs(usuarioId: string): Promise<CustomConfigDB[]> {
@@ -92,6 +102,13 @@ export const peqService = {
       errorPorDefecto: 'Error al obtener perfiles oficiales'
     });
     return data.profiles || [];
+  },
+
+  // Un perfil oficial con sus bandas (la lista no las trae)
+  async getOfficialProfile(headphoneId: string, profileId: string): Promise<DSPProfileDB> {
+    return apiFetch<DSPProfileDB>(`/headphones/${headphoneId}/dsp-profiles/${profileId}`, {
+      errorPorDefecto: 'Error al obtener el perfil oficial'
+    });
   },
 
   // Clonar perfil oficial a la biblioteca del usuario autenticado

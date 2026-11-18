@@ -1,3 +1,9 @@
+// =========================================================================
+// MIXXMATCH BACKEND - INVENTARIO DEL USUARIO (/usuarios/:usuarioId/inventario)
+// Los equipos que el usuario tiene (un auricular o una fuente por fila, con notas): listar, agregar,
+// sincronizar en bloque, editar notas y quitar.
+// =========================================================================
+
 const db = require('../db');
 const { equiposAccesibles } = require('../utils/acceso');
 
@@ -13,6 +19,7 @@ const COLUMNAS = `
     COALESCE(h.brand || ' ' || h.model, s.brand || ' ' || s.model) AS nombre
 `;
 
+// Las notas son opcionales: texto de hasta MAX_NOTAS caracteres
 const validarNotas = (notas) => {
     if (notas === undefined || notas === null) return null;
     if (typeof notas !== 'string') return '"notas" debe ser texto.';

@@ -1,11 +1,15 @@
-// backend/scripts/migrarPasswords.js
+// =========================================================================
+// MIXXMATCH BACKEND - SCRIPT: MIGRAR CONTRASEÑAS A BCRYPT
 // Hashea con bcrypt todas las contraseñas heredadas que siguen en texto plano.
 // Uso: npm run migrar-passwords
+// =========================================================================
+
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
 const db = require('../db');
 const { esHashBcrypt, hashearPassword } = require('../utils/passwords');
 
+// Recorre los usuarios y reemplaza cada contraseña en texto plano por su hash
 async function migrarPasswords() {
   const client = await db.connect();
 

@@ -1,9 +1,17 @@
+// =========================================================================
+// MIXXMATCH FRONTEND - CÁLCULOS DEL EQ PARAMÉTRICO
+// Biquads (cookbook de RBJ) para la respuesta de cada banda, preamp, conversión de faders a
+// frecuencia, importación de texto de Equalizer APO y exportación por app (paramétrico o GraphicEQ).
+// =========================================================================
+
 import type { PEQBand } from '../../../services/peqService';
 
+// Frecuencia de muestreo de referencia para los cálculos
 const FS = 48000;
 export const FREQ_MIN = 20;
 export const FREQ_MAX = 20000;
 
+// Coeficientes b (numerador) y a (denominador) de un biquad
 export interface CoeficientesBiquad {
   // Numerador [b0, b1, b2] y denominador [a0, a1, a2], normalizados para que a0 = 1
   b: [number, number, number];
@@ -64,6 +72,7 @@ export function respuestaBanda(band: PEQBand, freqs: number[]): number[] {
   return freqs.map(f => magnitudDb(c, f));
 }
 
+// Ganancia de todas las bandas juntas en una frecuencia (dB)
 export function gananciaTotal(bandas: PEQBand[], freq: number): number {
   return bandas.reduce((acc, b) => acc + gananciaBanda(b, freq), 0);
 }
@@ -92,8 +101,10 @@ export function exportarEqualizerAPO(bandas: PEQBand[]): string {
 
 // Conversión entre la posición lineal de un slider (0-1000) y una frecuencia logarítmica
 export const SLIDER_MAX = 1000;
+// Posición del fader (0 a SLIDER_MAX) → frecuencia en escala logarítmica
 export const sliderAFrecuencia = (pos: number) =>
   Math.round(FREQ_MIN * Math.pow(FREQ_MAX / FREQ_MIN, pos / SLIDER_MAX));
+// Frecuencia → posición del fader
 export const frecuenciaASlider = (freq: number) =>
   Math.round((Math.log(freq / FREQ_MIN) / Math.log(FREQ_MAX / FREQ_MIN)) * SLIDER_MAX);
 
@@ -107,6 +118,7 @@ const TIPO_DESDE_APO: Record<string, PEQBand['type']> = {
 // Mismos límites que valida el backend (backend/utils/validaciones.js)
 export const MAX_BANDAS = 20;
 
+// Bandas leídas de un texto importado, con preamp y avisos
 export interface ResultadoImportacion {
   bandas: PEQBand[];
   preampDb: number | null;
@@ -190,6 +202,7 @@ export const DESTINOS_EXPORTACION: Record<DestinoExportacion, {
   }
 };
 
+// Texto del EQ en el formato de la app de destino
 export function textoExportacion(bandas: PEQBand[], destino: DestinoExportacion): string {
   return DESTINOS_EXPORTACION[destino].formato === 'graphiceq' ? exportarGraphicEq(bandas) : exportarEqualizerAPO(bandas);
 }

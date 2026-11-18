@@ -1,5 +1,13 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+// =========================================================================
+// MIXXMATCH FRONTEND - TEMAS VISUALES
+// Lista de temas (claro, oscuro y paletas de color) con sus variables CSS (--c-*), el proveedor que
+// aplica a toda la app el elegido en los ajustes (apariencia.tema) y el hook useTheme para cambiarlo.
+// =========================================================================
 
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { usePreferencia } from '../../configuracion/usePreferencias';
+
+// Identificadores de los temas disponibles
 export type ThemeId = 'light' | 'dark' | 'lily' | 'haewon' | 'sullyoon' | 'bae' | 'jiwoo' | 'kyujin';
 
 export const THEMES: { id: ThemeId; name: string; isDark: boolean; hex: string; vars: React.CSSProperties }[] = [
@@ -94,6 +102,7 @@ export const THEMES: { id: ThemeId; name: string; isDark: boolean; hex: string; 
 ];
 
 type ThemeContextType = {
+  // Tema que se está mostrando
   themeId: ThemeId;
   setThemeId: (id: ThemeId) => void;
   activeTheme: typeof THEMES[0];
@@ -101,33 +110,30 @@ type ThemeContextType = {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-const CLAVE_TEMA = 'mixxmatch_tema';
+const SISTEMA_OSCURO = '(prefers-color-scheme: dark)';
 
-// Tema inicial: el que eligió el usuario la última vez o, si nunca eligió, el claro u oscuro del sistema.
-// localStorage puede fallar (modo privado, almacenamiento bloqueado): en ese caso se usa el del sistema.
-function temaInicial(): ThemeId {
-  try {
-    const guardado = localStorage.getItem(CLAVE_TEMA);
-    if (guardado && THEMES.some(t => t.id === guardado)) return guardado as ThemeId;
-  } catch {
-    // Sin almacenamiento disponible
-  }
-  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) return 'dark';
-  return 'light';
+// true mientras el sistema está en modo oscuro
+function useSistemaOscuro(): boolean {
+  const [oscuro, setOscuro] = useState(() => typeof window !== 'undefined' && Boolean(window.matchMedia?.(SISTEMA_OSCURO).matches));
+  useEffect(() => {
+    const consulta = window.matchMedia?.(SISTEMA_OSCURO);
+    if (!consulta) return;
+    const alCambiar = () => setOscuro(consulta.matches);
+    consulta.addEventListener('change', alCambiar);
+    return () => consulta.removeEventListener('change', alCambiar);
+  }, []);
+  return oscuro;
 }
 
+// Aplica las variables del tema elegido en los ajustes (apariencia.tema). Con "Seguir al sistema"
+// usa el claro o el oscuro según el sistema, y cambia solo cuando el sistema cambia.
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [themeId, setThemeIdState] = useState<ThemeId>(temaInicial);
+  const [elegido, setElegido] = usePreferencia<string>('apariencia.tema');
+  const sistemaOscuro = useSistemaOscuro();
+  const themeId = (elegido === 'sistema' ? (sistemaOscuro ? 'dark' : 'light') : elegido) as ThemeId;
   const activeTheme = THEMES.find(t => t.id === themeId) ?? THEMES[0];
 
-  const setThemeId = (id: ThemeId) => {
-    setThemeIdState(id);
-    try {
-      localStorage.setItem(CLAVE_TEMA, id);
-    } catch {
-      // Sin almacenamiento: el tema dura lo que la pestaña
-    }
-  };
+  const setThemeId = (id: ThemeId) => { setElegido(id).catch(() => {}); };
 
   useEffect(() => {
     if (activeTheme.isDark) {
@@ -138,7 +144,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [activeTheme.isDark]);
 
   return (
-    <ThemeContext.Provider value={{ themeId, setThemeId, activeTheme }}>
+    <ThemeContext.Provider value={{ themeId: activeTheme.id, setThemeId, activeTheme }}>
       <div 
         style={activeTheme.vars} 
         className="min-h-screen w-full transition-colors duration-700 font-sans relative selection:bg-[var(--c-primary-light)] selection:text-[var(--c-primary-dark)] bg-[var(--c-bg)] text-[var(--c-text)]"
@@ -149,6 +155,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Tema activo y función para cambiarlo, desde cualquier componente
 export function useTheme() {
   const context = useContext(ThemeContext);
   if (context === undefined) {

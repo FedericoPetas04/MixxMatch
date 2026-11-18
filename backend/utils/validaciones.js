@@ -1,9 +1,17 @@
+// =========================================================================
+// MIXXMATCH BACKEND - VALIDACIONES DE ENTRADA
+// Funciones puras que revisan lo que llega en los pedidos (email, usuario, contraseña, bandas PEQ,
+// nombres y booleanos opcionales). Devuelven true/false o un mensaje de error listo para responder.
+// =========================================================================
+
 const TIPOS_BANDA = ['Peak', 'LowShelf', 'HighShelf'];
 const MAX_BANDAS = 20;
 
+// Formato básico de email y largo máximo de 254 caracteres
 const validarEmail = (email) =>
     typeof email === 'string' && email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
+// Nombre de usuario: 3 a 30 letras, números, punto, guion o guion bajo
 const validarUsername = (username) =>
     typeof username === 'string' && /^[\w.-]{3,30}$/.test(username);
 

@@ -1,9 +1,10 @@
 // =========================================================================
-// MIXXMATCH - ESCUCHAR EL EQ EN EL NAVEGADOR
+// MIXXMATCH FRONTEND - ESCUCHAR EL EQ EN EL NAVEGADOR
 // Aplica las bandas a un archivo de música local con la Web Audio API y permite
 // alternar con y sin EQ al instante. El archivo no sale de la computadora.
 // Los filtros son los mismos biquads del gráfico (IIRFilterNode con los coeficientes del cookbook).
 // =========================================================================
+
 import React, { useEffect, useRef, useState } from 'react';
 import { Music, Upload } from 'lucide-react';
 import { type PEQBand } from '../../../services/peqService';
@@ -24,8 +25,10 @@ interface Props {
   descripcion?: string;
 }
 
+// Ganancia en dB → factor lineal
 const dbALineal = (db: number) => Math.pow(10, db / 20);
 
+// Reproductor con EQ: elegir archivo, Con EQ / Sin EQ e igualar volumen
 export function EscuchaEq({ bandas, titulo = 'Escuchar antes de guardar', descripcion }: Props) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const grafo = useRef<Grafo | null>(null);

@@ -1,3 +1,8 @@
+// =========================================================================
+// MIXXMATCH BACKEND - RUTAS DE EQUIPOS PROPIOS
+// Se monta en /usuarios/:usuarioId/equipos (con autenticación y control de propiedad en index.js).
+// =========================================================================
+
 const express = require('express');
 const router = express.Router({ mergeParams: true });
 const controller = require('../controllers/equiposPropiosControllers');

@@ -1,5 +1,9 @@
-// Equipos propios: auriculares y fuentes que no están en el catálogo y que cada usuario carga para sí
-// (migración 005, columna propietario_id). Son privados y se borran con la cuenta.
+// =========================================================================
+// MIXXMATCH BACKEND - EQUIPOS PROPIOS (/usuarios/:usuarioId/equipos)
+// Auriculares y fuentes que no están en el catálogo y que cada usuario carga para sí
+// (columna propietario_id). Son privados, tienen un máximo por usuario y se borran con la cuenta.
+// =========================================================================
+
 const db = require('../db');
 const { REGLAS_AURICULAR, REGLAS_FUENTE, validarCampos } = require('../utils/catalogo');
 const auriculares = require('./headphonesControllers');
@@ -23,6 +27,7 @@ const TIPOS = {
     }
 };
 
+// Se queda solo con los campos de la lista que vinieron en el body
 const soloPermitidos = (body, campos) => Object.fromEntries(campos.filter(c => body[c] !== undefined).map(c => [c, body[c]]));
 
 // Arma las columnas a guardar con las mismas reglas que usa el administrador
@@ -41,6 +46,7 @@ function prepararDatos(tipo, body, actual) {
     return { datos: { ...fuentes.extraerDatos(datos), ...(actual ? {} : { data_confidence: 'propio' }) } };
 }
 
+// Traduce los errores de PostgreSQL a respuestas claras; devuelve true si ya respondió
 const responderError = (error, res) => {
     if (error.code === '23505') return res.status(409).json({ error: 'Ya cargaste un equipo con esa marca y modelo.' }), true;
     if (error.code === '22P02') return res.status(400).json({ error: 'Algún valor no es válido (revisá los campos de opciones o el ID).' }), true;

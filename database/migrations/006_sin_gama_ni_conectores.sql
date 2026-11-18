@@ -10,6 +10,7 @@
 --    Estaban vacíos (0 filas con datos).
 -- Todo en una transacción: si algo falla, no cambia nada.
 -- =========================================================================
+
 BEGIN;
 
 ALTER TABLE headphones DROP COLUMN IF EXISTS tier;

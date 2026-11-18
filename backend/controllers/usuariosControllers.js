@@ -1,3 +1,9 @@
+// =========================================================================
+// MIXXMATCH BACKEND - CUENTAS DE USUARIO (/usuarios)
+// Registro, inicio y cierre de sesión (JWT con versión de sesión), perfil, cambio de contraseña,
+// borrado de la cuenta, preferencias y setup activo.
+// =========================================================================
+
 const db = require('../db');
 const jwt = require('jsonwebtoken');
 const { hashearPassword, verificarPassword } = require('../utils/passwords');
@@ -198,9 +204,10 @@ const eliminarCuenta = async (req, res, next) => {
     }
 };
 
-//Actualizar preferencias (parcial: se puede mandar una sola de las dos)
+// Valores válidos de "environment" (enum ambiente_tipos)
 const AMBIENTES = ['home_office', 'office', 'travel', 'studio', 'outdoor'];
 
+//Actualizar preferencias (parcial: se puede mandar una sola de las dos)
 const actualizarPreferencias = async (req, res, next) => {
     const usuarioID = req.params.id;
     const { musical_preferences, environment } = req.body;

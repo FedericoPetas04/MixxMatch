@@ -1,7 +1,8 @@
 // =========================================================================
-// MIXXMATCH - ADMIN: PERFILES DSP OFICIALES
+// MIXXMATCH FRONTEND - ADMIN: PERFILES DSP OFICIALES
 // Usa: GET /headphones/:id/dsp-profiles, GET /:id, POST, PUT /:id y DELETE /:id
 // =========================================================================
+
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { FolderHeart, Plus, Save, Loader2, Search } from 'lucide-react';
@@ -27,6 +28,7 @@ const EJEMPLO_BANDAS = JSON.stringify([
   { band: 2, type: 'Peak', frequency: 3000, gain: -2, q_factor: 1.4 }
 ], null, 2);
 
+// Perfiles oficiales del auricular elegido y su editor
 export function GestorPerfiles() {
   const [auriculares, setAuriculares] = useState<Auricular[]>([]);
   const [curvas, setCurvas] = useState<Curva[]>([]);

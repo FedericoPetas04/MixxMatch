@@ -1,8 +1,9 @@
 // =========================================================================
-// MIXXMATCH - DASHBOARD: PROBÁ ANTES DE COMPRAR
+// MIXXMATCH FRONTEND - DASHBOARD: PROBÁ ANTES DE COMPRAR
 // Ecualiza el auricular del usuario hacia la medición de otro y lo deja escuchar con su música:
 // una aproximación de cómo sonaría el otro, sin comprarlo.
 // =========================================================================
+
 import React, { useEffect, useMemo, useState } from 'react';
 import { ShoppingBag, ArrowRight, AlertTriangle, Info, Loader2, Save } from 'lucide-react';
 import { toast } from 'sonner';
@@ -28,6 +29,7 @@ interface Props {
 
 const selectCls = 'w-full p-4 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] text-sm font-bold text-[var(--c-text)] outline-none focus:border-[var(--c-primary)] transition-colors cursor-pointer';
 
+// Elegir "el que tenés" y "el que querés probar", ver el EQ y escucharlo
 export function ProbarAntesTab({ usuario, catalog, inventory, selectedHpId, selectedSrcId, onIrAEcualizar }: Props) {
   const conMedicion = useMemo(() => catalog.filter(c => c.type === 'headphone' && c.hasMeasurement), [catalog]);
   // Primero los auriculares del inventario: son los que el usuario tiene para escuchar

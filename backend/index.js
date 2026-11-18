@@ -1,3 +1,10 @@
+// =========================================================================
+// MIXXMATCH BACKEND - PUNTO DE ENTRADA DE LA API
+// Arranca el servidor Express: carga el .env, aplica seguridad (helmet, CORS, límite de body),
+// registra el log de pedidos, monta todas las rutas, expone /health y traduce los errores de
+// PostgreSQL a respuestas HTTP claras en el manejador de errores global.
+// =========================================================================
+
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
@@ -27,7 +34,12 @@ const adminRoutes = require('./routes/adminRoutes');
 const db = require('./db');
 
 //Middlewares de seguridad, CORS y parseo de JSON
-const origenesPermitidos = (process.env.FRONTEND_URL || 'http://localhost:5173').split(',').map(o => o.trim());
+// La app de escritorio (Electron) carga el frontend desde app://mixxmatch y siempre está permitida
+const ORIGEN_ESCRITORIO = 'app://mixxmatch';
+const origenesPermitidos = [...new Set([
+	...(process.env.FRONTEND_URL || 'http://localhost:5173').split(',').map(o => o.trim()),
+	ORIGEN_ESCRITORIO
+])];
 app.use(helmet());
 app.use(cors({ origin: origenesPermitidos }));
 app.use(express.json({ limit: '100kb' }));

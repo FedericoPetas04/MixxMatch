@@ -1,4 +1,8 @@
-// Piezas visuales compartidas por el panel de administración (mismas clases que el dashboard)
+// =========================================================================
+// MIXXMATCH FRONTEND - ADMIN: PIEZAS VISUALES COMPARTIDAS
+// Clases de inputs y etiquetas, tarjeta y título, con la misma estética que el dashboard.
+// =========================================================================
+
 import React from 'react';
 import { cn } from '../../components/ui/utils';
 
@@ -8,6 +12,7 @@ export const BOTON_PRIMARIO = 'px-5 py-2.5 rounded-xl font-extrabold text-xs tex
 export const BOTON_SECUNDARIO = 'px-4 py-2.5 rounded-xl font-bold text-xs bg-[var(--c-bg)] border border-[var(--c-border)] hover:border-[var(--c-primary)] transition-colors disabled:opacity-50 flex items-center justify-center gap-2';
 export const BOTON_PELIGRO = 'px-4 py-2.5 rounded-xl font-extrabold text-xs text-rose-600 bg-rose-50 border border-rose-200 hover:bg-rose-100 transition-colors disabled:opacity-50 flex items-center justify-center gap-2';
 
+// Contenedor con el borde y el redondeo de la app
 export function Tarjeta({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={cn('p-6 rounded-[2rem] bg-[var(--c-card-bg)] border border-[var(--c-border)] shadow-sm', className)}>
@@ -16,6 +21,7 @@ export function Tarjeta({ children, className }: { children: React.ReactNode; cl
   );
 }
 
+// Título de sección con ícono
 export function Titulo({ icono: Icono, children, extra }: { icono: React.ComponentType<{ className?: string }>; children: React.ReactNode; extra?: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 mb-4">

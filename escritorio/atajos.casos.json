@@ -1,0 +1,37 @@
+{
+  "validos": [
+    ["Ctrl+Alt+F9", "Ctrl+Alt+F9"],
+    ["shift+ctrl+f10", "Ctrl+Shift+F10"],
+    ["Ctrl+F12", "Ctrl+F12"],
+    ["Alt+F1", "Alt+F1"],
+    ["Ctrl+Shift+M", "Ctrl+Shift+M"],
+    ["Alt+Shift+7", "Alt+Shift+7"],
+    ["Ctrl+Shift+Up", "Ctrl+Shift+Up"],
+    ["Ctrl+Alt+Shift+F24", "Ctrl+Alt+Shift+F24"],
+    ["Ctrl+Shift+pagedown", "Ctrl+Shift+PageDown"]
+  ],
+  "invalidos": [
+    ["", "forma esperada"],
+    ["F9", "tiene que llevar Ctrl, Alt o Shift"],
+    ["M", "tiene que llevar Ctrl, Alt o Shift"],
+    ["Ctrl", "Falta la tecla"],
+    ["Ctrl+Shift", "Falta la tecla"],
+    ["Ctrl+Ctrl+F9", "forma esperada"],
+    ["Ctrl+A+B", "una sola tecla"],
+    ["Ctrl+Alt+E", "AltGr"],
+    ["Ctrl+Alt+2", "AltGr"],
+    ["Ctrl+Alt+Shift+Q", "AltGr"],
+    ["Ctrl+C", "dos modificadores"],
+    ["Alt+Left", "dos modificadores"],
+    ["Shift+A", "dos modificadores"],
+    ["Alt+F4", "Windows ya usa"],
+    ["Ctrl+Alt+Delete", "Windows ya usa"],
+    ["Shift+F10", "Windows ya usa"],
+    ["Ctrl+Shift+Escape", "no se puede usar"],
+    ["Ctrl+Shift+Tab", "no se puede usar"],
+    ["Super+F9", "no se puede usar"],
+    ["Ctrl+F25", "no se puede usar"],
+    ["Ctrl+Shift+ñ", "no se puede usar"],
+    ["Ctrl+Shift+F9+", "una sola tecla"]
+  ]
+}

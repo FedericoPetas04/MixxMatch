@@ -1,5 +1,5 @@
 // =========================================================================
-// MIXXMATCH - DESCARGA DE DATASETS ABIERTOS
+// MIXXMATCH BACKEND - DESCARGA DE DATASETS ABIERTOS
 // Uso: npm run datos:descargar   (desde backend/)
 //
 // Baja a database/datos_fuente/ (carpeta ignorada por git):
@@ -8,6 +8,7 @@
 //   * AutoEq (jaakkopasanen/AutoEq): mediciones FR de algunos reviewers y curvas objetivo (clon parcial con git)
 // y deja un manifest.json con el commit de cada fuente para poder citar la versión importada.
 // =========================================================================
+
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -15,6 +16,7 @@ const { DIR_DATOS, REVIEWERS_AUTOEQ } = require('./config');
 
 const AGENTE = { 'User-Agent': 'MixxMatch-importador' };
 
+// Baja una URL a un archivo de la carpeta de datos
 async function descargar(url, destino) {
     const res = await fetch(url, { headers: AGENTE });
     if (!res.ok) throw new Error(`HTTP ${res.status} al descargar ${url}`);
@@ -23,6 +25,7 @@ async function descargar(url, destino) {
     console.log(`  ✔ ${path.relative(DIR_DATOS, destino)}`);
 }
 
+// Último commit de un repositorio de GitHub (para registrar qué versión se bajó)
 async function ultimoCommit(repo, rama) {
     const res = await fetch(`https://api.github.com/repos/${repo}/commits/${rama}`, { headers: AGENTE });
     if (!res.ok) return null;
@@ -30,8 +33,10 @@ async function ultimoCommit(repo, rama) {
     return { sha: data.sha, fecha: data.commit?.committer?.date };
 }
 
+// Ejecuta git y devuelve su salida
 const git = (args, cwd) => execFileSync('git', args, { cwd, stdio: ['ignore', 'pipe', 'inherit'] }).toString().trim();
 
+// Baja cada dataset y escribe el manifiesto con fechas y commits
 async function main() {
     fs.mkdirSync(DIR_DATOS, { recursive: true });
     const manifest = { descargado: new Date().toISOString(), fuentes: {} };

@@ -1,3 +1,10 @@
+// =========================================================================
+// MIXXMATCH BACKEND - PERFILES DE EQ DEL USUARIO (/usuarios/:usuarioId/custom-configs)
+// CRUD de los perfiles PEQ propios de cada usuario (tabla usuario_custom_configs): listar, ver,
+// crear, editar y borrar. Valida las bandas, mantiene un solo perfil activo por auricular y solo
+// acepta equipos del catálogo o propios del usuario.
+// =========================================================================
+
 const db = require('../db');
 const { validarBandasPEQ, validarNombre, validarBooleanoOpcional } = require('../utils/validaciones');
 const { equiposAccesibles } = require('../utils/acceso');

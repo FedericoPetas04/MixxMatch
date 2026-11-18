@@ -1,3 +1,9 @@
+// =========================================================================
+// MIXXMATCH BACKEND - SETUPS DEL USUARIO (/usuarios/:usuarioId/setups)
+// Cadenas de sonido con nombre: auricular + fuente (DAC) + amplificador opcional, con ambiente.
+// Cada usuario puede tener varias y una sola activa.
+// =========================================================================
+
 const db = require('../db');
 const { validarNombre, validarBooleanoOpcional } = require('../utils/validaciones');
 const { equiposAccesibles } = require('../utils/acceso');
@@ -53,6 +59,7 @@ const validarExtras = ({ amp_id, ambiente }) => {
     return null;
 };
 
+// Traduce los errores de PostgreSQL de los setups; devuelve true si ya respondió
 const errorDeSetup = (error, res) => {
     if (error.code === '23503') return res.status(400).json({ error: 'El auricular, la fuente o el amplificador especificados no existen en el catálogo.' }), true;
     if (error.code === '22P02') return res.status(400).json({ error: 'El ID de auricular, fuente o amplificador ingresado no tiene un formato válido de UUID.' }), true;

@@ -9,6 +9,7 @@
 -- No borra datos. Los tokens emitidos antes de esta migración no tienen "tv", así que todos
 -- los usuarios tienen que volver a iniciar sesión una vez.
 -- =========================================================================
+
 BEGIN;
 
 ALTER TABLE usuarios

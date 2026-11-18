@@ -1,7 +1,8 @@
 // =========================================================================
-// MIXXMATCH - ADMIN: ALTA, EDICIÓN Y BAJA DE AURICULARES Y FUENTES
+// MIXXMATCH FRONTEND - ADMIN: ALTA, EDICIÓN Y BAJA DE AURICULARES Y FUENTES
 // Usa: GET /headphones|/sources, GET /:id, POST, PUT /:id y DELETE /:id
 // =========================================================================
+
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Headphones, Zap, Plus, Save, Search, Loader2 } from 'lucide-react';
@@ -14,6 +15,7 @@ import { BOTON_PRIMARIO, BOTON_SECUNDARIO, BotonBorrar, CLASE_INPUT, CLASE_LABEL
 type Tipo = 'headphones' | 'sources';
 interface FilaLista { id: string; brand: string; model: string }
 
+// Buscador de equipos y formulario de alta / edición / baja
 export function GestorEquipos({ tipo }: { tipo: Tipo }) {
   const esAuricular = tipo === 'headphones';
   const campos: Campo[] = esAuricular ? CAMPOS_AURICULAR : CAMPOS_FUENTE;

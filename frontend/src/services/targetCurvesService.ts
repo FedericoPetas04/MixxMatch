@@ -1,3 +1,8 @@
+// =========================================================================
+// MIXXMATCH FRONTEND - SERVICIO DE CURVAS
+// Curvas objetivo y mediciones de respuesta en frecuencia de cada auricular.
+// =========================================================================
+
 import { apiFetch } from './api';
 import type { FormaAuricular } from './catalogService';
 
@@ -7,6 +12,7 @@ export interface CurvaFR {
   db: number[];
 }
 
+// Curva objetivo (los puntos se piden aparte)
 export interface TargetCurveDB {
   id: string;
   name: string;
@@ -18,6 +24,7 @@ export interface TargetCurveDB {
   curve_data?: CurvaFR | null; // solo viene en getTargetById
 }
 
+// Medición de respuesta en frecuencia de un auricular
 export interface MedicionFR {
   id: string;
   reviewer: string;
@@ -29,6 +36,7 @@ export interface MedicionFR {
   atribucion: string;
 }
 
+// Lectura de curvas objetivo y mediciones
 export const targetCurvesService = {
   async getTargets(): Promise<TargetCurveDB[]> {
     const data = await apiFetch<{ targets?: TargetCurveDB[] }>('/target-curves', {

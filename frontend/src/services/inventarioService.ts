@@ -1,3 +1,8 @@
+// =========================================================================
+// MIXXMATCH FRONTEND - SERVICIO DEL INVENTARIO
+// Equipos que tiene el usuario: listar, agregar, quitar y sincronizar los que estaban en el navegador.
+// =========================================================================
+
 import { apiFetch } from './api';
 
 // Inventario del usuario guardado en la base (tabla usuario_inventario, migración 004)
@@ -13,6 +18,7 @@ export interface ItemInventario {
 // Antes el inventario vivía en el navegador con esta clave; se migra una sola vez a la base
 const claveVieja = (usuarioId: string) => `mixxmatch_inventario_${usuarioId}`;
 
+// Llamadas del inventario
 export const inventarioService = {
   async listar(usuarioId: string): Promise<ItemInventario[]> {
     return apiFetch<ItemInventario[]>(`/usuarios/${usuarioId}/inventario`, {

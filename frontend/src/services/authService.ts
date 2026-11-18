@@ -1,5 +1,12 @@
-import { apiFetch, sesion } from './api';
+// =========================================================================
+// MIXXMATCH FRONTEND - SERVICIO DE AUTENTICACIÓN
+// Login, registro, cierre de sesión, recuperación de contraseña y usuario guardado en el navegador.
+// =========================================================================
 
+import { apiFetch, sesion } from './api';
+import { cache } from './cache';
+
+// Usuario de la sesión (lo que devuelve el backend al entrar)
 export interface Usuario {
   id: string; // Tipado exacto como string (UUID en PostgreSQL)
   username: string;
@@ -7,12 +14,14 @@ export interface Usuario {
   role?: 'user' | 'admin';
 }
 
+// Respuesta de login y registro
 export interface AuthResponse {
   mensaje: string;
   usuario: Usuario;
   token: string;
 }
 
+// Llamadas de acceso y sesión
 export const authService = {
   async login(email: string, password: string): Promise<AuthResponse> {
     const data = await apiFetch<AuthResponse>('/usuarios/login', {
@@ -46,6 +55,29 @@ export const authService = {
       }
     }
     sesion.limpiar();
+    // Las copias locales de lo que era de la cuenta no quedan en la PC
+    await cache.borrarDeCuentas();
+  },
+
+  // "¿Olvidaste tu contraseña?": el backend responde lo mismo exista o no la cuenta
+  async solicitarRecuperacion(email: string): Promise<string> {
+    const data = await apiFetch<{ mensaje: string }>('/usuarios/forgot-password', {
+      method: 'POST',
+      body: { email },
+      errorPorDefecto: 'No se pudo pedir el link de recuperación'
+    });
+    return data.mensaje;
+  },
+
+  // Crea la contraseña nueva con el token del link del email (un solo uso, vence en 30 minutos)
+  async restablecerPassword(token: string, password: string): Promise<string> {
+    const data = await apiFetch<{ mensaje: string }>('/usuarios/reset-password', {
+      method: 'POST',
+      body: { token, password },
+      errorPorDefecto: 'No se pudo cambiar la contraseña'
+    });
+    sesion.limpiar();
+    return data.mensaje;
   },
 
   getUsuarioActual(): Usuario | null {

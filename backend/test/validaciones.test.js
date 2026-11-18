@@ -1,4 +1,8 @@
-// Tests de las reglas de entrada del backend. Correr con: npm test
+// =========================================================================
+// MIXXMATCH BACKEND - TESTS DE VALIDACIONES
+// Reglas de entrada y conversiones del catálogo. Correr con: npm test
+// =========================================================================
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const {
@@ -14,7 +18,7 @@ test('validarEmail acepta formatos válidos y rechaza los demás', () => {
 });
 
 test('validarUsername exige 3 a 30 caracteres permitidos', () => {
-    assert.equal(validarUsername('fede_24'), true);
+    assert.equal(validarUsername('audiofilo_24'), true);
     assert.equal(validarUsername('ab'), false);
     assert.equal(validarUsername('con espacio'), false);
     assert.equal(validarUsername('x'.repeat(31)), false);
@@ -59,7 +63,7 @@ test('validarCampos aplica enums, rangos y tipos del catálogo', () => {
 });
 
 test('conversión de sensibilidad dB/V <-> dB/mW', () => {
-    // 300 Ω y 103 dB/V → 97,77 dB/mW (ejemplo documentado en REVISION_CODIGO.md)
+    // 300 Ω y 103 dB/V → 97,77 dB/mW (dB/mW = dB/V − 10·log10(1000 / Z))
     assert.equal(Number(dbVaDbMw(103, 300).toFixed(2)), 97.77);
     assert.equal(Number(dbMwaDbV(dbVaDbMw(103, 300), 300).toFixed(6)), 103);
     // A 1000 Ω las dos unidades coinciden

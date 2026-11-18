@@ -1,6 +1,9 @@
 // =========================================================================
-// MIXXMATCH - DASHBOARD: FICHA DE UN EQUIPO Y COMPARADOR
+// MIXXMATCH FRONTEND - FICHA Y COMPARADOR DE EQUIPOS
+// Ficha completa de un auricular o fuente (con procedencia de los datos) y la tabla que compara
+// varios equipos lado a lado.
 // =========================================================================
+
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { X, Headphones, Zap, ExternalLink, Loader2, LineChart, Scale } from 'lucide-react';
@@ -16,9 +19,12 @@ import {
   type DetalleEquipo
 } from '../../../services/catalogService';
 
+// Valor numérico o null si no hay dato
 const n = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v));
+// Valor con su unidad, o "s/d" (sin dato)
 const sd = (v: unknown, sufijo = '') => (v === null || v === undefined || v === '' ? 's/d' : `${v}${sufijo}`);
 
+// Ventana modal genérica de esta pantalla
 function Modal({ titulo, onClose, children, ancho = 'max-w-2xl' }: { titulo: string; onClose: () => void; children: React.ReactNode; ancho?: string }) {
   useEffect(() => {
     const alPresionar = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -47,6 +53,7 @@ function Modal({ titulo, onClose, children, ancho = 'max-w-2xl' }: { titulo: str
   );
 }
 
+// Fila "dato: valor" de la ficha
 function Fila({ label, valor }: { label: string; valor: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-4 py-2 border-b border-[var(--c-border)] last:border-0 text-xs">
@@ -85,6 +92,7 @@ export function filasEquipo(item: CatalogItem): [string, string][] {
   ];
 }
 
+// Ficha de un equipo
 export function FichaEquipo({ item, onClose }: { item: CatalogItem; onClose: () => void }) {
   const [detalle, setDetalle] = useState<DetalleEquipo | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -176,6 +184,7 @@ export function FichaEquipo({ item, onClose }: { item: CatalogItem; onClose: () 
   );
 }
 
+// Tabla comparativa de varios equipos
 export function ComparadorEquipos({ items, onClose }: { items: CatalogItem[]; onClose: () => void }) {
   const filas = items.map(filasEquipo);
   const etiquetas = filas[0]?.map(([label]) => label) ?? [];

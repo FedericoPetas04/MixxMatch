@@ -1,7 +1,8 @@
 // =========================================================================
-// MIXXMATCH - ADMIN: CURVAS OBJETIVO
+// MIXXMATCH FRONTEND - ADMIN: CURVAS OBJETIVO
 // Usa: GET /target-curves, GET /target-curves/:id y POST /target-curves
 // =========================================================================
+
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Target, Plus, Loader2 } from 'lucide-react';
@@ -33,6 +34,7 @@ export function parsearCurva(texto: string): { freq: number[]; db: number[] } {
   return { freq, db };
 }
 
+// Lista de curvas y formulario de alta
 export function GestorCurvas() {
   const [curvas, setCurvas] = useState<Curva[]>([]);
   const [detalle, setDetalle] = useState<CurvaDetalle | null>(null);

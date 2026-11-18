@@ -1,0 +1,61 @@
+{
+  "name": "mixxmatch-escritorio",
+  "productName": "MixxMatch",
+  "version": "1.0.0",
+  "description": "App de escritorio de MixxMatch: el mismo frontend, con acceso nativo (EQ a todo el sistema con Equalizer APO, EQ automático por salida, bandeja y atajo).",
+  "author": "MixxMatch",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "frontend": "npm --prefix ../frontend run build:escritorio",
+    "start": "npm run frontend && electron .",
+    "test": "node --test",
+    "nativo": "node nativo/compilar.js",
+    "nativo:probar": "node nativo/probar.js",
+    "dist:win": "npm run frontend && npm run nativo && electron-builder --win zip --x64",
+    "dist:linux": "npm run frontend && electron-builder --linux dir"
+  },
+  "build": {
+    "appId": "com.mixxmatch.escritorio",
+    "productName": "MixxMatch",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "*.js",
+      "!*.test.js",
+      "recursos/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../frontend/dist-escritorio",
+        "to": "app-web"
+      }
+    ],
+    "win": {
+      "target": [
+        "zip"
+      ],
+      "signAndEditExecutable": false,
+      "extraResources": [
+        {
+          "from": "nativo/bin",
+          "to": "nativo",
+          "filter": [
+            "MixxMatchAudio.exe"
+          ]
+        }
+      ]
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ]
+    }
+  },
+  "devDependencies": {
+    "electron": "45.2.3",
+    "electron-builder": "26.18.0"
+  }
+}

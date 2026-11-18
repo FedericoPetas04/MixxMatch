@@ -1,6 +1,12 @@
+// =========================================================================
+// MIXXMATCH FRONTEND - SERVICIO DE LA CUENTA
+// Perfil, preferencias (dónde escucha y gustos musicales), cambio de contraseña y borrado de la cuenta.
+// =========================================================================
+
 import { apiFetch, sesion } from './api';
 import type { Usuario } from './authService';
 
+// Dónde escucha el usuario (mismo enum que la base)
 export type Ambiente = 'home_office' | 'office' | 'travel' | 'studio' | 'outdoor';
 
 export const ETIQUETA_AMBIENTE: Record<Ambiente, string> = {
@@ -18,6 +24,7 @@ export interface PreferenciasMusicales {
   forma?: string;
 }
 
+// Perfil completo de la cuenta
 export interface PerfilUsuario {
   id: string;
   username: string;
@@ -28,6 +35,7 @@ export interface PerfilUsuario {
   created_at: string;
 }
 
+// Llamadas de "Mi Cuenta"
 export const cuentaService = {
   async obtenerPerfil(usuarioId: string): Promise<PerfilUsuario> {
     return apiFetch<PerfilUsuario>(`/usuarios/profile/${usuarioId}`, {

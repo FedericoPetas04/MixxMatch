@@ -1,3 +1,10 @@
+// =========================================================================
+// MIXXMATCH BACKEND - PERFILES DE EQ OFICIALES (/headphones/:headphoneId/dsp-profiles)
+// Perfiles PEQ publicados para cada auricular (tabla dsp_profiles, por ejemplo los de OPRA):
+// listarlos y verlos es público; crearlos, editarlos y borrarlos es solo para administradores.
+// Cualquier usuario puede clonar uno a su biblioteca de perfiles propios.
+// =========================================================================
+
 const db = require('../db');
 const { validarBandasPEQ } = require('../utils/validaciones');
 

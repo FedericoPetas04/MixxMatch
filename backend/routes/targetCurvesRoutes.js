@@ -1,3 +1,8 @@
+// =========================================================================
+// MIXXMATCH BACKEND - RUTAS DE CURVAS OBJETIVO (/target-curves)
+// Lectura pública; crear curvas es solo para administradores.
+// =========================================================================
+
 const express = require('express');
 const router = express.Router();
 const targetCurvesController = require('../controllers/targetCurvesControllers');

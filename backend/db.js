@@ -1,3 +1,9 @@
+// =========================================================================
+// MIXXMATCH BACKEND - CONEXIÓN A POSTGRESQL
+// Pool de conexiones de node-postgres configurado con las variables DB_* del .env.
+// Todos los controladores importan este pool para hacer sus consultas.
+// =========================================================================
+
 const { Pool } = require('pg');
 require('dotenv').config();
 

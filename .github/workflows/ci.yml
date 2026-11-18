@@ -1,5 +1,7 @@
-# Integración continua de MixxMatch: corre en cada push y pull request
-# (se activa cuando el repositorio se suba a GitHub).
+# Integración continua de MixxMatch: corre en cada push y pull request.
+# Backend (sintaxis, tests y auditoría), frontend (tipos, tests y builds), escritorio (tests) y,
+# en Windows, el ayudante de audio nativo (compilarlo y que conteste).
+# Los tests de punta a punta no corren acá porque necesitan la base de datos.
 name: CI
 
 on:
@@ -48,3 +50,36 @@ jobs:
         run: npm run build:escritorio
       - name: Auditoría de dependencias de producción
         run: npm audit --omit=dev --audit-level=high
+
+  escritorio:
+    name: Escritorio (sintaxis y tests del EQ del sistema)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: escritorio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Los tests solo usan módulos de Node: no hace falta bajar Electron
+      - name: Sintaxis
+        run: for f in *.js nativo/*.js; do node --check "$f"; done
+      - run: node --test
+
+  escritorio-windows:
+    name: Escritorio en Windows (ayudante de audio)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: escritorio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Se compila con el csc de .NET Framework 4 que trae Windows y se comprueba que conteste
+      - name: Compilar el ayudante
+        run: node nativo/compilar.js
+      - name: Probar el ayudante
+        run: node nativo/probar.js

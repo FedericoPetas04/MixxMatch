@@ -1,3 +1,9 @@
+// =========================================================================
+// MIXXMATCH BACKEND - CONTROL DE ROLES
+// verificarRol(...roles): deja pasar solo a los usuarios cuyo rol está en la lista (por ejemplo "admin").
+// Se usa después de requerirAutenticacion.
+// =========================================================================
+
 /**
  * @param {...string} rolesPermitidos
  */

@@ -14,6 +14,7 @@
 -- configuraciones de usuarios, porque apuntan a equipos que dejan de existir. Las cuentas de
 -- usuario se conservan. Hacé un respaldo antes de aplicarla.
 -- =========================================================================
+
 BEGIN;
 
 -- -------------------------------------------------------------------------

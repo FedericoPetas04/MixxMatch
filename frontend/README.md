@@ -1,11 +1,12 @@
+# MixxMatch — frontend
 
-  # Diseñar interfaz MixxMatch
+Aplicación web de MixxMatch (React 18 + Vite 6 + TypeScript + Tailwind 4). El mismo código se construye en modo escritorio para la app de Electron.
 
-  This is a code bundle for Diseñar interfaz MixxMatch. The original project is available at https://www.figma.com/design/0cohR6Hng0MjdiwbE7fTow/Dise%C3%B1ar-interfaz-MixxMatch.
+```bash
+npm install
+npm run dev          # http://localhost:5173
+npm test             # tests de cálculos (Vitest)
+npm run e2e          # tests de punta a punta (Playwright)
+```
 
-  ## Running the code
-
-  Run `npm i` to install the dependencies.
-
-  Run `npm run dev` to start the development server.
-  
+Documentación: [componentes del frontend](../docs/componentes-del-frontend.md), [estructura del código](../docs/estructura-del-codigo.md) y [cálculos](../docs/calculos.md).

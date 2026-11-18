@@ -1,6 +1,13 @@
+// =========================================================================
+// MIXXMATCH BACKEND - CURVAS OBJETIVO (/target-curves)
+// Curvas de referencia (Harman, diffuse field, etc.) contra las que se comparan las mediciones.
+// Listarlas y verlas es público; crearlas es solo para administradores.
+// =========================================================================
+
 const db = require('../db');
 const { ENUMS, validarCampos } = require('../utils/catalogo');
 
+// Reglas de validación de una curva objetivo nueva
 const REGLAS_TARGET = {
     name: { tipo: 'texto', max: 100 },
     description: { tipo: 'texto', max: 2000 },

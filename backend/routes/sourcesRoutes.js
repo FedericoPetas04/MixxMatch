@@ -1,3 +1,8 @@
+// =========================================================================
+// MIXXMATCH BACKEND - RUTAS DEL CATÁLOGO DE FUENTES (/sources)
+// Lectura pública (la ficha de un equipo propio solo la ve su dueño); escritura solo admin.
+// =========================================================================
+
 const express = require('express');
 const router = express.Router();
 const sourcesController = require('../controllers/sourcesControllers');

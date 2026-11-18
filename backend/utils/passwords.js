@@ -1,3 +1,9 @@
+// =========================================================================
+// MIXXMATCH BACKEND - CONTRASEÑAS
+// Hash con bcrypt (12 rondas) y verificación en tiempo constante. Acepta contraseñas heredadas en
+// texto plano solo para migrarlas a bcrypt en el siguiente inicio de sesión.
+// =========================================================================
+
 const bcrypt = require('bcrypt');
 const crypto = require('crypto');
 
@@ -6,8 +12,10 @@ const SALT_ROUNDS = 12;
 // Hash ficticio para comparar cuando el usuario no existe y no revelar por tiempo de respuesta si el email está registrado
 const HASH_FICTICIO = bcrypt.hashSync('mixxmatch-usuario-inexistente', SALT_ROUNDS);
 
+// true si lo guardado ya es un hash de bcrypt ($2a$, $2b$ o $2y$)
 const esHashBcrypt = (valor) => typeof valor === 'string' && /^\$2[aby]\$\d{2}\$/.test(valor);
 
+// Genera el hash bcrypt de una contraseña nueva
 const hashearPassword = (password) => bcrypt.hash(password, SALT_ROUNDS);
 
 /**

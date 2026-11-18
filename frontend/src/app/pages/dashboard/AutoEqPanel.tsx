@@ -1,7 +1,8 @@
 // =========================================================================
-// MIXXMATCH - PANEL DE AUTOEQ
+// MIXXMATCH FRONTEND - PANEL DE AUTOEQ
 // Genera un EQ para el auricular hacia una curva objetivo (con ajustes) o hacia otro auricular.
 // =========================================================================
+
 import React, { useEffect, useMemo, useState } from 'react';
 import { Wand2, ChevronDown, SlidersHorizontal, AlertTriangle, Loader2 } from 'lucide-react';
 import { type CatalogItem } from '../../../services/catalogService';
@@ -14,6 +15,7 @@ import { calcularAutoEq, curvaConEq, OPCIONES_AUTOEQ, type OpcionesAutoEq } from
 import { calcularPreamp, MAX_BANDAS } from './peq';
 import { GraficoResultado, PanelAjustesTarget } from './ControlesCurvas';
 import { cn } from '../../components/ui/utils';
+import { leerPreferencia } from '../../../configuracion/usePreferencias';
 
 interface Props {
   hp: CatalogItem | undefined;
@@ -32,6 +34,7 @@ const OPCIONES_HASTA = [{ v: 10000, label: '10 kHz' }, { v: 16000, label: '16 kH
 const selectCls = 'w-full p-2 rounded-xl bg-[var(--c-bg)] border border-[var(--c-border)] text-[11px] font-bold outline-none cursor-pointer';
 const etiquetaTipo: Record<PEQBand['type'], string> = { Peak: 'PK', LowShelf: 'LSC', HighShelf: 'HSC' };
 
+// Opciones, cálculo y resultado de AutoEQ, con guardar o reemplazar el perfil
 export function AutoEqPanel({ hp, catalog, nombrePerfil, onAplicar, onCrear }: Props) {
   const [abierto, setAbierto] = useState(false);
   const targets = useTargets();
@@ -39,7 +42,7 @@ export function AutoEqPanel({ hp, catalog, nombrePerfil, onAplicar, onCrear }: P
   const [referencia, setReferencia] = useState('');
   const [ajustes, setAjustes] = useState<AjustesTarget>(SIN_AJUSTES);
   const [verAjustes, setVerAjustes] = useState(false);
-  const [opciones, setOpciones] = useState<OpcionesAutoEq>(OPCIONES_AUTOEQ);
+  const [opciones, setOpciones] = useState<OpcionesAutoEq>(() => ({ ...OPCIONES_AUTOEQ, gananciaMax: leerPreferencia<number>('audio.gananciaMaxAutoEq') ?? OPCIONES_AUTOEQ.gananciaMax }));
   const [resultado, setResultado] = useState<{ bandas: PEQBand[]; clave: string } | null>(null);
   const [nombre, setNombre] = useState('');
 

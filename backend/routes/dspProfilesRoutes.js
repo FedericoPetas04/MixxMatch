@@ -1,3 +1,8 @@
+// =========================================================================
+// MIXXMATCH BACKEND - RUTAS DE PERFILES DE EQ OFICIALES
+// Se monta en /headphones/:headphoneId/dsp-profiles. Lectura pública; escritura solo admin; clonar con sesión.
+// =========================================================================
+
 const express = require('express');
 const router = express.Router({mergeParams: true});
 const dspProfilesController = require('../controllers/dspProfilesControllers');

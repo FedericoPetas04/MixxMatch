@@ -1,7 +1,8 @@
 // =========================================================================
-// MIXXMATCH - DASHBOARD: RESULTADO PREVISTO DEL EQ
+// MIXXMATCH FRONTEND - DASHBOARD: RESULTADO PREVISTO DEL EQ
 // Medición del auricular, la misma con el EQ aplicado y el target, en un solo gráfico.
 // =========================================================================
+
 import React, { useEffect, useMemo, useState } from 'react';
 import { LineChart as IconoCurva, Loader2, SlidersHorizontal } from 'lucide-react';
 import { type CatalogItem } from '../../../services/catalogService';
@@ -16,6 +17,7 @@ interface Props {
   isBypass: boolean;
 }
 
+// Gráfico de resultado con el desvío antes y después
 export function ResultadoEqGraph({ hp, bandas, isBypass }: Props) {
   const { mediciones, cargando } = useMediciones(hp?.hasMeasurement ? hp.id : '');
   const targets = useTargets();

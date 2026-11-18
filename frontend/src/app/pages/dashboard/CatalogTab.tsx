@@ -1,8 +1,11 @@
 // =========================================================================
-// MIXXMATCH - DASHBOARD: CATÁLOGO DE HARDWARE
+// MIXXMATCH FRONTEND - PESTAÑA CATÁLOGO
+// Auriculares y fuentes del catálogo (y los equipos propios del usuario) con búsqueda, filtros, orden,
+// ficha, comparador, agregar al inventario y cargar, editar o borrar equipos propios.
 // =========================================================================
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { AnimatePresence } from 'motion/react';
 import { Headphones, Search, Plus, CheckCircle2, Zap, Loader2, LineChart, AlertTriangle, Info, Scale, SlidersHorizontal, PackagePlus, Pencil, Trash2, UserRound } from 'lucide-react';
 import {
@@ -62,8 +65,13 @@ interface CatalogTabProps {
   onEditarPropio?: (item: CatalogItem) => void;
   onBorrarPropio?: (item: CatalogItem) => void;
 }
+// Grilla del catálogo con sus filtros
 export function CatalogTab({ catalog, isLoading, inventory, toggleInventory, onCargarPropio, onEditarPropio, onBorrarPropio }: CatalogTabProps) {
-  const [searchTerm, setSearchTerm] = useState('');
+  // La búsqueda puede venir en la URL (?buscar=, por ejemplo desde la paleta de comandos)
+  const [params] = useSearchParams();
+  const buscarEnUrl = params.get('buscar') ?? '';
+  const [searchTerm, setSearchTerm] = useState(buscarEnUrl);
+  useEffect(() => { if (buscarEnUrl) setSearchTerm(buscarEnUrl); }, [buscarEnUrl]);
   const [filterType, setFilterType] = useState<'all' | 'headphone' | 'source'>('all');
   const [filterForma, setFilterForma] = useState<FormaAuricular | ''>('');
   const [visibles, setVisibles] = useState(TAMANO_PAGINA);

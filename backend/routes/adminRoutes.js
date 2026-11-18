@@ -1,3 +1,8 @@
+// =========================================================================
+// MIXXMATCH BACKEND - RUTAS DE ADMINISTRACIÓN (/admin)
+// Solo administradores: resumen con conteos del panel y equipos propios cargados por varios usuarios.
+// =========================================================================
+
 const express = require('express');
 const router = express.Router();
 const db = require('../db');

@@ -1,3 +1,9 @@
+// =========================================================================
+// MIXXMATCH BACKEND - CATÁLOGO DE AURICULARES (/headphones)
+// Listado con filtros, ficha con procedencia y resumen de mediciones, curvas de respuesta en
+// frecuencia y el CRUD de administrador. Completa la sensibilidad en la unidad que falte (dB/mW o dB/V).
+// =========================================================================
+
 const db = require('../db');
 const { REGLAS_AURICULAR, validarCampos, dbVaDbMw, dbMwaDbV } = require('../utils/catalogo');
 const { FILTRO_FICHA, parametrosFicha } = require('../utils/acceso');
@@ -54,6 +60,7 @@ function completarSensibilidad(datos, actual) {
     return salida;
 }
 
+// Traduce los errores de PostgreSQL de este recurso a respuestas claras
 const errorDeBase = (error, res) => {
     if (error.code === '22P02') return res.status(400).json({ error: 'Uno o más valores no son válidos para el catálogo (revisá los campos enumerados o el ID).' });
     if (error.code === '23505') return res.status(409).json({ error: 'Ya existe un auricular con esa marca y modelo.' });

@@ -1,5 +1,7 @@
 // =========================================================================
-// MIXXMATCH - DASHBOARD: CALCULADORA DE SINERGIA
+// MIXXMATCH FRONTEND - PESTAÑA SINERGIA
+// Calcula si una fuente (y un amplificador opcional) alimenta bien a un auricular: potencia y volumen
+// alcanzables, relación de impedancias, ruido (hiss) y sugerencias de equipos que andarían mejor.
 // =========================================================================
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -10,6 +12,7 @@ import { type Usuario } from '../../../services/authService';
 import { cn } from '../../components/ui/utils';
 import { calcularSinergia, SPL_OBJETIVOS, SPL_OBJETIVO_DB, type ResultadoSinergia } from './sinergia';
 import { calcularPreamp } from './peq';
+import { leerPreferencia } from '../../../configuracion/usePreferencias';
 
 interface SynergyTabProps {
   usuario: Usuario | null;
@@ -52,6 +55,7 @@ const ESTADO: Record<ResultadoSinergia['nivel'], { texto: (spl: number) => strin
 
 const PUNTAJE: Record<ResultadoSinergia['nivel'], number> = { ideal: 3, sobrada: 2, aceptable: 1, insuficiente: 0, sin_datos: -1 };
 
+// Selectores de la cadena y resultado del cálculo
 export function SynergyTab({ usuario, catalog, selectedHpId, setSelectedHpId, selectedSrcId, setSelectedSrcId, selectedAmpId, setSelectedAmpId }: SynergyTabProps) {
   const hpActual = catalog.find(c => c.id === selectedHpId);
   const srcActual = catalog.find(c => c.id === selectedSrcId);
@@ -60,7 +64,7 @@ export function SynergyTab({ usuario, catalog, selectedHpId, setSelectedHpId, se
     () => catalog.filter(c => c.type === 'source' && c.id !== selectedSrcId && TIPOS_AMPLIFICADOR.includes(c.rawSource?.type || '')),
     [catalog, selectedSrcId]
   );
-  const [splObjetivo, setSplObjetivo] = useState<number>(SPL_OBJETIVO_DB);
+  const [splObjetivo, setSplObjetivo] = useState<number>(() => leerPreferencia<number>('audio.splObjetivo') ?? SPL_OBJETIVO_DB);
   const [usarEq, setUsarEq] = useState(true);
   const [eqActivo, setEqActivo] = useState<{ nombre: string; preampDb: number } | null>(null);
 

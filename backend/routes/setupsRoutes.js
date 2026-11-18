@@ -1,3 +1,8 @@
+// =========================================================================
+// MIXXMATCH BACKEND - RUTAS DE SETUPS
+// Se monta en /usuarios/:usuarioId/setups (con autenticación y control de propiedad en index.js).
+// =========================================================================
+
 const express = require('express');
 const router = express.Router({ mergeParams: true });
 const setupsController = require('../controllers/setupsControllers');

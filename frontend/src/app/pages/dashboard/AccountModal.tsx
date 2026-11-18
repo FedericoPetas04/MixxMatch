@@ -1,6 +1,9 @@
 // =========================================================================
-// MIXXMATCH - DASHBOARD: MI CUENTA (perfil, preferencias, seguridad)
+// MIXXMATCH FRONTEND - MI CUENTA
+// Modal con tres secciones: perfil, preferencias (dónde escucha y lo que recuerda el recomendador)
+// y seguridad (cambiar la contraseña y borrar la cuenta).
 // =========================================================================
+
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { toast } from 'sonner';
@@ -22,6 +25,7 @@ interface AccountModalProps {
   onCuentaEliminada: () => void;
 }
 
+// Modal "Mi Cuenta" con sus pestañas
 export function AccountModal({ usuario, onClose, onLogout, onCuentaEliminada }: AccountModalProps) {
   const [seccion, setSeccion] = useState<Seccion>('perfil');
   const [perfil, setPerfil] = useState<PerfilUsuario | null>(null);
@@ -96,6 +100,7 @@ export function AccountModal({ usuario, onClose, onLogout, onCuentaEliminada }: 
   );
 }
 
+// Fila de dato con ícono (email, rol, fecha de alta…)
 function Dato({ icono: Icono, titulo, children }: { icono: typeof Mail; titulo: string; children: React.ReactNode }) {
   return (
     <div className="p-4 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] space-y-1">
@@ -107,6 +112,7 @@ function Dato({ icono: Icono, titulo, children }: { icono: typeof Mail; titulo: 
   );
 }
 
+// Datos de la cuenta y cierre de sesión
 function SeccionPerfil({ usuario, perfil, onLogout }: { usuario: Usuario; perfil: PerfilUsuario | null; onLogout: () => void }) {
   const desde = perfil?.created_at
     ? new Date(perfil.created_at).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -126,6 +132,7 @@ function SeccionPerfil({ usuario, perfil, onLogout }: { usuario: Usuario; perfil
   );
 }
 
+// Dónde escucha y preferencias musicales
 function SeccionPreferencias({ usuario, perfil, onCambio }: { usuario: Usuario; perfil: PerfilUsuario | null; onCambio: (p: PerfilUsuario) => void }) {
   const [guardando, setGuardando] = useState(false);
   if (!perfil) return <p className="text-sm font-semibold text-[var(--c-text-muted)]">Cargando…</p>;
@@ -202,6 +209,7 @@ function SeccionPreferencias({ usuario, perfil, onCambio }: { usuario: Usuario; 
   );
 }
 
+// Cambiar la contraseña y borrar la cuenta
 function SeccionSeguridad({ usuario, onCuentaEliminada }: { usuario: Usuario; onCuentaEliminada: () => void }) {
   const [actual, setActual] = useState('');
   const [nueva, setNueva] = useState('');

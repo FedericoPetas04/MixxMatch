@@ -1,7 +1,8 @@
 // =========================================================================
-// MIXXMATCH - ADMIN: EXPLORADOR DE LA API
+// MIXXMATCH FRONTEND - ADMIN: EXPLORADOR DE LA API
 // Ejecuta cualquier endpoint con la sesión del administrador y muestra la respuesta.
 // =========================================================================
+
 import React, { useState } from 'react';
 import { toast } from 'sonner';
 import { Terminal, Play, Loader2 } from 'lucide-react';
@@ -19,13 +20,15 @@ interface Endpoint {
   cuerpo?: unknown;
 }
 
+// Endpoints que se pueden probar, con el permiso que piden y dónde los usa la app
 const ENDPOINTS: Endpoint[] = [
   { metodo: 'GET', ruta: '/health', descripcion: 'Estado de la API y de la base', permiso: 'público' },
   { metodo: 'GET', ruta: '/admin/resumen', descripcion: 'Conteos generales', permiso: 'admin', usadoEn: 'Panel de administración' },
+  { metodo: 'GET', ruta: '/admin/equipos-propios-repetidos', descripcion: 'Equipos propios que cargaron varios usuarios', permiso: 'admin', usadoEn: 'Admin › Equipos propios' },
   { metodo: 'GET', ruta: '/fuentes-datos', descripcion: 'Fuentes de datos y licencias', permiso: 'público', usadoEn: 'Catálogo' },
   { metodo: 'GET', ruta: '/headphones', descripcion: 'Lista de auriculares (acepta ?form_factor=, ?acoustic_design=, ?con_medicion=true)', permiso: 'público', usadoEn: 'Catálogo' },
   { metodo: 'GET', ruta: '/headphones/:id', descripcion: 'Ficha completa de un auricular', permiso: 'público', usadoEn: 'Ficha del catálogo, admin' },
-  { metodo: 'GET', ruta: '/headphones/:id/fr-measurements', descripcion: 'Mediciones FR de un auricular', permiso: 'público', usadoEn: 'Curvas A/B, Perfiles DSP' },
+  { metodo: 'GET', ruta: '/headphones/:id/fr-measurements', descripcion: 'Mediciones FR de un auricular', permiso: 'público', usadoEn: 'Ajustar sonido' },
   { metodo: 'POST', ruta: '/headphones', descripcion: 'Crear auricular', permiso: 'admin', usadoEn: 'Admin › Auriculares', cuerpo: { brand: 'Marca', model: 'Modelo', impedance_ohms: 32, sensitivity_db_mw: 100 } },
   { metodo: 'PUT', ruta: '/headphones/:id', descripcion: 'Editar auricular', permiso: 'admin', usadoEn: 'Admin › Auriculares', cuerpo: { sound_signature: 'neutro' } },
   { metodo: 'DELETE', ruta: '/headphones/:id', descripcion: 'Borrar auricular', permiso: 'admin', usadoEn: 'Admin › Auriculares' },
@@ -34,15 +37,17 @@ const ENDPOINTS: Endpoint[] = [
   { metodo: 'POST', ruta: '/sources', descripcion: 'Crear fuente', permiso: 'admin', usadoEn: 'Admin › Fuentes', cuerpo: { brand: 'Marca', model: 'Modelo', type: 'DAC/Amp', form_factor: 'dongle', power_output_mw: { '32': 100 } } },
   { metodo: 'PUT', ruta: '/sources/:id', descripcion: 'Editar fuente', permiso: 'admin', usadoEn: 'Admin › Fuentes', cuerpo: { output_noise_uv: 1.5 } },
   { metodo: 'DELETE', ruta: '/sources/:id', descripcion: 'Borrar fuente', permiso: 'admin', usadoEn: 'Admin › Fuentes' },
-  { metodo: 'GET', ruta: '/target-curves', descripcion: 'Curvas objetivo', permiso: 'público', usadoEn: 'Curvas A/B' },
-  { metodo: 'GET', ruta: '/target-curves/:id', descripcion: 'Curva objetivo con sus puntos', permiso: 'público', usadoEn: 'Curvas A/B, admin' },
+  { metodo: 'GET', ruta: '/target-curves', descripcion: 'Curvas objetivo', permiso: 'público', usadoEn: 'Ajustar sonido' },
+  { metodo: 'GET', ruta: '/target-curves/:id', descripcion: 'Curva objetivo con sus puntos', permiso: 'público', usadoEn: 'Ajustar sonido, admin' },
   { metodo: 'POST', ruta: '/target-curves', descripcion: 'Crear curva objetivo', permiso: 'admin', usadoEn: 'Admin › Curvas objetivo', cuerpo: { name: 'Mi target', applies_to: 'over_ear', curve_data: { freq: [20, 1000, 20000], db: [5, 0, -5] } } },
-  { metodo: 'GET', ruta: '/headphones/:headphoneId/dsp-profiles', descripcion: 'Perfiles oficiales de un auricular', permiso: 'público', usadoEn: 'Perfiles DSP' },
+  { metodo: 'GET', ruta: '/headphones/:headphoneId/dsp-profiles', descripcion: 'Perfiles oficiales de un auricular', permiso: 'público', usadoEn: 'Ajustar sonido › Ecualizar' },
   { metodo: 'GET', ruta: '/headphones/:headphoneId/dsp-profiles/:id', descripcion: 'Un perfil oficial con sus bandas', permiso: 'público', usadoEn: 'Admin › Perfiles oficiales' },
   { metodo: 'POST', ruta: '/headphones/:headphoneId/dsp-profiles', descripcion: 'Crear perfil oficial', permiso: 'admin', usadoEn: 'Admin › Perfiles oficiales', cuerpo: { peq_parameters: [{ band: 1, type: 'Peak', frequency: 1000, gain: -2, q_factor: 1 }], is_official: true } },
   { metodo: 'PUT', ruta: '/headphones/:headphoneId/dsp-profiles/:id', descripcion: 'Editar perfil oficial', permiso: 'admin', usadoEn: 'Admin › Perfiles oficiales', cuerpo: { details: 'Revisado' } },
   { metodo: 'DELETE', ruta: '/headphones/:headphoneId/dsp-profiles/:id', descripcion: 'Borrar perfil oficial', permiso: 'admin', usadoEn: 'Admin › Perfiles oficiales' },
-  { metodo: 'POST', ruta: '/headphones/:headphoneId/dsp-profiles/:id/clone', descripcion: 'Clonar un perfil oficial como propio', permiso: 'sesión', usadoEn: 'Perfiles DSP' },
+  { metodo: 'POST', ruta: '/headphones/:headphoneId/dsp-profiles/:id/clone', descripcion: 'Clonar un perfil oficial como propio', permiso: 'sesión', usadoEn: 'Ajustar sonido › Ecualizar' },
+  { metodo: 'POST', ruta: '/usuarios/forgot-password', descripcion: 'Pedir el link de recuperación (responde igual exista o no la cuenta)', permiso: 'público', usadoEn: 'Acceso', cuerpo: { email: 'usuario@ejemplo.com' } },
+  { metodo: 'POST', ruta: '/usuarios/reset-password', descripcion: 'Contraseña nueva con el token del email', permiso: 'público', usadoEn: 'Restablecer contraseña', cuerpo: { token: '…', password: 'nueva-contraseña' } },
   { metodo: 'GET', ruta: '/usuarios/profile/:id', descripcion: 'Perfil de un usuario', permiso: 'dueño', usadoEn: 'Mi Cuenta, Recomendador' },
   { metodo: 'PUT', ruta: '/usuarios/update-preferences/:id', descripcion: 'Preferencias (parcial)', permiso: 'dueño', usadoEn: 'Mi Cuenta, Recomendador', cuerpo: { environment: 'home_office' } },
   { metodo: 'GET', ruta: '/usuarios/setup/:id', descripcion: 'Setup activo de un usuario (resumen)', permiso: 'dueño' },
@@ -51,12 +56,15 @@ const ENDPOINTS: Endpoint[] = [
   { metodo: 'GET', ruta: '/usuarios/:usuarioId/setups', descripcion: 'Setups de un usuario', permiso: 'dueño', usadoEn: 'Dashboard' },
   { metodo: 'GET', ruta: '/usuarios/:usuarioId/setups/:id', descripcion: 'Un setup', permiso: 'dueño' },
   { metodo: 'DELETE', ruta: '/usuarios/:usuarioId/setups/:id', descripcion: 'Borrar un setup', permiso: 'dueño' },
-  { metodo: 'GET', ruta: '/usuarios/:usuarioId/custom-configs', descripcion: 'Perfiles de EQ de un usuario', permiso: 'dueño', usadoEn: 'Perfiles DSP' },
+  { metodo: 'GET', ruta: '/usuarios/:usuarioId/custom-configs', descripcion: 'Perfiles de EQ de un usuario', permiso: 'dueño', usadoEn: 'Ajustar sonido › Ecualizar' },
   { metodo: 'GET', ruta: '/usuarios/:usuarioId/custom-configs/:id', descripcion: 'Un perfil de EQ de usuario', permiso: 'dueño' },
+  { metodo: 'GET', ruta: '/usuarios/:usuarioId/equipos', descripcion: 'Equipos propios de un usuario', permiso: 'dueño', usadoEn: 'Catálogo' },
+  { metodo: 'POST', ruta: '/usuarios/:usuarioId/equipos', descripcion: 'Cargar un equipo propio', permiso: 'dueño', usadoEn: 'Catálogo', cuerpo: { tipo: 'headphone', brand: 'Marca', model: 'Modelo', form_factor: 'over_ear', impedance_ohms: 32 } },
   { metodo: 'GET', ruta: '/usuarios/:usuarioId/inventario', descripcion: 'Inventario de un usuario', permiso: 'dueño', usadoEn: 'Dashboard' },
   { metodo: 'PUT', ruta: '/usuarios/:usuarioId/inventario/:id', descripcion: 'Notas de un equipo del inventario', permiso: 'dueño', cuerpo: { notas: 'Comprado usado' } }
 ];
 
+// Color de la etiqueta de cada método HTTP
 const COLOR_METODO: Record<Metodo, string> = {
   GET: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   POST: 'bg-sky-50 text-sky-700 border-sky-200',
@@ -64,6 +72,7 @@ const COLOR_METODO: Record<Metodo, string> = {
   DELETE: 'bg-rose-50 text-rose-700 border-rose-200'
 };
 
+// Lista de endpoints, editor del pedido y respuesta
 export function ExploradorApi({ usuarioId }: { usuarioId: string }) {
   const [metodo, setMetodo] = useState<Metodo>('GET');
   const [ruta, setRuta] = useState('/health');

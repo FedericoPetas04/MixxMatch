@@ -1,7 +1,9 @@
 // =========================================================================
-// MIXXMATCH - PANEL DE ADMINISTRACIÓN
-// Gestiona el catálogo y permite usar los endpoints que la app todavía no usa.
+// MIXXMATCH FRONTEND - PANEL DE ADMINISTRACIÓN (/admin)
+// Solo administradores: resumen del sistema, alta y edición de equipos, perfiles de EQ oficiales,
+// curvas objetivo, equipos propios repetidos y un explorador para probar cualquier endpoint.
 // =========================================================================
+
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { motion } from 'motion/react';
@@ -27,6 +29,7 @@ const SECCIONES: { id: Seccion; label: string; icon: typeof Headphones }[] = [
   { id: 'api', label: 'Explorador de API', icon: Terminal }
 ];
 
+// Pestañas del panel y el resumen con conteos
 export function Admin() {
   const usuario = authService.getUsuarioActual();
   const [searchParams, setSearchParams] = useSearchParams();

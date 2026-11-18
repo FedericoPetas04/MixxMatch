@@ -10,6 +10,7 @@
 -- 3. Agrega índices a las claves foráneas que no tenían.
 -- Todo en una transacción: si algo falla, no cambia nada.
 -- =========================================================================
+
 BEGIN;
 
 -- -------------------------------------------------------------------------

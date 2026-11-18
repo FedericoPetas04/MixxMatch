@@ -1,9 +1,17 @@
+// =========================================================================
+// MIXXMATCH FRONTEND - SERVICIO DEL CATÁLOGO
+// Tipos y etiquetas de auriculares y fuentes, lectura del catálogo (incluye los equipos propios del
+// usuario) y conversión de cada equipo al formato común CatalogItem que usan las pantallas.
+// =========================================================================
+
 import { apiFetch } from './api';
 import { equiposPropiosService } from './equiposPropiosService';
 
 // Valores de los enums de la base (database/migrations/002_catalogo_datos_abiertos.sql)
 export type FormaAuricular = 'over_ear' | 'on_ear' | 'in_ear' | 'earbud';
+// Diseño acústico del auricular
 export type DisenoAcustico = 'abierto' | 'semi_abierto' | 'cerrado';
+// Tipo de transductor (driver)
 export type TipoTransductor = 'dinamico' | 'planar_magnetico' | 'balanced_armature' | 'electrostatico' | 'hibrido' | 'otro';
 
 export const ETIQUETA_FORMA: Record<FormaAuricular, string> = {
@@ -42,6 +50,7 @@ export const SENSIBILIDAD_DUDOSA = new Set([
   'unit-not-stated-by-maker', 'not-published-by-maker', 'maker-document-unreachable', 'maker-reference-inconsistent'
 ]);
 
+// Auricular tal como lo devuelve /headphones
 export interface HeadphoneDB {
   id: string;
   brand: string;
@@ -63,6 +72,7 @@ export interface HeadphoneDB {
   desvio_firma?: DesvioFirma | null;
 }
 
+// Desvío de la medición respecto del target, por zona (de donde sale la firma)
 export interface DesvioFirma {
   graves: number;
   presencia: number;
@@ -86,6 +96,7 @@ export const ETIQUETA_FIRMA: Record<string, string> = {
 // Potencia de salida en mW por impedancia de carga. Claves: "32", "300", "bal_32"
 export type PotenciaSalida = Record<string, number>;
 
+// Fuente (DAC, amplificador, DAP…) tal como la devuelve /sources
 export interface SourceDB {
   id: string;
   brand: string;
@@ -120,6 +131,7 @@ export interface DetalleEquipo {
   [campo: string]: unknown;
 }
 
+// Procedencia de un dato del catálogo, con licencia y atribución
 export interface FuenteDatos {
   id: string;
   nombre: string;
@@ -129,6 +141,7 @@ export interface FuenteDatos {
   version_snapshot: string | null;
 }
 
+// Formato común de auriculares y fuentes que usan todas las pantallas
 export interface CatalogItem {
   id: string;
   name: string;
@@ -220,6 +233,7 @@ export function formatearPotencia(power: PotenciaSalida | null | undefined): str
     .join(' • ');
 }
 
+// Lectura del catálogo y de las fichas
 export const catalogService = {
   async getHeadphones(): Promise<HeadphoneDB[]> {
     const data = await apiFetch<{ headphones?: HeadphoneDB[] }>('/headphones', {
@@ -272,6 +286,7 @@ export const catalogService = {
   }
 };
 
+// Convierte un auricular de la API en CatalogItem
 export function mapearAuricular(h: HeadphoneDB): CatalogItem {
   return {
     id: h.id,
@@ -296,6 +311,7 @@ export function mapearAuricular(h: HeadphoneDB): CatalogItem {
   };
 }
 
+// Convierte una fuente de la API en CatalogItem
 export function mapearFuente(s: SourceDB): CatalogItem {
   return {
     id: s.id,

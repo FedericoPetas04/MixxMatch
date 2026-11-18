@@ -1,7 +1,8 @@
 // =========================================================================
-// MIXXMATCH - MIS SETUPS
+// MIXXMATCH FRONTEND - MIS SETUPS
 // Varias cadenas con nombre (Casa, Viaje, Oficina…): crear, renombrar, activar, actualizar y borrar.
 // =========================================================================
+
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { X, Layers, Check, Pencil, Trash2, Save, Plus, Loader2 } from 'lucide-react';
@@ -9,6 +10,7 @@ import { type CatalogItem } from '../../../services/catalogService';
 import { type SetupUsuario } from '../../../services/setupsService';
 import { ETIQUETA_AMBIENTE, type Ambiente } from '../../../services/cuentaService';
 import { cn } from '../../components/ui/utils';
+import { confirmar } from '../../components/Confirmar';
 
 interface Props {
   setups: SetupUsuario[];
@@ -25,8 +27,10 @@ interface Props {
 const inputCls = 'w-full px-3 py-2 rounded-xl bg-[var(--c-bg)] border border-[var(--c-border)] text-xs font-semibold outline-none focus:border-[var(--c-primary)]';
 const AMBIENTES = Object.keys(ETIQUETA_AMBIENTE) as Ambiente[];
 
+// Nombre del equipo para mostrar a partir de su id
 const nombreEquipo = (e: { brand: string; model: string } | null | undefined) => (e ? `${e.brand} ${e.model}` : '');
 
+// Lista de setups y formulario para crear uno nuevo
 export function SetupsModal({ setups, catalog, cadenaActual, onClose, onCrear, onActivar, onEditar, onGuardarCadena, onEliminar }: Props) {
   const [nuevoNombre, setNuevoNombre] = useState('');
   const [nuevoAmbiente, setNuevoAmbiente] = useState<Ambiente | ''>('');
@@ -147,7 +151,13 @@ export function SetupsModal({ setups, catalog, cadenaActual, onClose, onCrear, o
                     </button>
                     <button
                       onClick={con(s.id, async () => {
-                        if (!window.confirm(`¿Borrar el setup «${s.setup_name}»? Los equipos siguen en tu inventario.`)) return;
+                        const acepto = await confirmar({
+                          titulo: `¿Borrar el setup «${s.setup_name}»?`,
+                          detalle: 'Los equipos siguen en tu inventario.',
+                          confirmar: 'Borrar',
+                          peligro: true
+                        });
+                        if (!acepto) return;
                         await onEliminar(s);
                       })}
                       className="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-[var(--c-card-bg)] border border-[var(--c-border)] text-rose-600 hover:border-rose-400 transition-colors flex items-center gap-1"

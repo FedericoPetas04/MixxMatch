@@ -1,3 +1,8 @@
+// =========================================================================
+// MIXXMATCH BACKEND - RUTAS DE PERFILES DE EQ DEL USUARIO
+// Se monta en /usuarios/:usuarioId/custom-configs (con autenticación y control de propiedad en index.js).
+// =========================================================================
+
 const express = require('express');
 const router = express.Router({ mergeParams: true });
 const customConfigsController = require('../controllers/customConfigsControllers');

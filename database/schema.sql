@@ -1,6 +1,6 @@
 --
--- Esquema de "Asesor Hi-Fi 2" (MixxMatch) después de la migración 006_sin_gama_ni_conectores.
--- Generado con: pg_dump --schema-only --no-owner --no-privileges (9/11/2026)
+-- Esquema de "Asesor Hi-Fi 2" (MixxMatch) después de la migración 007_recuperar_password.
+-- Generado con: pg_dump --schema-only --no-owner --no-privileges (12/11/2026)
 --
 
 --
@@ -225,6 +225,41 @@ CREATE TABLE public.headphones (
 
 
 --
+-- Name: recuperaciones_password; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.recuperaciones_password (
+    id bigint NOT NULL,
+    usuario_id uuid NOT NULL,
+    token_hash character(64) NOT NULL,
+    expira_en timestamp with time zone NOT NULL,
+    usado_en timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: TABLE recuperaciones_password; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.recuperaciones_password IS 'Pedidos de recuperación de contraseña: hash del token del email, vencimiento y uso (un solo uso).';
+
+
+--
+-- Name: recuperaciones_password_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.recuperaciones_password ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.recuperaciones_password_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
 -- Name: sources; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -395,6 +430,22 @@ ALTER TABLE ONLY public.fuentes_datos
 
 ALTER TABLE ONLY public.headphones
     ADD CONSTRAINT headphones_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: recuperaciones_password recuperaciones_password_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recuperaciones_password
+    ADD CONSTRAINT recuperaciones_password_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: recuperaciones_password recuperaciones_password_token_hash_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recuperaciones_password
+    ADD CONSTRAINT recuperaciones_password_token_hash_key UNIQUE (token_hash);
 
 
 --
@@ -601,6 +652,13 @@ CREATE INDEX idx_inventario_source ON public.usuario_inventario USING btree (sou
 
 
 --
+-- Name: idx_recuperaciones_usuario; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_recuperaciones_usuario ON public.recuperaciones_password USING btree (usuario_id);
+
+
+--
 -- Name: idx_setups_amp; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -752,6 +810,14 @@ ALTER TABLE ONLY public.headphones
 
 ALTER TABLE ONLY public.headphones
     ADD CONSTRAINT headphones_propietario_id_fkey FOREIGN KEY (propietario_id) REFERENCES public.usuarios(id) ON DELETE CASCADE;
+
+
+--
+-- Name: recuperaciones_password recuperaciones_password_usuario_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recuperaciones_password
+    ADD CONSTRAINT recuperaciones_password_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id) ON DELETE CASCADE;
 
 
 --

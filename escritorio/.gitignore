@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# Ayudante de audio compilado (npm run nativo)
+nativo/bin/

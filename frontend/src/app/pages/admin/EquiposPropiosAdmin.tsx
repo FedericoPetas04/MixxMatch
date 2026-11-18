@@ -1,11 +1,16 @@
+// =========================================================================
+// MIXXMATCH FRONTEND - ADMIN: EQUIPOS PROPIOS REPETIDOS
 // Equipos propios que cargaron varios usuarios: candidatos a sumarse al catálogo.
 // Solo muestra marca, modelo y cuántos usuarios (no quiénes).
+// =========================================================================
+
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { PackagePlus, Headphones, Zap, Loader2 } from 'lucide-react';
 import { adminService, type EquipoPropioRepetido } from '../../../services/adminService';
 import { Tarjeta, Titulo, BOTON_SECUNDARIO } from './ui';
 
+// Lista de candidatos con acceso para darlos de alta
 export function EquiposPropiosAdmin({ total }: { total: number }) {
   const [lista, setLista] = useState<EquipoPropioRepetido[] | null>(null);
   const [error, setError] = useState('');

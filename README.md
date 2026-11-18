@@ -1,78 +1,64 @@
 # MixxMatch 1.0
 
-Asesor de audio para auriculares: arma tu cadena (fuente → auricular), comprueba si la fuente alimenta bien al auricular, compara mediciones reales contra curvas objetivo y gestiona perfiles de ecualización paramétrica (PEQ).
+Asesor de audio para auriculares: armá tu cadena (fuente → amplificador → auricular), comprobá si la fuente alimenta bien al auricular, compará mediciones reales contra curvas objetivo, generá y escuchá ecualizaciones (AutoEQ) y llevalas a tu reproductor o a todo el sistema.
 
-La documentación completa vive en el vault de Obsidian **MixxMatch** (empezá por *00 Inicio*). En este repositorio están además:
+Funciona como **aplicación web** y como **aplicación de escritorio** (Electron) con el mismo frontend. La de escritorio suma el EQ en todo Windows, con EQ automático al cambiar de auricular o DAC, ícono en la bandeja y un atajo para comparar con y sin EQ.
 
-- `REVISION_CODIGO.md`: revisiones de código y estado de las correcciones.
-- `MIGRACION_DATOS.md`: carga del catálogo desde datos abiertos y sus licencias.
-- `MEJORAS_PROPUESTAS.md`: propuestas de mejora y hoja de ruta.
+## Documentación
+
+Toda la documentación está en [`docs/`](docs/README.md):
+
+- [Instalación y configuración](docs/instalacion-y-configuracion.md)
+- [Arquitectura](docs/arquitectura.md)
+- [Estructura del código](docs/estructura-del-codigo.md)
+- [Componentes del frontend](docs/componentes-del-frontend.md)
+- [API](docs/api.md)
+- [Base de datos](docs/base-de-datos.md)
+- [Cálculos](docs/calculos.md)
+- [Datos del catálogo](docs/datos-del-catalogo.md)
+- [App de escritorio](docs/app-de-escritorio.md)
+- [Tests](docs/tests.md)
+- [Glosario](docs/glosario.md)
 
 ## Stack
 
 | Parte | Tecnología |
 |---|---|
-| Backend | Node.js 20, Express 5, node-postgres, JWT, bcrypt |
-| Base de datos | PostgreSQL 16, base "Asesor Hi-Fi 2" |
+| Backend | Node.js 20, Express 5, node-postgres, JWT, bcrypt, nodemailer |
+| Base de datos | PostgreSQL 16 |
 | Frontend | React 18, Vite 6, TypeScript, Tailwind 4, recharts |
-| Tests | `node:test` (backend) y Vitest (frontend) |
+| Escritorio | Electron 45 (carpeta `escritorio/`), con el mismo frontend |
+| Tests | `node:test` (backend y escritorio), Vitest (frontend) y Playwright (de punta a punta) |
 
-## Puesta en marcha
-
-### 1. Base de datos
-En esta máquina, el PostgreSQL de WSL escucha en el puerto **5433**, porque el 5432 lo usa un PostgreSQL de Windows.
+## Puesta en marcha rápida
 
 ```bash
-# Esquema completo (o restaurar un respaldo de backups/)
-psql -h 127.0.0.1 -p 5433 -U postgres -d "Asesor Hi-Fi 2" -f database/schema.sql
-# Usuario propio de la app (sin privilegios de administrador)
+# 1. Base de datos (PostgreSQL 16)
+psql -h <host> -p <puerto> -U postgres -d "Asesor Hi-Fi 2" -f database/schema.sql
 bash database/crear_usuario_app.sh
-```
 
-Las migraciones nuevas se aplican en orden y con `postgres`:
-```bash
-psql -h 127.0.0.1 -p 5433 -U postgres -d "Asesor Hi-Fi 2" -f database/migrations/<archivo>.sql
-```
-
-### 2. Backend
-```bash
+# 2. Backend
 cd backend
-cp .env.example .env        # completar: JWT_SECRET, DB_*, FRONTEND_URL
+cp .env.example .env        # completar JWT_SECRET, DB_*, FRONTEND_URL y, si se quiere, SMTP_*
 npm install
-npm run datos:descargar     # baja los datasets abiertos (solo la primera vez)
-npm run datos:importar      # actualiza el catálogo sin tocar datos de usuarios
-npm run dev                 # API en http://localhost:3000
-```
-Para dar el rol de administrador: `npm run crear-admin -- usuario@email.com`.
+npm run datos:descargar && npm run datos:importar
+npm run dev                 # http://localhost:3000
 
-### 3. Frontend
-```bash
-cd frontend
+# 3. Frontend
+cd ../frontend
 npm install
 npm run dev                 # http://localhost:5173
+
+# 4. App de escritorio (opcional)
+cd ../escritorio
+npm install
+npm start
 ```
 
-## Scripts
-
-| Dónde | Script | Qué hace |
-|---|---|---|
-| backend | `npm test` | Tests de validaciones, conversiones e importador |
-| backend | `npm run datos:importar` | Importa el catálogo (upsert, conserva los IDs) |
-| frontend | `npm test` | Tests de sinergia (con amplificador), PEQ, AutoEQ, exportación, curvas y plataforma |
-| frontend | `npm run typecheck` | Chequeo de tipos |
-| frontend | `npm run build` | Build web en `dist/` |
-| frontend | `npm run dev:escritorio` / `build:escritorio` | El mismo frontend en modo "escritorio" (ver abajo) |
-
-`GET /health` responde si la API y la base están disponibles.
-
-## Preparado para la app de escritorio
-La futura app de escritorio va a reutilizar este frontend. Todo lo necesario está en `frontend/src/plataforma/`:
-
-- `plataforma.ts` detecta si corre como web o escritorio: por el build `--mode escritorio` o porque la app nativa inyectó `window.mixxmatchEscritorio`. También define el contrato del puente nativo (`PuenteEscritorio`).
-- `funciones.ts` es el registro de funciones con las plataformas donde está disponible cada una. Para que una función quede **solo en escritorio**, se cambia su lista a `['escritorio']`, y la pestaña o el botón desaparecen de la web.
-- `SoloEn.tsx` muestra su contenido solo si la función está disponible y, si no, un aviso con la misma estética.
-
-Hoy todas las funciones siguen disponibles en la web. Cuando exista la app, hay que agregar su origen a `FRONTEND_URL` del backend (CORS).
+Detalle de cada paso, variables de entorno y scripts en [Instalación y configuración](docs/instalacion-y-configuracion.md).
 
 ## Datos y licencias
-El catálogo sale de The Phone Path (CC BY 4.0), OPRA (CC BY-SA 4.0) y AutoEq (mediciones de cada reviewer). Antes de publicar MixxMatch como producto, revisá `MIGRACION_DATOS.md` §3.
+
+El catálogo sale de [The Phone Path](https://github.com/temirowski/headphone-amp-database) (CC BY 4.0), [OPRA](https://github.com/opra-project/OPRA) (CC BY-SA 4.0) y [AutoEq](https://github.com/jaakkopasanen/AutoEq) (mediciones de cada reviewer). La app muestra la atribución de cada fuente. Ver [Datos del catálogo](docs/datos-del-catalogo.md).
+
+Los componentes base de la interfaz son de [shadcn/ui](https://ui.shadcn.com/) (MIT) y la foto de portada, de Unsplash; ver `frontend/ATTRIBUTIONS.md`.

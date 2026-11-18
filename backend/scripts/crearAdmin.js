@@ -1,10 +1,14 @@
-// backend/scripts/crearAdmin.js
+// =========================================================================
+// MIXXMATCH BACKEND - SCRIPT: DAR ROL DE ADMINISTRADOR
 // Otorga el rol "admin" a un usuario ya registrado.
 // Uso: npm run crear-admin -- usuario@email.com
+// =========================================================================
+
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
 const db = require('../db');
 
+// Busca el usuario por email y le cambia el rol
 async function crearAdmin() {
   const email = process.argv[2];
 

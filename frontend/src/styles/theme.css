@@ -1,3 +1,9 @@
+/* =========================================================================
+   MIXXMATCH FRONTEND - VARIABLES BASE DEL TEMA
+   Variables de los componentes base (shadcn/ui) en claro y oscuro. Los colores propios de
+   MixxMatch (--c-*) los aplica ThemeProvider según el tema elegido.
+   ========================================================================= */
+
 @custom-variant dark (&:is(.dark *));
 
 :root {

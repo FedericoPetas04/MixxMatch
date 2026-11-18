@@ -1,5 +1,7 @@
 // =========================================================================
-// MIXXMATCH - DASHBOARD: GESTOR DE PERFILES Y LABORATORIO PEQ
+// MIXXMATCH FRONTEND - VISTA ECUALIZAR
+// Perfiles de EQ propios y oficiales: crear, importar, clonar, activar y borrar; editar bandas con
+// faders, AutoEQ, resultado previsto contra el target, escuchar el EQ y exportarlo.
 // =========================================================================
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -16,6 +18,7 @@ import { EscuchaEq } from './EscuchaEq';
 import { importarTextoEq } from './peq';
 import { funcionDisponible } from '../../../plataforma/funciones';
 import { cn } from '../../components/ui/utils';
+import { confirmar } from '../../components/Confirmar';
 
 interface ProfilesTabProps {
   usuario: Usuario | null;
@@ -25,6 +28,7 @@ interface ProfilesTabProps {
   selectedSrcId: string | '';
 }
 
+// Vista Ecualizar completa
 export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, selectedSrcId }: ProfilesTabProps) {
   const headphones = useMemo(() => catalog.filter(c => c.type === 'headphone'), [catalog]);
   const [configs, setConfigs] = useState<CustomConfigDB[]>([]);
@@ -168,7 +172,14 @@ export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, s
   const handleEliminarConfig = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (!usuario?.id) return;
-    if (!window.confirm('¿Seguro que deseas eliminar este perfil?')) return;
+    const nombre = configs.find(c => c.id === id)?.config_name;
+    const acepto = await confirmar({
+      titulo: nombre ? `¿Borrar el perfil «${nombre}»?` : '¿Borrar este perfil?',
+      detalle: 'Se borra de tu cuenta y no se puede deshacer.',
+      confirmar: 'Borrar',
+      peligro: true
+    });
+    if (!acepto) return;
 
     try {
       await peqService.eliminarConfig(String(usuario.id), id);

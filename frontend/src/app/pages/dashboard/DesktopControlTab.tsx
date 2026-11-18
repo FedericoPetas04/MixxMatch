@@ -1,5 +1,7 @@
 // =========================================================================
-// MIXXMATCH - DASHBOARD: PANEL DE CONTROL DE HARDWARE
+// MIXXMATCH FRONTEND - PESTAÑA PANEL DAC
+// Panel de configuración de salida (modo, frecuencia de muestreo, bit-perfect y buffer).
+// Es una simulación: los controles muestran el cambio pero no tocan el sistema.
 // =========================================================================
 
 import React, { useState, useMemo } from 'react';
@@ -15,6 +17,7 @@ interface DesktopControlTabProps {
   selectedSrcId: string;
   setSelectedSrcId: (id: string) => void;
 }
+// Panel DAC simulado
 export function DesktopControlTab({ catalog, inventory, selectedSrcId, setSelectedSrcId }: DesktopControlTabProps) {
   // Filtrar ÚNICAMENTE las fuentes que están en el inventario del usuario
   const dacsEnSetup = useMemo(() => {

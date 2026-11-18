@@ -1,5 +1,5 @@
 // =========================================================================
-// MIXXMATCH - IMPORTACIÓN DE DATASETS ABIERTOS A "Asesor Hi-Fi 2"
+// MIXXMATCH BACKEND - IMPORTACIÓN DE DATASETS ABIERTOS A "Asesor Hi-Fi 2"
 // Uso: npm run datos:importar   (desde backend/, después de npm run datos:descargar)
 //
 // Actualiza el catálogo sin tocar los datos de los usuarios (upsert por marca + modelo, nombre o id externo):
@@ -9,13 +9,14 @@
 //   4. fr_measurements: mediciones de AutoEq que coinciden exactamente con un auricular del catálogo
 //      + firma sonora heurística calculada desde la medición principal
 //   5. dsp_profiles:  perfiles PEQ de OPRA de esos auriculares (+ forma on-ear/earbud desde OPRA)
-//   6. sources: fuentes de The Phone Path con potencia por impedancia y su basis (los precios no se cargan desde el 9/11/2026)
+//   6. sources: fuentes de The Phone Path con potencia por impedancia y su basis (MixxMatch no carga precios)
 // Los IDs de auriculares, fuentes, curvas y perfiles se conservan, así que los setups y las configuraciones
 // de los usuarios siguen siendo válidos. Los equipos que desaparecen del dataset se borran solo si ningún
 // usuario los usa (si no, quedan y se informan). Las firmas sonoras cargadas a mano no se pisan.
 // Todo corre en una sola transacción: si algo falla, la base queda como estaba.
 // Al final escribe database/datos_fuente/reporte_importacion.json con estadísticas y lo que no se pudo unir.
 // =========================================================================
+
 const fs = require('fs');
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '../../.env') });
@@ -25,6 +26,7 @@ const { clave, claveSinVariante, separarMarcaModelo, dbVaDbMw, parsearPuntosPote
 const { leerCsvAutoEq, remuestrear, bandasDesvio, clasificarFirma, F_NORMALIZACION } = require('./lib/curvas');
 const { DIR_DATOS, REVIEWERS_AUTOEQ, CURVAS_OBJETIVO, FUENTES_DATOS } = require('./config');
 
+// Lee un archivo de la carpeta de datos descargados
 const leer = (...partes) => fs.readFileSync(path.join(DIR_DATOS, ...partes), 'utf8');
 
 const reporte = {
@@ -38,6 +40,7 @@ const reporte = {
     obsoletos: { auriculares_borrados: 0, auriculares_conservados_en_uso: [], fuentes_borradas: 0, fuentes_conservadas_en_uso: [], perfiles_borrados: 0, curvas_borradas: 0 },
     curvas_objetivo: 0
 };
+// Suma 1 a un contador del reporte
 const contar = (obj, k) => { obj[k] = (obj[k] || 0) + 1; };
 
 // ---------------------------------------------------------------------------
@@ -111,6 +114,7 @@ function listarMedicionesAutoEq() {
     return archivos;
 }
 
+// Orden de preferencia de una medición: reviewer de AutoEq y, a igualdad, el rig B&K 5128
 const prioridad = (m) => {
     const idx = REVIEWERS_AUTOEQ.findIndex(r => r.reviewer === m.reviewer);
     return idx * 10 + (m.rig === 'Bruel & Kjaer 5128' ? 1 : 0);
