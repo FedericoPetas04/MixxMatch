@@ -1,6 +1,7 @@
 // =========================================================================
 // MIXXMATCH E2E - WEB SIN SESIÓN
-// Landing y degradados, login, contraseña equivocada y recuperación de contraseña completa.
+// Landing (degradados, versión y ballena del desarrollador), menú de temas con teclado, login,
+// etiquetas del acceso, contraseña equivocada y recuperación de contraseña completa.
 // =========================================================================
 
 import { test, expect } from '@playwright/test';
@@ -16,6 +17,33 @@ test('la landing carga y los degradados se pintan', async ({ page }) => {
   const fondos = await degradados.evaluateAll(els => els.map(e => getComputedStyle(e).backgroundImage));
   expect(fondos.length).toBeGreaterThan(0);
   expect(fondos.every(f => f.includes('linear-gradient'))).toBe(true);
+});
+
+test('la landing muestra la versión y la ballena del desarrollador', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('MixxMatch 1.0', { exact: true })).toBeVisible();
+  const ballena = page.getByRole('img', { name: /Ballena en pixel art/ });
+  await ballena.scrollIntoViewIfNeeded();
+  await expect(ballena).toBeVisible();
+  // El dibujo se ve entero, con sus 11 colores y en proporción (31 × 15 píxeles)
+  const dibujo = ballena.locator('svg');
+  await expect(dibujo.locator('path')).toHaveCount(11);
+  const caja = await dibujo.boundingBox();
+  expect(caja && Math.round((caja.width / caja.height) * 15)).toBe(31);
+});
+
+test('la landing compara web y app con lo que existe y lleva a la descarga', async ({ page }) => {
+  await page.goto('/');
+  // Nada de funciones que la app no tiene
+  await expect(page.getByText(/Bit-Perfect|Control nativo de DAC|Windows\/Mac/)).toHaveCount(0);
+  await expect(page.getByText('EQ en todo Windows con Equalizer APO')).toHaveCount(2);
+  // "App Desktop" lleva a la tarjeta de la app; sin dirección de descarga configurada, avisa que llega pronto
+  await page.getByRole('button', { name: 'App Desktop' }).click();
+  await expect(page.getByTestId('descarga-pronto')).toBeInViewport();
+  await expect(page.getByTestId('descarga-pronto')).toHaveText('Muy pronto para Windows 10 y 11');
+  // Un link a /#descargar (el de "Abrir en la app") llega a la misma tarjeta
+  await page.goto('/#descargar');
+  await expect(page.getByTestId('descarga-pronto')).toBeInViewport();
 });
 
 test('iniciar sesión desde el formulario lleva al dashboard', async ({ page }) => {
@@ -84,4 +112,36 @@ test('el link de recuperación sin código avisa y ofrece volver', async ({ page
   await expect(page.getByText(/no tiene un código válido/)).toBeVisible();
   await page.getByRole('link', { name: 'Ir a iniciar sesión' }).click();
   await expect(page).toHaveURL(/\/auth$/);
+});
+
+test('el acceso nombra cada campo por su etiqueta y no deja texto de relleno', async ({ page }) => {
+  await page.goto('/auth');
+  await expect(page.getByRole('main')).toBeVisible();
+  await expect(page.getByLabel('Correo electrónico')).toHaveAttribute('type', 'email');
+  await expect(page.getByLabel('Contraseña', { exact: true })).toHaveAttribute('type', 'password');
+  await expect(page.getByText('Texto que todavía no voy a usar')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Crear Cuenta' }).click();
+  await expect(page.getByLabel('Nombre de usuario')).toHaveAttribute('autocomplete', 'username');
+});
+
+test('el menú de temas de la landing se maneja con teclado', async ({ page }) => {
+  await page.goto('/');
+  const boton = page.getByRole('button', { name: 'Cambiar el tema' });
+  await expect(boton).toHaveAttribute('aria-expanded', 'false');
+  await boton.focus();
+  await page.keyboard.press('Enter');
+  await expect(boton).toHaveAttribute('aria-expanded', 'true');
+  const menu = page.getByRole('menu', { name: 'Temas Oficiales' });
+  const temas = menu.getByRole('menuitemradio');
+  // El foco arranca en el tema puesto; las flechas dan la vuelta y Fin va al último
+  await expect(menu.getByRole('menuitemradio', { checked: true })).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(temas.last()).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(temas.first()).toBeFocused();
+  // Escape cierra y devuelve el foco al botón
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(boton).toBeFocused();
+  await expect(boton).toHaveAttribute('aria-expanded', 'false');
 });

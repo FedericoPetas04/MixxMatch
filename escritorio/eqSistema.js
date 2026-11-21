@@ -9,6 +9,8 @@
 //    Las salidas se reconocen por su ID fijo de Windows; las asociaciones guardadas solo con el
 //    nombre (detección por Chromium) se reconocen por el nombre y pasan al ID cuando aparece.
 //  - Encendido / apagado: apagar deja solo el preamp, para comparar con y sin EQ al mismo volumen.
+//  - Al volver de la suspensión: si lo que hay en Equalizer APO no es lo que tiene que sonar (se
+//    tocó el archivo o se sacó MixxMatch de su configuración), se vuelve a escribir.
 // Si el EQ automático está activo lo dicen las preferencias (preferencias.js), que main.js le pasa.
 // Las operaciones corren de a una y en orden. Si Equalizer APO no deja escribir, nada cambia y
 // el error queda en el estado (ultimoError) para mostrarlo en la app.
@@ -16,6 +18,7 @@
 
 const crypto = require('node:crypto');
 const { MAXIMO_PERFILES, LARGO_NOMBRE, LARGO_SALIDA, normalizarEq } = require('./ajustes');
+const { limpiarFormato } = require('./salidaDeAudio');
 
 // Texto de un error para mostrar
 const mensaje = error => (error instanceof Error ? error.message : String(error));
@@ -32,7 +35,7 @@ function preampDe(textoApo) {
   return encontrado ? Number(encontrado[1]) : null;
 }
 
-// Salida de audio con la forma { id, nombre, tipo, apo } (null si no sirve)
+// Salida de audio con la forma { id, nombre, tipo, apo, formato, volumen, silencio } (null si no sirve)
 function limpiarSalida(salida) {
   if (!salida || typeof salida !== 'object') return null;
   const id = enUnaLinea(salida.id, LARGO_SALIDA);
@@ -41,7 +44,10 @@ function limpiarSalida(salida) {
     id,
     nombre: enUnaLinea(salida.nombre, LARGO_SALIDA) || id,
     tipo: typeof salida.tipo === 'string' ? salida.tipo.slice(0, 40) : null,
-    apo: typeof salida.apo === 'boolean' ? salida.apo : null
+    apo: typeof salida.apo === 'boolean' ? salida.apo : null,
+    formato: limpiarFormato(salida.formato),
+    volumen: Number.isInteger(salida.volumen) && salida.volumen >= 0 && salida.volumen <= 100 ? salida.volumen : null,
+    silencio: typeof salida.silencio === 'boolean' ? salida.silencio : null
   };
 }
 
@@ -277,6 +283,23 @@ function crearControlador({
     // Al activar el EQ automático, lo que suena queda asociado a la salida actual: no cambia nada de golpe
     asociarSalidaActual: () => enCola(async () => {
       await cambiar(recordarParaSalida(ajustes), false);
+    }),
+
+    // Al volver de la suspensión o al desbloquear: si Equalizer APO no tiene lo que tiene que sonar
+    // (filtros de más o de menos, o MixxMatch fuera de su configuración), lo vuelve a escribir.
+    // Devuelve true si escribió. Sin Equalizer APO no hace nada; un error queda en ultimoError.
+    reaplicar: () => enCola(async () => {
+      const info = await Promise.resolve().then(() => apo.estado()).catch(() => null);
+      if (!info || !info.disponible) return false;
+      const perfil = buscarPerfil(ajustes.perfilActivo);
+      const conFiltros = Boolean(perfil) && ajustes.encendido;
+      if (Boolean(info.activo) === conFiltros && (!perfil || info.incluido)) return false;
+      try {
+        await cambiar(ajustes, true);
+      } catch {
+        // El error queda en ultimoError y se muestra en la app
+      }
+      return true;
     }),
 
     // Llega la salida predeterminada y las conectadas ({ id, nombre, tipo, apo }). Si cambió la

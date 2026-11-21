@@ -49,13 +49,6 @@ contextBridge.exposeInMainWorld('mixxmatchEscritorio', {
   // Servidor elegido en las preferencias (null = el del build)
   apiUrl: argumento('mixxmatch-api') || null,
 
-  async listarDispositivosSalida() {
-    const dispositivos = await navigator.mediaDevices.enumerateDevices();
-    return dispositivos
-      .filter(d => d.kind === 'audiooutput')
-      .map((d, i) => ({ id: d.deviceId, nombre: d.label || `Salida de audio ${i + 1}`, predeterminado: d.deviceId === 'default' }));
-  },
-
   estadoEqSistema: () => invocar('eq-sistema:estado'),
   aplicarEqSistema: (textoApo, nombre) => invocar('eq-sistema:aplicar', String(textoApo), nombre ? String(nombre) : undefined),
   quitarEqSistema: () => invocar('eq-sistema:quitar'),
@@ -97,7 +90,24 @@ contextBridge.exposeInMainWorld('mixxmatchEscritorio', {
     // Marca el primer arranque como hecho (o lo vuelve a ofrecer) y abre el programa de Equalizer
     // APO donde se eligen las salidas de audio
     primerArranque: hecho => invocar('sistema:primer-arranque', hecho === true),
-    abrirConfigurador: () => invocar('sistema:abrir-configurador')
+    abrirConfigurador: () => invocar('sistema:abrir-configurador'),
+    // Abre la configuración de sonido de Windows
+    abrirSonido: () => invocar('sistema:abrir-sonido')
+  },
+
+  // Salidas de audio de Windows (sección Dispositivos): formatos que acepta cada una, si otro
+  // programa la tiene en modo exclusivo, volumen, silencio, salida predeterminada y formato (el
+  // formato nuevo queda esperando confirmación y vuelve solo al anterior a los 10 s)
+  audio: {
+    formatos: id => invocar('audio:formatos', String(id)),
+    exclusivo: id => invocar('audio:exclusivo', String(id)),
+    volumen: (id, valor) => invocar('audio:volumen', String(id), Number(valor)),
+    silenciar: (id, silencio) => invocar('audio:silenciar', String(id), silencio === true),
+    predeterminar: id => invocar('audio:predeterminar', String(id)),
+    cambiarFormato: (id, hz, bits) => invocar('audio:formato', String(id), Number(hz), Number(bits)),
+    confirmarFormato: () => invocar('audio:confirmar-formato'),
+    deshacerFormato: () => invocar('audio:deshacer-formato'),
+    escanear: () => invocar('audio:escanear')
   },
 
   // Ventana: colores del tema (#rrggbb) para el fondo y los botones de la barra de título
@@ -112,29 +122,31 @@ contextBridge.exposeInMainWorld('mixxmatchEscritorio', {
     mostrarPrincipal: () => invocar('ventana:mostrar-principal')
   },
 
-  // Diagnóstico: los errores de la ventana quedan en el registro local de la app
+  // Diagnóstico: los errores de la ventana quedan en el registro local de la app, y "Copiar
+  // diagnóstico" deja en el portapapeles el texto para pedir ayuda (y lo devuelve)
   diagnostico: {
     informarError(informe) {
       const i = informe || {};
       const datos = { origen: String(i.origen), mensaje: String(i.mensaje).slice(0, 500) || 'Error desconocido' };
       if (typeof i.pila === 'string') datos.pila = i.pila.slice(0, 4000);
       return invocar('diagnostico:error', datos);
-    }
+    },
+    copiar: () => invocar('diagnostico:copiar')
   },
 
-  // Lo que se puede saber sin un driver propio: la frecuencia de mezcla de la salida predeterminada
-  async obtenerEstadoDac() {
-    const contexto = new AudioContext();
-    try {
-      return {
-        frecuenciaHz: contexto.sampleRate,
-        bits: null,
-        exclusivo: null,
-        buffer: Math.round((contexto.baseLatency || 0) * contexto.sampleRate) || null
-      };
-    } finally {
-      contexto.close();
-    }
+  // Versiones nuevas: buscar, descargar la versión verificada e instalarla (cierra y vuelve a abrir
+  // la app). En qué quedó cada paso llega en el estado de la app (actualizaciones)
+  actualizaciones: {
+    buscar: () => invocar('actualizaciones:buscar'),
+    descargar: () => invocar('actualizaciones:descargar'),
+    instalar: () => invocar('actualizaciones:instalar')
+  },
+
+  // Enlaces mixxmatch:// y archivos de EQ con los que se abrió la app: la ventana los recoge (una
+  // sola vez) y recibe un aviso cada vez que llega uno nuevo
+  abrir: {
+    pendientes: () => invocar('abrir:pendientes'),
+    alHaberPedidos: callback => alAviso('abrir:hay-pedidos', () => callback())
   }
 });
 

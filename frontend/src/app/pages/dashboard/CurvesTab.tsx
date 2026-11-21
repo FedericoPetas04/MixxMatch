@@ -115,7 +115,7 @@ export function CurvesTab({ catalog, selectedHpId }: { catalog: CatalogItem[]; s
       <select
         value={valor}
         onChange={(e) => setValor(e.target.value)}
-        className={`p-2 rounded-xl bg-[var(--c-card-bg)] border text-[11px] font-bold outline-none cursor-pointer ${color}`}
+        className={`p-2 rounded-xl bg-[var(--c-card-bg)] border text-[11px] font-bold outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] cursor-pointer ${color}`}
       >
         {lista.map(m => <option key={m.id} value={m.id}>{m.reviewer} • {m.rig || 'rig s/d'}</option>)}
       </select>
@@ -146,7 +146,7 @@ export function CurvesTab({ catalog, selectedHpId }: { catalog: CatalogItem[]; s
             aria-label="Curva objetivo"
             value={selectedTargetId}
             onChange={(e) => setSelectedTargetId(e.target.value)}
-            className="p-3 rounded-2xl bg-[var(--c-card-bg)] border border-[var(--c-border)] text-xs font-bold text-[var(--c-text)] outline-none cursor-pointer"
+            className="p-3 rounded-2xl bg-[var(--c-card-bg)] border border-[var(--c-border)] text-xs font-bold text-[var(--c-text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] cursor-pointer"
           >
             {targets.map(t => (
               <option key={t.id} value={t.id}>🎯 {t.name}</option>
@@ -157,7 +157,7 @@ export function CurvesTab({ catalog, selectedHpId }: { catalog: CatalogItem[]; s
             aria-label="Auricular A"
             value={hpAId}
             onChange={(e) => setHpAId(e.target.value)}
-            className="p-3 rounded-2xl bg-[var(--c-card-bg)] border border-[var(--c-primary)] text-xs font-bold text-[var(--c-primary)] outline-none cursor-pointer max-w-[16rem]"
+            className="p-3 rounded-2xl bg-[var(--c-card-bg)] border border-[var(--c-primary)] text-xs font-bold text-[var(--c-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] cursor-pointer max-w-[16rem]"
           >
             {headphones.map(hp => <option key={hp.id} value={hp.id}>A: {hp.name}</option>)}
           </select>
@@ -168,7 +168,7 @@ export function CurvesTab({ catalog, selectedHpId }: { catalog: CatalogItem[]; s
             aria-label="Auricular B"
             value={hpBId}
             onChange={(e) => setHpBId(e.target.value)}
-            className="p-3 rounded-2xl bg-[var(--c-card-bg)] border border-[var(--c-secondary)] text-xs font-bold text-[var(--c-secondary)] outline-none cursor-pointer max-w-[16rem]"
+            className="p-3 rounded-2xl bg-[var(--c-card-bg)] border border-[var(--c-secondary)] text-xs font-bold text-[var(--c-secondary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] cursor-pointer max-w-[16rem]"
           >
             <option value="">Ninguno (Solo A)</option>
             {headphones.filter(h => h.id !== hpAId).map(hp => <option key={hp.id} value={hp.id}>B: {hp.name}</option>)}
@@ -185,7 +185,7 @@ export function CurvesTab({ catalog, selectedHpId }: { catalog: CatalogItem[]; s
               aria-label="Suavizado"
               value={suavizado}
               onChange={(e) => setSuavizado(Number(e.target.value))}
-              className="p-2 rounded-xl bg-[var(--c-card-bg)] border border-[var(--c-border)] text-[11px] font-bold outline-none cursor-pointer"
+              className="p-2 rounded-xl bg-[var(--c-card-bg)] border border-[var(--c-border)] text-[11px] font-bold outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] cursor-pointer"
             >
               {SUAVIZADOS.map(s => <option key={s.valor} value={s.valor}>{s.label}</option>)}
             </select>

@@ -5,6 +5,7 @@
 // =========================================================================
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router';
 import { Plus, Download, Sparkles, FolderHeart, X, FileInput } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
@@ -49,15 +50,22 @@ export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, s
     return () => window.removeEventListener('beforeunload', avisar);
   }, [idsConCambios]);
 
-  const cargarConfigs = async () => {
+  // Perfil pedido en la URL (?perfil=): un enlace a la app o un archivo recién guardado en la cuenta
+  const [params] = useSearchParams();
+  const perfilPedido = params.get('perfil');
+
+  const cargarConfigs = async (pedido: string | null = null) => {
     if (!usuario?.id) return;
     try {
       setIsLoading(true);
       const data = await peqService.getCustomConfigs(String(usuario.id));
       setConfigs(data);
 
-      const activa = data.find(c => c.is_active) || data[0] || null;
+      const elegida = pedido ? data.find(c => c.id === pedido) : undefined;
+      if (pedido && !elegida) toast.error('Ese perfil no está en tu cuenta.');
+      const activa = elegida || data.find(c => c.is_active) || data[0] || null;
       setSelectedConfig(activa);
+      if (elegida) setViewMode('custom');
     } catch {
       toast.error('No se pudieron cargar tus perfiles PEQ');
     } finally {
@@ -66,8 +74,8 @@ export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, s
   };
 
   useEffect(() => {
-    cargarConfigs();
-  }, [usuario]);
+    cargarConfigs(perfilPedido);
+  }, [usuario, perfilPedido]);
 
   // Cargar oficiales del auricular seleccionado
   useEffect(() => {
@@ -293,7 +301,7 @@ export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, s
                 <select
                   value={selectedHpId}
                   onChange={(e) => setSelectedHpId(e.target.value)}
-                  className="w-full p-2.5 rounded-xl bg-[var(--c-card-bg)] border border-[var(--c-border)] text-xs font-bold text-[var(--c-text)] outline-none cursor-pointer"
+                  className="w-full p-2.5 rounded-xl bg-[var(--c-card-bg)] border border-[var(--c-border)] text-xs font-bold text-[var(--c-text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] cursor-pointer"
                 >
                   {headphones.map(hp => (
                     <option key={hp.id} value={hp.id}>
@@ -373,7 +381,12 @@ export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, s
                   descripcion={`Escuchá «${selectedConfig.config_name}» tal como está ahora, aunque no hayas guardado los cambios.`}
                 />
               )}
-              <ExportPeqPanel nombre={selectedConfig.config_name} bandas={selectedConfig.peq_settings} />
+              <ExportPeqPanel
+                nombre={selectedConfig.config_name}
+                bandas={selectedConfig.peq_settings}
+                perfilId={selectedConfig.id}
+                auricular={(hp => (hp ? { id: hp.id, nombre: hp.name } : null))(headphones.find(h => h.id === selectedConfig.headphone_id))}
+              />
             </>
           ) : (
             <div className="p-12 text-center rounded-[2rem] border border-[var(--c-border)] text-[var(--c-text-muted)] font-medium bg-[var(--c-card-bg)]">
@@ -495,6 +508,7 @@ function NewPresetModal({ catalog, hpInicial, onClose, onCreate }: {
                 onChange={(e) => setTextoEq(e.target.value)}
                 className="w-full px-4 py-3 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] text-xs font-mono outline-none focus:border-[var(--c-primary)]"
               />
+              <p className="text-[11px] font-medium text-[var(--c-text-muted)]">¿Lo tenés en un archivo? Arrastrá el .txt o el .mixxeq a la ventana.</p>
               {importado && (
                 <p className={cn("text-[11px] font-bold", importado.bandas.length > 0 ? 'text-emerald-600' : 'text-rose-600')}>
                   {importado.bandas.length} filtro(s) reconocido(s){importado.descartadas > 0 ? ` • ${importado.descartadas} descartado(s)` : ''}

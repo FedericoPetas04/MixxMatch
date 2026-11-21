@@ -65,7 +65,7 @@ export function CadenaActiva({ catalog, selectedHpId, selectedSrcId, selectedAmp
               aria-label="Setup activo"
               value={activeSetupId || ''}
               onChange={(e) => onCambiarSetup(e.target.value)}
-              className="flex-1 min-w-0 p-2 rounded-xl bg-[var(--c-bg)] border border-[var(--c-border)] text-xs font-bold outline-none cursor-pointer"
+              className="flex-1 min-w-0 p-2 rounded-xl bg-[var(--c-bg)] border border-[var(--c-border)] text-xs font-bold outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] cursor-pointer"
             >
               {!activeSetupId && <option value="">Sin setup activo</option>}
               {setups.map(s => <option key={s.id} value={s.id}>{s.setup_name}</option>)}

@@ -3,8 +3,11 @@
 // Cada función de la app declara en qué plataformas está disponible (web, escritorio o ambas).
 // Para que una función quede solo en la app de escritorio, se cambia su lista a ['escritorio']:
 // la pestaña o el botón desaparecen de la web y <SoloEn> muestra el aviso correspondiente.
-// Hoy todas están en las dos plataformas, salvo las del EQ del sistema (aplicarlo, EQ automático
-// por salida, bandeja y atajo para comparar) y el Inicio de la app, que necesitan acceso nativo.
+// Hoy todas están en las dos plataformas, salvo las que necesitan acceso nativo (EQ del sistema,
+// EQ automático por salida, bandeja, atajo para comparar, Inicio, mini ventana, primer arranque,
+// Dispositivos, enlaces mixxmatch://, avisos, barra de tareas y diagnóstico). La pestaña "desktop"
+// es el Panel DAC en la web (lo que ve el navegador) y Dispositivos en la app (el control real de
+// las salidas). "Abrir en la app" es solo de la web: en la app no tiene sentido.
 // =========================================================================
 
 import { plataformaActual, type Plataforma } from './plataforma';
@@ -49,8 +52,13 @@ export const FUNCIONES = {
   },
   panelDac: {
     nombre: 'Panel DAC',
-    plataformas: ['web', 'escritorio'],
-    descripcion: 'Panel de configuración de salida. Es una simulación: no cambia el sistema.'
+    plataformas: ['web'],
+    descripcion: 'Lo que el navegador puede ver de la salida de audio (frecuencia de mezcla, latencia, canales y salidas), el DAC del setup y una guía de bit-perfect. En la app de escritorio lo reemplaza Dispositivos.'
+  },
+  dispositivos: {
+    nombre: 'Dispositivos',
+    plataformas: ['escritorio'],
+    descripcion: 'Las salidas de audio de Windows: salida predeterminada, formato (con vuelta atrás si no se confirma), volumen, silencio, Equalizer APO en cada una y aviso cuando un programa las usa en modo exclusivo.'
   },
   inicioEscritorio: {
     nombre: 'Inicio',
@@ -76,6 +84,41 @@ export const FUNCIONES = {
     nombre: 'Lectura sin conexión',
     plataformas: ['web', 'escritorio'],
     descripcion: 'El catálogo, las curvas y los perfiles ya vistos se pueden leer sin conexión, desde una copia local.'
+  },
+  archivosEq: {
+    nombre: 'Abrir archivos de EQ',
+    plataformas: ['web', 'escritorio'],
+    descripcion: 'Arrastrar a la ventana un perfil .mixxeq o un texto de Equalizer APO, AutoEQ o squig.link (.txt) lo muestra en una vista previa, para aplicarlo o guardarlo en la cuenta. En la app también se abre con doble clic.'
+  },
+  abrirEnLaApp: {
+    nombre: 'Abrir en la app',
+    plataformas: ['web'],
+    descripcion: 'Botón de la web que abre la app de escritorio en la ficha de un auricular o en un perfil de la cuenta (enlace mixxmatch://).'
+  },
+  enlacesApp: {
+    nombre: 'Enlaces mixxmatch://',
+    plataformas: ['escritorio'],
+    descripcion: 'La app se abre con enlaces mixxmatch://abrir/… a una sección, a la ficha de un auricular o a un perfil de la cuenta. Nunca aplican nada solos.'
+  },
+  notificaciones: {
+    nombre: 'Avisos de Windows',
+    plataformas: ['escritorio'],
+    descripcion: 'Avisos cuando el EQ automático cambia el perfil, cuando cambia la salida de audio o si Equalizer APO falla, según Configuración › Notificaciones.'
+  },
+  barraTareas: {
+    nombre: 'Barra de tareas',
+    plataformas: ['escritorio'],
+    descripcion: 'Lista de saltos (perfiles recientes, sin EQ, encender o apagar) y botones en la miniatura de la ventana.'
+  },
+  actualizaciones: {
+    nombre: 'Actualizaciones',
+    plataformas: ['escritorio'],
+    descripcion: 'La app instalada busca, descarga e instala versiones nuevas (canal estable o beta), y verifica la firma de cada una antes de descargarla.'
+  },
+  diagnostico: {
+    nombre: 'Copiar diagnóstico',
+    plataformas: ['escritorio'],
+    descripcion: 'Arma un texto con la versión, el sistema, Equalizer APO, las salidas y los últimos errores, y lo deja en el portapapeles. Nada sale de la PC.'
   },
   aplicarEqSistema: {
     nombre: 'Aplicar el EQ al sistema',

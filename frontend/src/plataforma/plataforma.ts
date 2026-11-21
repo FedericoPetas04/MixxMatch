@@ -31,14 +31,76 @@ export interface PerfilGuardado {
 // Tipo de salida de audio que informa Windows
 export type TipoSalida = 'auriculares' | 'auricularConMicrofono' | 'parlantes' | 'linea' | 'digital' | 'hdmi' | 'red' | 'telefono';
 
+// Formato de una salida en modo compartido: frecuencia (Hz), bits útiles, canales y si es coma flotante
+export interface FormatoAudio {
+  hz: number;
+  bits: number;
+  canales: number;
+  flotante: boolean;
+}
+
+// Un formato que se puede elegir para una salida
+export interface OpcionFormato {
+  hz: number;
+  bits: number;
+}
+
 // Una salida de audio (auricular, DAC, parlantes...). En Windows el ID es fijo; con la detección
-// de respaldo (Chromium) el ID es el nombre y no se saben el tipo ni si tiene Equalizer APO.
+// de respaldo (Chromium) el ID es el nombre y no se saben el tipo, Equalizer APO, el formato ni el volumen.
 export interface SalidaAudio {
   id: string;
   nombre: string;
   tipo: TipoSalida | null;
   // Si Equalizer APO está instalado en esta salida (null = no se sabe)
   apo: boolean | null;
+  // Formato, volumen (0 a 100) y silencio (null = no se sabe)
+  formato: FormatoAudio | null;
+  volumen: number | null;
+  silencio: boolean | null;
+}
+
+// Cambio de formato que espera confirmación: si no se confirma, vuelve solo al anterior en "vence"
+// (fecha en milisegundos)
+export interface CambioFormato {
+  salidaId: string;
+  nombre: string;
+  anterior: OpcionFormato;
+  nuevo: OpcionFormato;
+  vence: number;
+}
+
+// Qué se puede controlar de las salidas de audio (sección Dispositivos)
+export interface EstadoAudio {
+  // Volumen, silencio y formatos: con el ayudante de audio de Windows
+  control: boolean;
+  // Salida predeterminada y formato: si Windows deja (null = todavía no se sabe) y, si no, por qué
+  cambios: boolean | null;
+  motivoCambios: string | null;
+  formatoPendiente: CambioFormato | null;
+  // Si volver al formato anterior falló
+  ultimoError: string | null;
+}
+
+// En qué está la búsqueda de versiones nuevas
+export type FaseActualizacion = 'inactiva' | 'buscando' | 'al-dia' | 'disponible' | 'descargando' | 'lista' | 'error';
+
+// Actualizaciones de la app de escritorio. Solo la app instalada (no la portable) y armada con un
+// servidor de actualizaciones las busca; si no, "disponible" es false y "motivo" dice por qué.
+// Ninguna versión se descarga sin verificar antes su firma.
+export interface EstadoActualizaciones {
+  disponible: boolean;
+  motivo: string | null;
+  versionActual: string;
+  canal: 'estable' | 'beta';
+  automaticas: boolean;
+  fase: FaseActualizacion;
+  // Versión nueva encontrada (o rechazada), sus notas en texto y el avance de la descarga (0 a 100)
+  version: string | null;
+  notas: string | null;
+  progreso: number | null;
+  error: string | null;
+  // Fecha (milisegundos) de la última búsqueda que terminó
+  ultimaBusqueda: number | null;
 }
 
 // Perfil que suena con una salida de audio (EQ automático); el nombre sirve para mostrarla desconectada
@@ -81,6 +143,10 @@ export interface EstadoAppEscritorio {
   primerArranquePendiente: boolean;
   // Último error al escribir en Equalizer APO
   ultimoError: string | null;
+  // Control de las salidas de audio (sección Dispositivos)
+  audio: EstadoAudio;
+  // Versiones nuevas (null mientras la app termina de arrancar)
+  actualizaciones: EstadoActualizaciones | null;
 }
 
 // Sistema operativo donde corre la app de escritorio
@@ -118,7 +184,18 @@ export interface InfoSistema {
   carpetaRegistros: string;
   // Servidor al que se conecta la app (null = el predeterminado)
   apiUrl: string | null;
+  // Si arrancó con la aceleración por hardware (la preferencia nueva se aplica al reiniciar)
+  aceleracion: boolean;
 }
+
+// Algo que pidió abrir el sistema: un enlace mixxmatch:// (sección, ficha de un auricular o perfil
+// de la cuenta), un archivo de EQ que se abrió con la app, o el motivo por el que no se pudo leer
+export type PedidoApertura =
+  | { tipo: 'seccion'; valor: string }
+  | { tipo: 'auricular'; valor: string }
+  | { tipo: 'perfil'; valor: string }
+  | { tipo: 'archivo'; nombre: string; extension: string; texto: string }
+  | { tipo: 'error'; mensaje: string };
 
 // Error de la ventana que se deja en el registro local de la app (nunca sale de la PC)
 export interface InformeError {
@@ -142,8 +219,6 @@ export interface PuenteEscritorio {
   capacidades: CapacidadesEscritorio;
   // Servidor elegido en las preferencias con el que arrancó la app (null = el del build)
   apiUrl: string | null;
-  // Dispositivos de salida de audio del sistema
-  listarDispositivosSalida(): Promise<{ id: string; nombre: string; predeterminado: boolean }[]>;
   // EQ a todo el sistema con Equalizer APO (Windows): texto paramétrico o GraphicEQ de MixxMatch.
   // Aplicar también guarda el perfil en la app (con su nombre) y, con el EQ automático, lo asocia a la salida actual.
   estadoEqSistema(): Promise<EstadoEqSistema>;
@@ -160,8 +235,25 @@ export interface PuenteEscritorio {
   borrarPerfilGuardado(id: string): Promise<void>;
   asignarPerfilASalida(salidaId: string, id: string | null): Promise<void>;
   configurarApp(opciones: OpcionesApp): Promise<void>;
-  // Lo que se puede leer del DAC sin un driver propio (null = no se sabe)
-  obtenerEstadoDac(): Promise<{ frecuenciaHz: number; bits: number | null; exclusivo: boolean | null; buffer: number | null }>;
+  // Salidas de audio de Windows (sección Dispositivos). Cada pedido falla con un mensaje claro si la
+  // salida ya no está o Windows no deja hacerlo (ver estado.audio).
+  audio: {
+    // Formatos que acepta la salida y si otro programa la tiene en modo exclusivo (null = no se sabe)
+    formatos(salidaId: string): Promise<OpcionFormato[]>;
+    exclusivo(salidaId: string): Promise<boolean | null>;
+    // Volumen de 0 a 100 y silencio
+    volumen(salidaId: string, valor: number): Promise<void>;
+    silenciar(salidaId: string, silencio: boolean): Promise<void>;
+    // Deja la salida como predeterminada de Windows
+    predeterminar(salidaId: string): Promise<void>;
+    // Cambia el formato; queda en estado.audio.formatoPendiente hasta confirmarlo, y si no se
+    // confirma vuelve solo al anterior
+    cambiarFormato(salidaId: string, hz: number, bits: number): Promise<void>;
+    confirmarFormato(): Promise<void>;
+    deshacerFormato(): Promise<void>;
+    // Vuelve a leer las salidas y Equalizer APO
+    escanear(): Promise<void>;
+  };
   // Preferencias: leer todas, cambiar una, volver una sección (o todas) a los valores iniciales y
   // aviso cada vez que cambian (devuelve la función para dejar de escuchar)
   preferencias: {
@@ -183,6 +275,8 @@ export interface PuenteEscritorio {
     primerArranque(hecho: boolean): Promise<void>;
     // Abre el programa de Equalizer APO donde se eligen las salidas de audio
     abrirConfigurador(): Promise<void>;
+    // Abre la configuración de sonido de Windows
+    abrirSonido(): Promise<void>;
   };
   // Ventana: avisa los colores del tema activo (la app los recuerda para abrir igual la próxima vez)
   ventana: {
@@ -192,9 +286,24 @@ export interface PuenteEscritorio {
     cerrarMini(): Promise<void>;
     mostrarPrincipal(): Promise<void>;
   };
-  // Diagnóstico: deja un error de la ventana en el registro local
+  // Diagnóstico: deja un error de la ventana en el registro local, y arma el texto para pedir ayuda
+  // (versión, sistema, Equalizer APO, salidas y últimos errores), lo copia y lo devuelve
   diagnostico: {
     informarError(informe: InformeError): Promise<void>;
+    copiar(): Promise<string>;
+  };
+  // Versiones nuevas: buscar, descargar la versión verificada e instalarla (cierra la app y la vuelve
+  // a abrir). En qué quedó cada paso llega en estadoApp().actualizaciones
+  actualizaciones: {
+    buscar(): Promise<void>;
+    descargar(): Promise<void>;
+    instalar(): Promise<void>;
+  };
+  // Enlaces y archivos con los que se abrió la app: se recogen una sola vez; el aviso llega cada vez
+  // que hay uno nuevo (devuelve la función para dejar de escuchar)
+  abrir: {
+    pendientes(): Promise<PedidoApertura[]>;
+    alHaberPedidos(callback: () => void): () => void;
   };
 }
 

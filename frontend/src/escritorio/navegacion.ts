@@ -10,7 +10,7 @@
 import { type LucideIcon } from 'lucide-react';
 import { funcionDisponible, type IdFuncion } from '../plataforma/funciones';
 import { plataformaActual, type Plataforma } from '../plataforma/plataforma';
-import { PESTANAS, VISTAS_AJUSTE, type TabId, type VistaAjuste } from '../app/pages/dashboard/secciones';
+import { PESTANAS, VISTAS_AJUSTE, pestanaEn, type TabId, type VistaAjuste } from '../app/pages/dashboard/secciones';
 
 // Grupos de la barra lateral, en orden
 export type GrupoNavegacion = 'inicio' | 'explorar' | 'ajustar' | 'equipo';
@@ -50,7 +50,7 @@ export function itemsDeNavegacion(plataforma: Plataforma = plataformaActual()): 
         if (disponible(vista.funcion)) items.push({ id: `ajustar:${vista.id}`, label: vista.label, icon: vista.icon, grupo: 'ajustar', tab: 'ajustar', vista: vista.id });
       }
     } else if ((Array.isArray(pestana.funcion) ? pestana.funcion : [pestana.funcion]).some(disponible)) {
-      items.push({ id: pestana.id, label: pestana.label, icon: pestana.icon, grupo: GRUPO_DE_PESTANA[pestana.id], tab: pestana.id });
+      items.push({ id: pestana.id, ...pestanaEn(pestana, plataforma), grupo: GRUPO_DE_PESTANA[pestana.id], tab: pestana.id });
     }
   }
   const orden = GRUPOS.map(g => g.id);

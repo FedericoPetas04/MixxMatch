@@ -4,15 +4,17 @@
 // la izquierda, buscador arriba y la sección elegida a la derecha (queda en la URL, ?seccion=).
 // Cada cambio se guarda y se aplica al instante, y cada sección se puede restablecer.
 // Los ajustes salen de definicion.ts; acá se agrega lo que no es un ajuste guardado: arrancar con
-// Windows, el perfil por defecto, la cuenta, el respaldo, las carpetas de la app y "Acerca de".
-// Solo se muestra lo que existe en la plataforma actual.
+// Windows, el perfil por defecto, la salida de audio y Equalizer APO, la cuenta, el respaldo, las
+// carpetas de la app, reiniciar para aplicar, "Copiar diagnóstico", el estado de las actualizaciones y
+// "Acerca de". Solo se muestra lo que existe en la plataforma actual (Actualizaciones, además, solo si
+// esta copia de la app las busca).
 // =========================================================================
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import {
-  BarChart2, Download, FolderOpen, Info, Keyboard, Palette, RotateCcw, Search, Settings, Shield, SlidersHorizontal,
-  Upload, User, Volume2, Wrench, type LucideIcon
+  BarChart2, Bell, ClipboardCopy, Download, ExternalLink, FolderOpen, Info, Keyboard, Palette, RefreshCw, RotateCcw, Search, Settings, Shield,
+  SlidersHorizontal, Speaker, Upload, User, Volume2, Wrench, type LucideIcon
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '../app/components/ui/utils';
@@ -23,7 +25,9 @@ import { type Usuario } from '../services/authService';
 import { API_URL } from '../services/api';
 import { plataformaActual, puenteEscritorio, type InfoSistema } from '../plataforma/plataforma';
 import { useEstadoApp } from '../plataforma/useEstadoApp';
+import { motivoSinPredeterminar } from '../escritorio/dispositivos';
 import { almacen, importarArchivo } from './almacen';
+import { accionActualizacion, conNotas, textoActualizacion } from './actualizaciones';
 import { Ajuste, CLASE_BOTON, CLASE_BOTON_PRIMARIO, CLASE_SELECT, FilaAjuste } from './controles';
 import { SECCIONES, SECCIONES_SIN_AJUSTES, buscarAjustes, enPlataforma, type SeccionAjustes } from './definicion';
 import { usePreferencia } from './usePreferencias';
@@ -43,9 +47,12 @@ const ORDEN: { id: string; icono: LucideIcon }[] = [
   { id: 'apariencia', icono: Palette },
   { id: 'graficos', icono: BarChart2 },
   { id: 'audio', icono: Volume2 },
+  { id: 'dispositivos', icono: Speaker },
   { id: 'atajos', icono: Keyboard },
+  { id: 'notificaciones', icono: Bell },
   { id: 'cuenta', icono: User },
   { id: 'privacidad', icono: Shield },
+  { id: 'actualizaciones', icono: RefreshCw },
   { id: 'avanzado', icono: Wrench },
   { id: 'acerca', icono: Info }
 ];
@@ -57,7 +64,7 @@ const ajustesDe = (seccion: SeccionAjustes) => Object.entries(seccion.ajustes).f
 const VISIBLES = ORDEN
   .map(({ id, icono }) => {
     const conAjustes = SECCIONES.find(s => s.id === id);
-    const propia = SECCIONES_SIN_AJUSTES.find(s => s.id === id);
+    const propia = SECCIONES_SIN_AJUSTES.find(s => s.id === id && enPlataforma(s, PLATAFORMA));
     if (conAjustes && (ajustesDe(conAjustes).length > 0 || id === 'privacidad' || id === 'atajos')) return { id, icono, nombre: conAjustes.nombre, descripcion: conAjustes.descripcion, conAjustes };
     return propia ? { id, icono, nombre: propia.nombre, descripcion: propia.descripcion, conAjustes: null } : null;
   })
@@ -224,6 +231,63 @@ function Cuenta({ usuario, onAbrirCuenta }: Props) {
   );
 }
 
+// Dispositivos: salida predeterminada, Equalizer APO y volver a escanear (el formato y el volumen de
+// cada salida están en la sección Dispositivos de la app)
+function Dispositivos() {
+  const estado = useEstadoApp();
+  const puente = puenteEscritorio();
+  const navigate = useNavigate();
+  const [ocupado, setOcupado] = useState(false);
+  if (!puente || !estado) return null;
+  const motivo = motivoSinPredeterminar(estado);
+  const conApo = estado.salidas.filter(s => s.apo === true).map(s => `«${s.nombre}»`);
+  const hacer = (accion: () => Promise<void>, exito?: string) => {
+    setOcupado(true);
+    accion().then(() => { if (exito) toast.success(exito); }, avisarError).finally(() => setOcupado(false));
+  };
+
+  return (
+    <>
+      <FilaAjuste nombre="Salida predeterminada" idControl="salida-predeterminada" ayuda={motivo ?? 'Por donde suena todo el audio de Windows.'} testId="ajuste-salida-predeterminada">
+        <select
+          id="salida-predeterminada"
+          value={estado.salidaActual?.id ?? ''}
+          disabled={Boolean(motivo) || ocupado || estado.salidas.length === 0}
+          onChange={e => {
+            const elegida = estado.salidas.find(s => s.id === e.target.value);
+            if (elegida) hacer(() => puente.audio.predeterminar(elegida.id), `Ahora suena por «${elegida.nombre}»`);
+          }}
+          className={CLASE_SELECT}
+        >
+          {!estado.salidaActual && <option value="" disabled>Sin identificar</option>}
+          {estado.salidas.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+        </select>
+      </FilaAjuste>
+      <FilaAjuste nombre="Formato y volumen de cada salida" ayuda="Se cambian en Dispositivos. Si el formato nuevo no suena bien, vuelve solo al anterior.">
+        <button type="button" onClick={() => navigate('/dashboard?tab=desktop')} className={CLASE_BOTON}><Speaker className="w-3.5 h-3.5" aria-hidden="true" /> Ir a Dispositivos</button>
+      </FilaAjuste>
+      <FilaAjuste
+        nombre="Equalizer APO"
+        ayuda={estado.apo.disponible
+          ? `Instalado. ${conApo.length > 0 ? `Está puesto en ${conApo.join(', ')}.` : 'Todavía no está puesto en ninguna salida conectada.'}`
+          : estado.apo.motivo ?? 'No está disponible.'}
+        testId="ajuste-apo"
+      >
+        {estado.apo.disponible && (
+          <button type="button" disabled={ocupado} onClick={() => hacer(() => puente.sistema.abrirConfigurador())} className={CLASE_BOTON}>
+            Elegir las salidas <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        )}
+      </FilaAjuste>
+      <FilaAjuste nombre="Volver a escanear" ayuda="Vuelve a leer las salidas de audio y el estado de Equalizer APO.">
+        <button type="button" disabled={ocupado} onClick={() => hacer(() => puente.audio.escanear(), 'Se volvieron a leer las salidas')} className={CLASE_BOTON}>
+          <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" /> Volver a escanear
+        </button>
+      </FilaAjuste>
+    </>
+  );
+}
+
 // Privacidad: qué se guarda y dónde
 function Privacidad() {
   const puente = puenteEscritorio();
@@ -258,23 +322,61 @@ function useInfoSistema(): InfoSistema | null {
   return info;
 }
 
-// Avanzado: reiniciar para aplicar el servidor y la carpeta de datos
+// Avanzado: copiar el diagnóstico para pedir ayuda y ver qué se copió
+function Diagnostico() {
+  const puente = puenteEscritorio();
+  const [texto, setTexto] = useState<string | null>(null);
+  const [copiando, setCopiando] = useState(false);
+  if (!puente) return null;
+  const copiar = () => {
+    setCopiando(true);
+    puente.diagnostico.copiar()
+      .then(copiado => { setTexto(copiado); toast.success('Diagnóstico copiado: pegalo donde pidas ayuda'); }, avisarError)
+      .finally(() => setCopiando(false));
+  };
+  return (
+    <>
+      <FilaAjuste
+        nombre="Copiar diagnóstico"
+        ayuda="Versión, sistema, Equalizer APO, salidas de audio y los últimos errores, para pedir ayuda. No lleva tus perfiles ni tu cuenta y no se manda a ningún lado: queda en el portapapeles."
+        testId="copiar-diagnostico"
+      >
+        <button type="button" onClick={copiar} disabled={copiando} className={CLASE_BOTON}><ClipboardCopy className="w-3.5 h-3.5" aria-hidden="true" /> Copiar</button>
+      </FilaAjuste>
+      {texto && (
+        <pre data-testid="diagnostico-texto" className="max-h-64 overflow-auto p-4 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] text-[11px] font-mono leading-relaxed whitespace-pre-wrap break-words select-text">{texto}</pre>
+      )}
+    </>
+  );
+}
+
+// Avanzado: reiniciar para aplicar el servidor o la aceleración por hardware, carpeta de datos y diagnóstico
 function Avanzado() {
   const puente = puenteEscritorio();
   const info = useInfoSistema();
   const [elegido] = usePreferencia<string | null>('avanzado.apiUrl');
+  const [aceleracion] = usePreferencia<boolean>('avanzado.aceleracion');
   if (!puente) return null;
-  const pendiente = (elegido ?? null) !== (puente.apiUrl ?? null);
+  const servidorPendiente = (elegido ?? null) !== (puente.apiUrl ?? null);
+  const aceleracionPendiente = info !== null && aceleracion !== info.aceleracion;
+  const nombreReinicio = servidorPendiente && aceleracionPendiente
+    ? 'Reiniciá para aplicar los cambios'
+    : servidorPendiente ? 'Reiniciá para usar el servidor nuevo' : 'Reiniciá para aplicar la aceleración por hardware';
+  const ayudaReinicio = [
+    servidorPendiente ? `Ahora la app está conectada a ${API_URL}.` : '',
+    aceleracionPendiente ? `Hasta reiniciar, la aceleración sigue ${info?.aceleracion ? 'activada' : 'desactivada'}.` : ''
+  ].filter(Boolean).join(' ');
   return (
     <>
-      {pendiente && (
-        <FilaAjuste nombre="Reiniciá para usar el servidor nuevo" ayuda={`Ahora la app está conectada a ${API_URL}.`} testId="reinicio-pendiente">
+      {(servidorPendiente || aceleracionPendiente) && (
+        <FilaAjuste nombre={nombreReinicio} ayuda={ayudaReinicio} testId="reinicio-pendiente">
           <button type="button" onClick={() => { puente.sistema.reiniciar().catch(avisarError); }} className={CLASE_BOTON_PRIMARIO}><RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Reiniciar MixxMatch</button>
         </FilaAjuste>
       )}
       <FilaAjuste nombre="Carpeta de datos" ayuda={<span className="font-mono break-all select-text">{info?.carpetaDatos ?? '…'}</span>} testId="carpeta-datos">
         <button type="button" onClick={() => { puente.sistema.abrirCarpeta('datos').catch(avisarError); }} className={CLASE_BOTON}><FolderOpen className="w-3.5 h-3.5" aria-hidden="true" /> Abrir la carpeta</button>
       </FilaAjuste>
+      <Diagnostico />
     </>
   );
 }
@@ -283,6 +385,7 @@ function Avanzado() {
 function Acerca() {
   const info = useInfoSistema();
   const puente = puenteEscritorio();
+  const estado = useEstadoApp();
   return (
     <>
       <FilaAjuste
@@ -292,9 +395,51 @@ function Acerca() {
       >
         <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border border-[var(--c-border)] text-[var(--c-text-muted)]">{puente ? 'Escritorio' : 'Web'}</span>
       </FilaAjuste>
+      {estado?.actualizaciones && !estado.actualizaciones.disponible && (
+        <p className={CLASE_PARRAFO} data-testid="acerca-actualizaciones">Actualizaciones: {estado.actualizaciones.motivo}</p>
+      )}
       <FilaAjuste nombre="Fuentes de los datos" ayuda="Las mediciones, las curvas objetivo y las fichas del catálogo vienen de proyectos abiertos, cada uno con su licencia.">
         <Link to="/dashboard?tab=sources" className={CLASE_BOTON}>Ver las fuentes</Link>
       </FilaAjuste>
+    </>
+  );
+}
+
+// Actualizaciones: en qué está la búsqueda, el botón de cada paso y las notas de la versión nueva
+function Actualizaciones() {
+  const estado = useEstadoApp();
+  const puente = puenteEscritorio();
+  const [ocupado, setOcupado] = useState(false);
+  const a = estado?.actualizaciones;
+  if (!puente || !a?.disponible) return null;
+  const accion = accionActualizacion(a);
+  const enCurso = a.fase === 'buscando' || a.fase === 'descargando';
+  const ejecutar = () => {
+    setOcupado(true);
+    const pedido = accion === 'instalar' ? puente.actualizaciones.instalar() : accion === 'descargar' ? puente.actualizaciones.descargar() : puente.actualizaciones.buscar();
+    pedido.catch(avisarError).finally(() => setOcupado(false));
+  };
+  return (
+    <>
+      <FilaAjuste nombre={`MixxMatch ${a.versionActual}`} ayuda={textoActualizacion(a)} testId="actualizaciones-estado">
+        <button type="button" onClick={ejecutar} disabled={ocupado || enCurso} className={accion === 'buscar' ? CLASE_BOTON : CLASE_BOTON_PRIMARIO}>
+          {accion === 'instalar' && <><RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Reiniciar y actualizar</>}
+          {accion === 'descargar' && <><Download className="w-3.5 h-3.5" aria-hidden="true" /> Descargar la {a.version}</>}
+          {accion === 'buscar' && <><RefreshCw className={cn('w-3.5 h-3.5', enCurso && 'animate-spin motion-reduce:animate-none')} aria-hidden="true" /> Buscar ahora</>}
+        </button>
+      </FilaAjuste>
+      {a.fase === 'descargando' && (
+        <div role="progressbar" aria-label="Descarga de la versión nueva" aria-valuemin={0} aria-valuemax={100} aria-valuenow={a.progreso ?? 0} className="h-2 rounded-full bg-[var(--c-bg)] border border-[var(--c-border)] overflow-hidden">
+          <div className="h-full bg-linear-to-r from-[var(--c-secondary)] to-[var(--c-primary)] transition-[width]" style={{ width: `${a.progreso ?? 0}%` }} />
+        </div>
+      )}
+      {conNotas(a) && (
+        <div className="p-4 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] space-y-1" data-testid="actualizaciones-notas">
+          <p className="text-xs font-extrabold text-[var(--c-text)]">Novedades de la {a.version}</p>
+          <p className="text-xs font-medium text-[var(--c-text-muted)] whitespace-pre-wrap">{a.notas}</p>
+        </div>
+      )}
+      <p className={CLASE_PARRAFO}>Cada versión se verifica con la firma de MixxMatch antes de descargarla: si no coincide, no se descarga ni se instala.</p>
     </>
   );
 }
@@ -303,6 +448,7 @@ function Acerca() {
 function Extras({ id, lugar, ...props }: Props & { id: string; lugar: 'antes' | 'despues' }) {
   if (lugar === 'antes') {
     if (id === 'general') return <ArrancarConWindows />;
+    if (id === 'actualizaciones') return <Actualizaciones />;
     if (id === 'atajos' && PLATAFORMA === 'escritorio') {
       return <p className={cn(CLASE_PARRAFO, 'font-bold')}>Globales: funcionan desde cualquier programa, aunque MixxMatch esté en la bandeja.</p>;
     }
@@ -311,6 +457,7 @@ function Extras({ id, lugar, ...props }: Props & { id: string; lugar: 'antes' | 
   switch (id) {
     case 'general': return <VolverAPrimerosPasos />;
     case 'audio': return <PerfilPorDefecto />;
+    case 'dispositivos': return <Dispositivos />;
     case 'atajos': return <AtajosLocales />;
     case 'cuenta': return <Cuenta {...props} />;
     case 'privacidad': return <Privacidad />;
@@ -326,9 +473,14 @@ export function Configuracion(props: Props) {
   const [busqueda, setBusqueda] = useState('');
   const estado = useEstadoApp();
   const pedida = params.get('seccion');
-  const activa = VISIBLES.find(s => s.id === pedida) ?? VISIBLES[0];
+  // Actualizaciones aparece solo si esta copia de la app las busca
+  const conActualizaciones = estado?.actualizaciones?.disponible === true;
+  const visibles = VISIBLES.filter(s => s.id !== 'actualizaciones' || conActualizaciones);
+  const activa = visibles.find(s => s.id === pedida) ?? visibles[0];
   const buscando = busqueda.trim() !== '';
-  const encontrados = buscando ? buscarAjustes(busqueda, PLATAFORMA).filter(a => a.definicion.tipo !== 'texto') : [];
+  const encontrados = buscando
+    ? buscarAjustes(busqueda, PLATAFORMA).filter(a => a.definicion.tipo !== 'texto' && (a.seccion.id !== 'actualizaciones' || conActualizaciones))
+    : [];
   const atajosFallidos = estado?.atajosFallidos ?? [];
 
   const elegir = (id: string) => {
@@ -360,7 +512,7 @@ export function Configuracion(props: Props) {
 
       <div className="grid grid-cols-1 @3xl:grid-cols-[13rem_minmax(0,1fr)] gap-6 items-start">
         <nav aria-label="Secciones de Configuración" className="flex @3xl:flex-col gap-1 overflow-x-auto hide-scrollbar @3xl:sticky @3xl:top-0 select-none">
-          {VISIBLES.map(s => {
+          {visibles.map(s => {
             const esActiva = !buscando && s.id === activa.id;
             return (
               <button

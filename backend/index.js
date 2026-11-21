@@ -32,6 +32,7 @@ const inventarioRoutes = require('./routes/inventarioRoutes');
 const equiposPropiosRoutes = require('./routes/equiposPropiosRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const db = require('./db');
+const { revisarAlArrancar } = require('./utils/email');
 
 //Middlewares de seguridad, CORS y parseo de JSON
 // La app de escritorio (Electron) carga el frontend desde app://mixxmatch y siempre está permitida
@@ -110,4 +111,6 @@ app.use((err, req, res, next) => {
 //Iniciar servidor
 app.listen(PORT, () => {
 	console.log(`Servidor escuchando en el puerto ${PORT}`);
+	// Avisa si el email de recuperación de contraseña no está listo (no frena el arranque)
+	revisarAlArrancar();
 });

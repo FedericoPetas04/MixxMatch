@@ -7,6 +7,7 @@
 // iniciar sesión. La primera vez (sin perfiles guardados) lleva a los primeros pasos (/bienvenida).
 // Con la ventana angosta el contenido conserva su lugar: la barra lateral queda en solo íconos y
 // "Mi cadena" se abre por encima del contenido en lugar de correrlo.
+// Si hay un formato de audio sin confirmar, el "¿se escucha bien?" queda arriba de cualquier sección.
 // =========================================================================
 
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
@@ -20,6 +21,7 @@ import { ModalesDashboard } from '../app/pages/dashboard/ModalesDashboard';
 import { LimiteDeError } from '../app/components/ErrorPantalla';
 import { EsqueletoSeccion } from '../app/components/Estados';
 import { BarraLateral } from './BarraLateral';
+import { AvisoFormatoPendiente } from './ControlesAudio';
 import { PanelCadena } from './PanelCadena';
 import { itemsDeNavegacion } from './navegacion';
 import { useConsulta, useGuardado } from './useGuardado';
@@ -68,6 +70,9 @@ export function ShellEscritorio({ pantalla }: Props) {
 
       <main className="flex-1 min-w-0 h-full overflow-y-auto">
         <div className="p-6 xl:p-8">
+          <div className="max-w-6xl mx-auto sticky top-0 z-20">
+            <AvisoFormatoPendiente />
+          </div>
           <motion.div
             key={pantalla ?? `${d.activeTab}:${d.vistaAjuste}`}
             initial={{ opacity: 0, y: 10 }}

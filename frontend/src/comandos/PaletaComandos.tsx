@@ -22,6 +22,8 @@ import { armarComandos, comandosDeEquipos, filtrarComandos, type Accion, type Co
 
 // Evento con el que la paleta le pide al dashboard que abra el Recomendador (lo escucha useDashboard)
 const EVENTO_RECOMENDADOR = 'mixxmatch:abrir-recomendador';
+// Evento para elegir un archivo de EQ (lo escucha dashboard/AperturaEq.tsx)
+const EVENTO_ARCHIVO_EQ = 'mixxmatch:abrir-archivo-eq';
 
 // Orden de los grupos en la lista: los equipos al final, porque son muchos
 const ORDEN_GRUPOS: Comando['grupo'][] = ['Ir a', 'EQ del sistema', 'Acciones', 'Configuración', 'Tema', 'Equipos'];
@@ -45,7 +47,7 @@ export default function PaletaComandos({ onCerrar }: { onCerrar: () => void }) {
   const anterior = useRef<HTMLElement | null>(document.activeElement instanceof HTMLElement ? document.activeElement : null);
   const plataforma = plataformaActual();
   // El Recomendador vive en el dashboard (en la app, también en Configuración, que usa la misma disposición)
-  const conRecomendador = pathname.startsWith('/dashboard') || (plataforma === 'escritorio' && pathname.startsWith('/configuracion'));
+  const enDashboard = pathname.startsWith('/dashboard') || (plataforma === 'escritorio' && pathname.startsWith('/configuracion'));
 
   useEffect(() => {
     let vigente = true;
@@ -58,8 +60,8 @@ export default function PaletaComandos({ onCerrar }: { onCerrar: () => void }) {
   }, []);
 
   const comandos = useMemo(
-    () => [...armarComandos({ plataforma, estado, conRecomendador }), ...comandosDeEquipos(equipos)],
-    [plataforma, estado, conRecomendador, equipos]
+    () => [...armarComandos({ plataforma, estado, enDashboard }), ...comandosDeEquipos(equipos)],
+    [plataforma, estado, enDashboard, equipos]
   );
   const visibles = filtrarComandos(comandos, texto);
   const grupos = ORDEN_GRUPOS.map(g => ({ grupo: g, items: visibles.filter(c => c.grupo === g) })).filter(g => g.items.length > 0);
@@ -76,6 +78,7 @@ export default function PaletaComandos({ onCerrar }: { onCerrar: () => void }) {
       case 'perfil': puente?.usarPerfilGuardado(accion.id).catch(avisarError); break;
       case 'mini': (estado?.miniAbierta ? puente?.ventana.cerrarMini() : puente?.ventana.abrirMini())?.catch(avisarError); break;
       case 'recomendador': window.dispatchEvent(new CustomEvent(EVENTO_RECOMENDADOR)); break;
+      case 'archivoEq': window.dispatchEvent(new CustomEvent(EVENTO_ARCHIVO_EQ)); break;
     }
   };
 

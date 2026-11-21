@@ -31,7 +31,7 @@ const OPCIONES_GANANCIA = [6, 9, 12, 15];
 const OPCIONES_Q = [2, 4, 6, 10];
 const OPCIONES_HASTA = [{ v: 10000, label: '10 kHz' }, { v: 16000, label: '16 kHz' }, { v: 20000, label: '20 kHz' }];
 
-const selectCls = 'w-full p-2 rounded-xl bg-[var(--c-bg)] border border-[var(--c-border)] text-[11px] font-bold outline-none cursor-pointer';
+const selectCls = 'w-full p-2 rounded-xl bg-[var(--c-bg)] border border-[var(--c-border)] text-[11px] font-bold outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] cursor-pointer';
 const etiquetaTipo: Record<PEQBand['type'], string> = { Peak: 'PK', LowShelf: 'LSC', HighShelf: 'HSC' };
 
 // Opciones, cálculo y resultado de AutoEQ, con guardar o reemplazar el perfil

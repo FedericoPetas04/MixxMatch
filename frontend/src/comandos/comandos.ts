@@ -9,7 +9,12 @@
 import { type Plataforma, type EstadoAppEscritorio } from '../plataforma/plataforma';
 import { funcionDisponible } from '../plataforma/funciones';
 import { SECCIONES, SECCIONES_SIN_AJUSTES, TEMAS, buscarAjustes, enPlataforma, sinTildes } from '../configuracion/definicion';
-import { PESTANAS, VISTAS_AJUSTE } from '../app/pages/dashboard/secciones';
+import { PESTANAS, VISTAS_AJUSTE, pestanaEn } from '../app/pages/dashboard/secciones';
+
+// Otras palabras con las que se encuentra una sección
+const PALABRAS_DE_PESTANA: Partial<Record<string, string>> = {
+  desktop: 'dac salida audio volumen formato frecuencia bits predeterminada sonido'
+};
 
 // Lo que hace un comando
 export type Accion =
@@ -18,7 +23,8 @@ export type Accion =
   | { tipo: 'encender'; valor: boolean }
   | { tipo: 'perfil'; id: string | null }
   | { tipo: 'mini' }
-  | { tipo: 'recomendador' };
+  | { tipo: 'recomendador' }
+  | { tipo: 'archivoEq' };
 
 export type GrupoComando = 'Ir a' | 'EQ del sistema' | 'Acciones' | 'Equipos' | 'Configuración' | 'Tema';
 
@@ -46,8 +52,8 @@ interface Contexto {
   plataforma: Plataforma;
   // Estado del EQ del sistema (null en la web o mientras carga)
   estado: EstadoAppEscritorio | null;
-  // Si el Recomendador se puede abrir desde la pantalla actual
-  conRecomendador: boolean;
+  // Si la pantalla actual es el dashboard (ahí se abren el Recomendador y los archivos de EQ)
+  enDashboard: boolean;
 }
 
 // Secciones de la app, en el orden de la navegación
@@ -59,14 +65,14 @@ export function destinosDeSecciones(plataforma: Plataforma): { titulo: string; a
         if (funcionDisponible(vista.funcion, plataforma)) destinos.push({ titulo: vista.label, a: `/dashboard?tab=ajustar&vista=${vista.id}`, palabras: 'ajustar sonido eq' });
       }
     } else if ((Array.isArray(pestana.funcion) ? pestana.funcion : [pestana.funcion]).some(f => funcionDisponible(f, plataforma))) {
-      destinos.push({ titulo: pestana.label, a: `/dashboard?tab=${pestana.id}`, palabras: '' });
+      destinos.push({ titulo: pestanaEn(pestana, plataforma).label, a: `/dashboard?tab=${pestana.id}`, palabras: PALABRAS_DE_PESTANA[pestana.id] ?? '' });
     }
   }
   return destinos;
 }
 
 // Todos los comandos que tienen sentido en este momento
-export function armarComandos({ plataforma, estado, conRecomendador }: Contexto): Comando[] {
+export function armarComandos({ plataforma, estado, enDashboard }: Contexto): Comando[] {
   const comandos: Comando[] = [];
 
   // Ir a cada sección; los primeros nueve llevan su atajo en la app de escritorio
@@ -110,16 +116,21 @@ export function armarComandos({ plataforma, estado, conRecomendador }: Contexto)
       accion: { tipo: 'mini' }
     });
   }
-  if (conRecomendador && funcionDisponible('recomendador', plataforma)) {
+  if (enDashboard && funcionDisponible('recomendador', plataforma)) {
     comandos.push({ id: 'recomendador', grupo: 'Acciones', titulo: 'Abrir el Recomendador', palabras: 'recomendar sugerir cadena wizard', accion: { tipo: 'recomendador' } });
   }
+  if (enDashboard && funcionDisponible('archivosEq', plataforma)) {
+    comandos.push({ id: 'archivo-eq', grupo: 'Acciones', titulo: 'Abrir un archivo de EQ…', palabras: 'importar mixxeq txt equalizer apo autoeq squig', accion: { tipo: 'archivoEq' } });
+  }
 
-  // Configuración: cada sección y cada ajuste de la plataforma
-  for (const seccion of [...SECCIONES.filter(s => Object.values(s.ajustes).some(d => enPlataforma(d, plataforma))), ...SECCIONES_SIN_AJUSTES]) {
+  // Configuración: cada sección y cada ajuste de la plataforma (Actualizaciones, solo si esta copia de
+  // la app las busca)
+  const seccionVisible = (id: string) => id !== 'actualizaciones' || estado?.actualizaciones?.disponible === true;
+  for (const seccion of [...SECCIONES.filter(s => seccionVisible(s.id) && Object.values(s.ajustes).some(d => enPlataforma(d, plataforma))), ...SECCIONES_SIN_AJUSTES.filter(s => enPlataforma(s, plataforma))]) {
     comandos.push({ id: `config:${seccion.id}`, grupo: 'Configuración', titulo: `Configuración › ${seccion.nombre}`, palabras: 'ajustes', soloAlBuscar: true, accion: { tipo: 'ir', a: `/configuracion?seccion=${seccion.id}` } });
   }
   for (const ajuste of buscarAjustes('', plataforma)) {
-    if (ajuste.definicion.tipo === 'texto') continue;
+    if (ajuste.definicion.tipo === 'texto' || !seccionVisible(ajuste.seccion.id)) continue;
     comandos.push({
       id: `ajuste:${ajuste.ruta}`,
       grupo: 'Configuración',

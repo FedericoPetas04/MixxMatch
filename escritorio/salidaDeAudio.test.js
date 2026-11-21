@@ -14,28 +14,41 @@ const { limpiarDispositivos, nombresDeSalidas, salidaPredeterminada, desdeChromi
 const { iniciarAudioDeWindows } = require('./audioDeWindows');
 const { plantillaMenu, textoBandeja, etiqueta } = require('./menuBandeja');
 
-// Línea real del ayudante en una PC con un DAC USB y una tele por HDMI
+// Línea real del ayudante en una PC con un DAC USB y una tele por HDMI (más dos salidas inventadas)
+const FORMATO_48 = { hz: 48000, bits: 16, canales: 2, flotante: false };
 const LINEA_AYUDANTE = JSON.stringify({
   tipo: 'estado',
   predeterminada: '{0.0.0.00000000}.{9a5ab205}',
   apoInstalado: false,
+  cambios: true,
+  motivoCambios: null,
   salidas: [
-    { id: '{0.0.0.00000000}.{9a5ab205}', nombre: 'Speakers (USB Audio Device)', factorForma: 1, apo: false },
-    { id: '{0.0.0.00000000}.{f996bc36}', nombre: '1 - TSB LEDTV (AMD High Definition Audio Device)', factorForma: 9, apo: false },
-    { id: '{0.0.0.00000000}.{auris}', nombre: 'Auriculares (Moondrop Dawn Pro)', factorForma: 3, apo: true },
-    { id: '{0.0.0.00000000}.{raro}', nombre: null, factorForma: 10, apo: null }
+    { id: '{0.0.0.00000000}.{9a5ab205}', nombre: 'Speakers (USB Audio Device)', factorForma: 1, apo: false, formato: FORMATO_48, volumen: 100, silencio: false },
+    { id: '{0.0.0.00000000}.{f996bc36}', nombre: '1 - TSB LEDTV (AMD High Definition Audio Device)', factorForma: 9, apo: false, formato: FORMATO_48, volumen: 50, silencio: true },
+    { id: '{0.0.0.00000000}.{auris}', nombre: 'Auriculares (Moondrop Dawn Pro)', factorForma: 3, apo: true, formato: { hz: 384000, bits: 32, canales: 2, flotante: true }, volumen: 7, silencio: false },
+    { id: '{0.0.0.00000000}.{raro}', nombre: null, factorForma: 10, apo: null, formato: { hz: 1, bits: 16, canales: 2 }, volumen: 101, silencio: 'no' }
   ]
 });
 
 test('lee el estado que informa el ayudante de Windows', () => {
   const estado = leerLineaAyudante(LINEA_AYUDANTE);
   assert.equal(estado.tipo, 'estado');
-  assert.deepEqual(estado.actual, { id: '{0.0.0.00000000}.{9a5ab205}', nombre: 'Speakers (USB Audio Device)', tipo: 'parlantes', apo: false });
+  assert.deepEqual(estado.actual, {
+    id: '{0.0.0.00000000}.{9a5ab205}', nombre: 'Speakers (USB Audio Device)', tipo: 'parlantes', apo: false, formato: FORMATO_48, volumen: 100, silencio: false
+  });
   assert.deepEqual(estado.conectadas.map(s => [s.tipo, s.apo]), [['parlantes', false], ['hdmi', false], ['auriculares', true], [null, null]]);
   assert.equal(estado.conectadas[3].nombre, 'Salida sin nombre');
+  assert.equal(estado.cambios, true);
+  assert.equal(estado.motivoCambios, null);
+  // Formato, volumen y silencio: lo que no tiene la forma esperada queda en null
+  assert.deepEqual(estado.conectadas.map(s => [s.formato && s.formato.hz, s.volumen, s.silencio]), [[48000, 100, false], [48000, 50, true], [384000, 7, false], [null, null, null]]);
+  assert.equal(estado.conectadas[2].formato.flotante, true);
 
-  // Sin salida predeterminada (no hay ninguna activa)
-  assert.equal(leerLineaAyudante('{"tipo":"estado","predeterminada":null,"salidas":[]}').actual, null);
+  // Sin salida predeterminada (no hay ninguna activa) y un ayudante viejo, que no informa los cambios
+  const vacio = leerLineaAyudante('{"tipo":"estado","predeterminada":null,"salidas":[]}');
+  assert.equal(vacio.actual, null);
+  assert.equal(vacio.cambios, null);
+  assert.equal(leerLineaAyudante('{"tipo":"estado","salidas":[],"cambios":false,"motivoCambios":"Sin la función"}').motivoCambios, 'Sin la función');
   // Errores y líneas que no son del ayudante
   assert.deepEqual(leerLineaAyudante('{"tipo":"error","mensaje":"falló"}'), { tipo: 'error', mensaje: 'falló' });
   assert.equal(leerLineaAyudante('no es JSON'), null);
@@ -43,12 +56,23 @@ test('lee el estado que informa el ayudante de Windows', () => {
   assert.equal(leerLineaAyudante('[1,2]'), null);
 });
 
+test('lee las respuestas a los pedidos', () => {
+  assert.deepEqual(leerLineaAyudante('{"tipo":"respuesta","n":3,"ok":true,"datos":{"exclusivo":false}}'), { tipo: 'respuesta', n: 3, ok: true, datos: { exclusivo: false }, error: null });
+  assert.deepEqual(leerLineaAyudante('{"tipo":"respuesta","n":4,"ok":true,"datos":null}').datos, null);
+  assert.deepEqual(leerLineaAyudante('{"tipo":"respuesta","n":5,"ok":false,"error":"Esa salida de audio ya no est\\u00e1 conectada."}'),
+    { tipo: 'respuesta', n: 5, ok: false, datos: null, error: 'Esa salida de audio ya no está conectada.' });
+  // Sin número o sin "ok" no es una respuesta
+  assert.equal(leerLineaAyudante('{"tipo":"respuesta","ok":true}'), null);
+  assert.equal(leerLineaAyudante('{"tipo":"respuesta","n":-1,"ok":true}'), null);
+  assert.equal(leerLineaAyudante('{"tipo":"respuesta","n":1,"ok":"sí"}'), null);
+});
+
 test('la detección por Chromium usa el nombre como ID', () => {
   const { actual, conectadas } = desdeChromium(limpiarDispositivos([
     { id: 'default', nombre: 'Default - Speakers (USB)', grupo: 'g' },
     { id: 'a', nombre: 'Speakers (USB)', grupo: 'g' }
   ]));
-  assert.deepEqual(actual, { id: 'Speakers (USB)', nombre: 'Speakers (USB)', tipo: null, apo: null });
+  assert.deepEqual(actual, { id: 'Speakers (USB)', nombre: 'Speakers (USB)', tipo: null, apo: null, formato: null, volumen: null, silencio: null });
   assert.deepEqual(conectadas, [actual]);
   assert.equal(desdeChromium([]).actual, null);
 });

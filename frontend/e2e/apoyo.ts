@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { ElectronApplication } from '@playwright/test';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 export const RAIZ = path.resolve(aqui, '..', '..');
@@ -117,4 +118,30 @@ export function entornoConLibrerias(): NodeJS.ProcessEnv {
   const carpeta = process.env.MIXXMATCH_LIBS_EXTRA || path.join(os.homedir(), '.local/share/mixxmatch-libs/raiz/usr/lib/x86_64-linux-gnu');
   if (!fs.existsSync(carpeta)) return { ...process.env };
   return { ...process.env, LD_LIBRARY_PATH: [carpeta, process.env.LD_LIBRARY_PATH].filter(Boolean).join(':') };
+}
+
+// La app maximiza la ventana la primera vez si 1440 × 900 no entra en la pantalla, y el gestor de
+// ventanas de WSLg achica las ventanas nuevas al tamaño de la pantalla. Los tests que necesitan un
+// tamaño fijo (por ejemplo, Mi cadena fija a partir de 1400 px) lo ponen con esto, así no dependen
+// del monitor de la PC donde corren. Maximizar y restaurar son asíncronos en el gestor de ventanas:
+// se aplica el tamaño hasta que quede quieto en varias lecturas seguidas. Con algunas escalas de
+// pantalla el gestor deja la ventana uno o dos píxeles más chica: eso se da por bueno.
+export async function fijarTamano(app: ElectronApplication, ancho = 1440, alto = 900, x = 0, y = 0): Promise<void> {
+  const limites = { x, y, width: ancho, height: alto };
+  let quieto = 0;
+  for (let i = 0; i < 60 && quieto < 3; i++) {
+    const listo = await app.evaluate(({ BrowserWindow }, pedidos) => {
+      const ventana = BrowserWindow.getAllWindows()[0];
+      if (!ventana || !ventana.isVisible()) return false;
+      const actual = ventana.getBounds();
+      const cerca = (a: number, b: number) => Math.abs(a - b) <= 2;
+      if (!ventana.isMaximized() && cerca(actual.width, pedidos.width) && cerca(actual.height, pedidos.height)) return true;
+      if (ventana.isMaximized()) ventana.unmaximize();
+      ventana.setBounds(pedidos);
+      return false;
+    }, limites);
+    quieto = listo ? quieto + 1 : 0;
+    await new Promise(resolver => setTimeout(resolver, 200));
+  }
+  if (quieto < 3) throw new Error(`La ventana no quedó en ${ancho} × ${alto}`);
 }

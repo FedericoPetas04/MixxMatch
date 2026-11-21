@@ -7,7 +7,11 @@
 //  - EQ del sistema (eqSistema.js): perfiles guardados, EQ automático por salida y encendido/apagado.
 //  - Ajustes guardados (ajustes.js) y preferencias del usuario (preferencias.js).
 //  - Salida de audio: en Windows la informa el ayudante nativo (audioDeWindows.js) al momento, con
-//    ID fijo, tipo y si tiene Equalizer APO; si no está o falla, se pregunta a Chromium cada 2 s.
+//    ID fijo, tipo, si tiene Equalizer APO, formato y volumen; si no está o falla, se pregunta a
+//    Chromium cada 2 s.
+//  - Dispositivos (controlDeAudio.js): volumen, silencio, salida predeterminada y formato de cada
+//    salida, a través del ayudante; el formato nuevo vuelve solo al anterior si no se confirma.
+//  - Al volver de la suspensión o desbloquear: salidas, atajos y EQ al día.
 //  - Ícono en la bandeja de Windows (bandeja.js): cerrar la ventana la oculta y el EQ sigue andando.
 //  - Atajos de teclado globales (encender y apagar el EQ, perfil siguiente y anterior, mostrar la
 //    ventana) y arranque con Windows (oculta).
@@ -16,20 +20,29 @@
 //    maximizada (estadoVentana.js).
 //  - Mini ventana: una ventana chica, siempre visible, con el perfil que suena (ruta /mini).
 //  - Menú del clic derecho en los campos de texto (menuContextual.js).
-//  - Registro local de errores (registro.js).
+//  - Enlaces mixxmatch:// (enlaces.js) y archivos de EQ abiertos con la app (archivos.js): llegan
+//    por la línea de comandos (argumentos.js) y la ventana los muestra en una vista previa.
+//  - Avisos de Windows (notificaciones.js), lista de saltos y botones de la miniatura de la barra
+//    de tareas (barraTareas.js).
+//  - Registro local de errores (registro.js) y "Copiar diagnóstico" (diagnostico.js).
+//  - Aceleración por hardware según las preferencias (se decide antes de arrancar).
+//  - Actualizaciones (actualizaciones.js) con electron-updater, solo en la app instalada y con la
+//    firma de cada versión verificada antes de descargarla (firmaActualizaciones.js).
 // Los pedidos de la ventana se atienden por el puente (puente.js), que valida cada dato.
 // =========================================================================
 
-const { app, BrowserWindow, Menu, dialog, globalShortcut, ipcMain, nativeTheme, net, protocol, screen, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, Notification, clipboard, dialog, globalShortcut, ipcMain, nativeImage, nativeTheme, net, powerMonitor, protocol, screen, session, shell } = require('electron');
+const os = require('node:os');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const equalizerApo = require('./equalizerApo');
-const { leerDocumento, crearAlmacen } = require('./ajustes');
+const { leerDocumento, crearAlmacen, preferenciaAlArrancar } = require('./ajustes');
 const { crearPreferencias } = require('./preferencias');
 const { crearControlador } = require('./eqSistema');
 const { limpiarDispositivos, desdeChromium, leerLineaAyudante } = require('./salidaDeAudio');
 const { rutaAyudante, ayudanteDisponible, iniciarAudioDeWindows } = require('./audioDeWindows');
+const { crearControlDeAudio, FRECUENCIAS, BITS } = require('./controlDeAudio');
 const { crearBandeja } = require('./bandeja');
 const { crearPuente, sinArgumentos, argumentos } = require('./puente');
 const validar = require('./validar');
@@ -37,6 +50,13 @@ const { crearRegistro } = require('./registro');
 const { leerConfigWeb, construirCsp } = require('./csp');
 const { ALTO_BARRA, TAMANO_MINIMO, normalizarTema, temaDeArranque, limitesDeArranque, limitesDeMini, estadoParaGuardar } = require('./estadoVentana');
 const { plantillaContextual } = require('./menuContextual');
+const { PROTOCOLO } = require('./enlaces');
+const { ARG_OCULTA, leerArgumentos, soloAcciones } = require('./argumentos');
+const { leerArchivoEq } = require('./archivos');
+const { avisosDelCambio } = require('./notificaciones');
+const { listaDeSaltos, claveDeSaltos, botonesMiniatura } = require('./barraTareas');
+const { armarDiagnostico } = require('./diagnostico');
+const { crearActualizaciones } = require('./actualizaciones');
 
 const ORIGEN = 'app://mixxmatch';
 const CARPETA_WEB = app.isPackaged
@@ -45,8 +65,8 @@ const CARPETA_WEB = app.isPackaged
 // Sin el ayudante nativo, cada cuánto se pregunta cuál es la salida de audio (además del aviso de
 // cambio de dispositivos de Chromium)
 const INTERVALO_SALIDA_MS = 2000;
-// Argumento con el que arranca junto con Windows: sin ventana, solo el ícono de la bandeja
-const ARG_OCULTA = '--oculta';
+// Enlaces y archivos que la ventana todavía no recogió (si se juntan más, se descartan los viejos)
+const MAXIMO_PEDIDOS = 10;
 // Largos máximos de lo que llega por el puente
 const LARGO_ID = 64;
 const LARGO_SALIDA = 200;
@@ -67,8 +87,20 @@ const ESPERA_GUARDAR_VENTANA_MS = 400;
 // en el mismo formato JSON que escribe el ayudante nativo)
 if (process.env.MIXXMATCH_DATOS_APP) app.setPath('userData', process.env.MIXXMATCH_DATOS_APP);
 const SALIDA_PRUEBA = process.env.MIXXMATCH_SALIDA_PRUEBA || null;
+// Solo para pruebas y fuera de la app empaquetada: un script de Node que hace de ayudante de audio
+// (nativo/ayudanteSimulado.js), para probar Dispositivos sin tocar el audio de la PC
+const AYUDANTE_PRUEBA = (!app.isPackaged && process.env.MIXXMATCH_AYUDANTE_PRUEBA) || null;
 // Solo para pruebas: archivo que se usa en lugar de preguntar con el diálogo de guardar o de abrir
 const ARCHIVO_PRUEBA = process.env.MIXXMATCH_ARCHIVO_PRUEBA || null;
+// Solo para pruebas: los avisos se anotan en este archivo (una línea JSON cada uno) en lugar de mostrarse
+const AVISOS_PRUEBA = process.env.MIXXMATCH_AVISOS_PRUEBA || null;
+// Solo para pruebas y fuera de la app empaquetada: carpeta con los manifiestos de un actualizador
+// simulado (pruebas/actualizadorSimulado.js) y la clave pública con la que se verifican
+const ACTUALIZACIONES_PRUEBA = (!app.isPackaged && process.env.MIXXMATCH_ACTUALIZACIONES_PRUEBA) || null;
+const CLAVE_PRUEBA = (!app.isPackaged && process.env.MIXXMATCH_ACTUALIZACIONES_CLAVE) || null;
+// La aceleración por hardware se decide antes de que arranque Electron, con lo guardado en las preferencias
+const ACELERACION = preferenciaAlArrancar(path.join(app.getPath('userData'), 'ajustes-escritorio.json'), 'avanzado', 'aceleracion');
+if (!ACELERACION) app.disableHardwareAcceleration();
 // Tope del archivo de ajustes que se puede importar
 const MAXIMO_IMPORTAR_BYTES = 256 * 1024;
 // Motor que aplica el EQ a todo el sistema en esta plataforma ('' = ninguno). En las pruebas,
@@ -100,8 +132,23 @@ let temaActual = null;
 let mostrarPrimeraVez = null;
 let maximizarAlMostrar = false;
 // Cómo se detecta la salida de audio: 'windows' (ayudante nativo), 'chromium' (respaldo) o 'prueba'
-let deteccion = SALIDA_PRUEBA ? 'prueba' : 'chromium';
+const DETECCION_SIN_AYUDANTE = SALIDA_PRUEBA || AYUDANTE_PRUEBA ? 'prueba' : 'chromium';
+let deteccion = DETECCION_SIN_AYUDANTE;
 let audioDeWindows = null;
+// Salidas de la última lista del ayudante (los pedidos de Dispositivos solo aceptan estas)
+let salidasDelAyudante = [];
+// Control de volumen, salida predeterminada y formato (controlDeAudio.js)
+let control = null;
+// Enlaces y archivos para la ventana (vista previa) y argumentos que llegaron antes de terminar de arrancar
+let pedidosPendientes = [];
+let argumentosEnEspera = [];
+// Último estado del EQ del sistema (para decidir los avisos) y lo último escrito en la lista de saltos
+let estadoAnterior = null;
+let saltosEscritos = null;
+// Íconos de los botones de la miniatura (se cargan al arrancar, solo en Windows)
+let iconosMiniatura = null;
+// Búsqueda, descarga e instalación de versiones nuevas (actualizaciones.js)
+let actualizaciones = null;
 
 // Anota en el registro local, salvo que el usuario lo haya desactivado
 function anotar(nivel, origen, mensaje, detalle) {
@@ -235,6 +282,8 @@ function crearVentana(oculta) {
     esperaGuardar = setTimeout(guardarVentana, ESPERA_GUARDAR_VENTANA_MS);
   };
   for (const evento of ['resize', 'move', 'maximize', 'unmaximize']) ventana.on(evento, guardarLuego);
+  // Windows pierde los botones de la miniatura al ocultar la ventana: se vuelven a poner al mostrarla
+  ventana.on('show', () => { if (estadoAnterior) actualizarMiniatura(estadoAnterior); });
 
   ventana.on('close', evento => {
     clearTimeout(esperaGuardar);
@@ -420,7 +469,11 @@ function estadoDeLaApp() {
     // El primer arranque se ofrece hasta que se completa o se omite; no lo ve quien ya tiene perfiles
     // guardados (venía usando la app) ni quien está en un sistema sin motor de EQ
     primerArranquePendiente: MOTOR_EQ !== '' && !almacen.leer('interno').primerArranqueHecho && controlador.leer().perfiles.length === 0,
-    deteccion
+    deteccion,
+    // Qué se puede controlar de las salidas y el cambio de formato que espera confirmación
+    audio: control.estado(),
+    // Versiones nuevas: si esta copia las busca, en qué quedó la última búsqueda y la descarga
+    actualizaciones: actualizaciones ? actualizaciones.estado() : null
   };
 }
 
@@ -431,16 +484,159 @@ function difundir(canal, datos) {
   }
 }
 
-// Manda el estado nuevo a las ventanas y a la bandeja
+// Manda el estado nuevo a las ventanas, a la bandeja y a la barra de tareas, y avisa lo que cambió solo
 function publicarEstado(estado) {
   if (bandeja) bandeja.actualizar(estado);
   difundir('app:estado', estado);
+  avisarCambios(estadoAnterior, estado);
+  estadoAnterior = estado;
+  actualizarBarraDeTareas(estado);
+}
+
+// Muestra un aviso de Windows (por el ícono de la bandeja; sin bandeja, una notificación del
+// sistema). En las pruebas se anota en un archivo.
+function mostrarAviso({ clave, titulo, texto }) {
+  const conSonido = preferencias.valor('notificaciones.sonido');
+  if (AVISOS_PRUEBA) {
+    fs.promises.appendFile(AVISOS_PRUEBA, `${JSON.stringify({ clave, titulo, texto, conSonido })}\n`).catch(() => {});
+    return;
+  }
+  if (bandeja) {
+    bandeja.aviso(titulo, texto, { conSonido });
+    return;
+  }
+  if (!Notification.isSupported()) return;
+  const aviso = new Notification({ title: titulo, body: texto, silent: !conSonido, icon: path.join(__dirname, 'recursos', 'icono.png') });
+  aviso.on('click', () => mostrarVentana());
+  aviso.show();
+}
+
+// Avisa lo que cambió sin que el usuario lo esté mirando: con la ventana al frente, ya lo ve en la app
+function avisarCambios(anterior, nuevo) {
+  if (ventana && !ventana.isDestroyed() && ventana.isVisible() && ventana.isFocused()) return;
+  const opciones = {
+    cambioSalida: preferencias.valor('notificaciones.cambioSalida'),
+    perfilAutomatico: preferencias.valor('notificaciones.perfilAutomatico'),
+    errores: preferencias.valor('notificaciones.errores')
+  };
+  for (const aviso of avisosDelCambio(anterior, nuevo, opciones)) mostrarAviso(aviso);
+}
+
+// Acciones de los botones de la miniatura
+const ACCIONES_MINIATURA = {
+  anterior: () => { controlador.rotar(-1).catch(() => {}); },
+  alternar: () => { controlador.alternar().catch(() => {}); },
+  siguiente: () => { controlador.rotar(1).catch(() => {}); }
+};
+
+// Botones de la miniatura de la ventana (solo Windows y con la ventana a la vista)
+function actualizarMiniatura(estado) {
+  if (!iconosMiniatura || !ventana || ventana.isDestroyed() || !ventana.isVisible()) return;
+  try {
+    if (!ventana.setThumbarButtons(botonesMiniatura(estado, iconosMiniatura, ACCIONES_MINIATURA))) {
+      avisar('barra de tareas', 'Windows no aceptó los botones de la miniatura.');
+    }
+  } catch (error) {
+    avisar('barra de tareas', 'No se pudieron poner los botones de la miniatura', error && error.message);
+  }
+}
+
+// Lista de saltos (con la app empaquetada para Windows: sus ítems abren el ejecutable) y botones de
+// la miniatura. La lista se escribe solo si cambiaron los perfiles recientes.
+function actualizarBarraDeTareas(estado) {
+  if (process.platform !== 'win32') return;
+  actualizarMiniatura(estado);
+  if (!app.isPackaged) return;
+  const clave = claveDeSaltos(estado);
+  if (clave === saltosEscritos) return;
+  saltosEscritos = clave;
+  try {
+    let resultado = app.setJumpList(listaDeSaltos(estado, process.execPath));
+    // Si el usuario apagó los elementos recientes de Windows, no se permiten categorías propias
+    if (resultado === 'customCategoryAccessDeniedError') resultado = app.setJumpList(listaDeSaltos(estado, process.execPath, { conRecientes: false }));
+    if (resultado !== 'ok') avisar('barra de tareas', `No se pudo armar la lista de saltos (${resultado}).`);
+  } catch (error) {
+    avisar('barra de tareas', 'No se pudo armar la lista de saltos', error && error.message);
+  }
+}
+
+// Deja un enlace o un archivo para la ventana y la trae al frente; la ventana lo recoge con
+// abrir:pendientes (al cargar o al recibir el aviso)
+function entregarPedido(pedido) {
+  pedidosPendientes = [...pedidosPendientes, pedido].slice(-MAXIMO_PEDIDOS);
+  // Si la ventana recién se abre, se muestra sola cuando termina de pintar
+  if (!mostrarPrimeraVez) mostrarVentana();
+  if (ventana && !ventana.isDestroyed()) ventana.webContents.send('abrir:hay-pedidos');
+}
+
+// Atiende la línea de comandos (al arrancar o desde una segunda instancia). Devuelve lo leído.
+function atenderArgumentos(argv) {
+  const leidos = leerArgumentos(argv);
+  if (leidos.descartados > 0) avisar('argumentos', 'Se descartó un enlace o un perfil que no tiene la forma esperada.');
+  // Lista de saltos: solo perfiles guardados
+  if (leidos.perfil !== undefined) {
+    if (leidos.perfil === null || controlador.leer().perfiles.some(p => p.id === leidos.perfil)) {
+      controlador.usarPerfil(leidos.perfil).catch(error => avisar('barra de tareas', error && error.message));
+    } else {
+      avisar('barra de tareas', 'La lista de saltos pidió un perfil que ya no está guardado.');
+    }
+  }
+  if (leidos.alternar) controlador.alternar().catch(error => avisar('barra de tareas', error && error.message));
+  if (leidos.enlace) entregarPedido(leidos.enlace);
+  if (leidos.archivo) {
+    leerArchivoEq(leidos.archivo)
+      .then(archivo => entregarPedido({ tipo: 'archivo', ...archivo }))
+      .catch(error => entregarPedido({ tipo: 'error', mensaje: error.message }));
+  }
+  return leidos;
+}
+
+// Otra instancia (el usuario la abrió de nuevo, un enlace, un archivo o la lista de saltos): lo que
+// pide se hace acá. Las acciones de la lista de saltos no muestran la ventana.
+function alAbrirOtraVez(argv) {
+  if (!controlador) {
+    argumentosEnEspera.push(argv);
+    return;
+  }
+  const leidos = atenderArgumentos(argv);
+  if (!soloAcciones(leidos) && !leidos.enlace && !leidos.archivo) mostrarVentana();
+}
+
+// La app se registra para abrir los enlaces mixxmatch:// (solo la app empaquetada para Windows, para
+// el usuario). Si ya estaba registrada con este programa, no se toca.
+function registrarProtocolo() {
+  if (process.platform !== 'win32' || !app.isPackaged) return;
+  try {
+    if (!app.isDefaultProtocolClient(PROTOCOLO)) app.setAsDefaultProtocolClient(PROTOCOLO);
+  } catch (error) {
+    avisar('enlaces', 'No se pudo registrar el protocolo mixxmatch://', error && error.message);
+  }
+}
+
+// Texto de "Copiar diagnóstico"
+async function textoDiagnostico() {
+  let gpu = null;
+  try {
+    gpu = app.getGPUFeatureStatus().gpu_compositing || null;
+  } catch {
+    gpu = null;
+  }
+  return armarDiagnostico({
+    app: { version: app.getVersion(), electron: process.versions.electron, chromium: process.versions.chrome, empaquetada: app.isPackaged },
+    sistema: { plataforma: { win32: 'Windows', darwin: 'macOS' }[process.platform] || 'Linux', version: typeof os.version === 'function' ? `${os.version()} (${os.release()})` : os.release(), arquitectura: process.arch },
+    aceleracion: { activada: ACELERACION, gpu },
+    estado: await controlador.estado(),
+    errores: registro ? registro.ultimas(40).filter(r => r.nivel !== 'info') : [],
+    registroActivo: preferencias.valor('privacidad.registroLocal')
+  });
 }
 
 // Aplica una preferencia que cambió (desde la ventana o la bandeja) y avisa el estado nuevo
 async function aplicarPreferencias(actuales, cambios) {
   if (cambios.some(c => c.ruta.startsWith('atajos.'))) registrarAtajos();
   if (cambios.some(c => c.ruta === 'apariencia.escala')) aplicarEscala();
+  const rutasActualizaciones = cambios.map(c => c.ruta).filter(r => r.startsWith('actualizaciones.'));
+  if (rutasActualizaciones.length > 0 && actualizaciones) actualizaciones.alCambiarPreferencias(rutasActualizaciones);
   // Al activar el EQ automático, lo que suena queda asociado a la salida actual
   if (cambios.some(c => c.ruta === 'audio.eqAutomatico' && c.valor === true)) await controlador.asociarSalidaActual();
   await controlador.notificar();
@@ -462,7 +658,7 @@ async function configurar(opciones) {
 // Pregunta cuál es la salida de audio cuando no está el ayudante nativo (en pruebas, la lee del
 // archivo de MIXXMATCH_SALIDA_PRUEBA)
 function consultarSalida() {
-  if (deteccion === 'prueba') {
+  if (SALIDA_PRUEBA) {
     fs.promises.readFile(SALIDA_PRUEBA, 'utf8')
       .then(texto => {
         const mensaje = leerLineaAyudante(texto.trim());
@@ -474,24 +670,49 @@ function consultarSalida() {
   if (deteccion === 'chromium' && ventana && !ventana.isDestroyed()) ventana.webContents.send('salida:consultar');
 }
 
-// En Windows abre el ayudante nativo; si no está o falla varias veces, queda la detección por Chromium
+// En Windows abre el ayudante nativo; si no está o falla varias veces, queda la detección por
+// Chromium. En las pruebas puede abrir el ayudante simulado.
 function iniciarDeteccionDeSalida() {
   const ruta = rutaAyudante(app.isPackaged, process.resourcesPath);
-  if (deteccion !== 'prueba' && ayudanteDisponible(ruta)) {
+  let opciones = null;
+  if (AYUDANTE_PRUEBA) {
+    opciones = { ruta: process.execPath, argumentos: [AYUDANTE_PRUEBA], entorno: { ELECTRON_RUN_AS_NODE: '1' } };
+  } else if (!SALIDA_PRUEBA && ayudanteDisponible(ruta)) {
+    opciones = { ruta };
     deteccion = 'windows';
+  }
+  if (opciones) {
     audioDeWindows = iniciarAudioDeWindows({
-      ruta,
-      alEstado: ({ actual, conectadas }) => controlador.cambioDeSalida(actual, conectadas).catch(() => {}),
+      ...opciones,
+      alEstado: ({ actual, conectadas, cambios, motivoCambios }) => {
+        salidasDelAyudante = conectadas;
+        control.capacidades(cambios, motivoCambios);
+        controlador.cambioDeSalida(actual, conectadas).catch(() => {});
+      },
       alError: mensaje => avisar('audio de Windows', mensaje),
       alRendirse: () => {
-        deteccion = 'chromium';
+        deteccion = DETECCION_SIN_AYUDANTE;
         audioDeWindows = null;
+        salidasDelAyudante = [];
         avisar('audio de Windows', 'El ayudante de audio se cerró varias veces: se pasa a la detección básica.');
         controlador.notificar();
       }
     });
   }
   setInterval(consultarSalida, INTERVALO_SALIDA_MS);
+}
+
+// Al volver de la suspensión o desbloquear la PC: se vuelven a leer las salidas (los avisos de
+// Windows pudieron perderse), se registran de nuevo los atajos y, si Equalizer APO no tiene lo que
+// tiene que sonar, se vuelve a escribir
+function alVolverDelSistema() {
+  if (audioDeWindows) audioDeWindows.pedirEstado();
+  else consultarSalida();
+  registrarAtajos();
+  controlador.reaplicar()
+    .then(escribio => { if (escribio) anotar('info', 'eq del sistema', 'Al volver de la suspensión se volvió a escribir el EQ en Equalizer APO.'); })
+    .catch(() => {});
+  controlador.notificar();
 }
 
 // Seguridad: la ventana solo navega dentro de la app, los links externos se abren en el navegador
@@ -586,7 +807,9 @@ function registrarPuente() {
     chromium: process.versions.chrome,
     carpetaDatos: app.getPath('userData'),
     carpetaRegistros: carpetaDe('registros'),
-    apiUrl: apiElegida || leerConfigWeb(CARPETA_WEB).apiUrl || null
+    apiUrl: apiElegida || leerConfigWeb(CARPETA_WEB).apiUrl || null,
+    // Con qué aceleración por hardware arrancó (la preferencia nueva se aplica al reiniciar)
+    aceleracion: ACELERACION
   }));
   puente.atender('sistema:abrir-carpeta',
     argumentos(cual => validar.opcion(cual, ['datos', 'registros'], 'La carpeta')),
@@ -614,6 +837,30 @@ function registrarPuente() {
     saliendo = true;
     app.quit();
   });
+  // Configuración de sonido de Windows (dirección fija)
+  puente.atender('sistema:abrir-sonido', sinArgumentos, async () => {
+    if (process.platform !== 'win32') throw new Error('La configuración de sonido solo se abre desde la app para Windows.');
+    await shell.openExternal('ms-settings:sound');
+  });
+
+  // Salidas de audio (Dispositivos): controlDeAudio.js comprueba además que la salida esté en la
+  // última lista del ayudante y que Windows deje hacer cada cambio
+  const volumen = valor => validar.entero(valor, { nombre: 'El volumen', min: 0, max: 100 });
+  puente.atender('audio:formatos', argumentos(idSalida), id => control.formatos(id));
+  puente.atender('audio:exclusivo', argumentos(idSalida), id => control.exclusivo(id));
+  puente.atender('audio:volumen', argumentos(idSalida, volumen), (id, valor) => control.volumen(id, valor));
+  puente.atender('audio:silenciar', argumentos(idSalida, valor => validar.booleano(valor, 'El silencio')), (id, valor) => control.silenciar(id, valor));
+  puente.atender('audio:predeterminar', argumentos(idSalida), id => control.predeterminar(id));
+  puente.atender('audio:formato',
+    argumentos(idSalida, hz => validar.opcion(hz, FRECUENCIAS, 'La frecuencia'), bits => validar.opcion(bits, BITS, 'La cantidad de bits')),
+    (id, hz, bits) => control.cambiarFormato(id, hz, bits));
+  puente.atender('audio:confirmar-formato', sinArgumentos, () => control.confirmarFormato());
+  puente.atender('audio:deshacer-formato', sinArgumentos, () => control.deshacerFormato());
+  puente.atender('audio:escanear', sinArgumentos, async () => {
+    if (audioDeWindows) await control.escanear();
+    else consultarSalida();
+    await controlador.notificar();
+  });
 
   // Mini ventana y ventana principal
   puente.atender('ventana:abrir-mini', sinArgumentos, () => { abrirMini(); });
@@ -640,6 +887,25 @@ function registrarPuente() {
       };
     }),
     ({ origen, mensaje, pila }) => { anotar('error', `ventana:${origen}`, mensaje, pila); });
+
+  // "Copiar diagnóstico": el texto queda en el portapapeles y se devuelve para mostrarlo
+  puente.atender('diagnostico:copiar', sinArgumentos, async () => {
+    const texto = await textoDiagnostico();
+    clipboard.writeText(texto);
+    return texto;
+  });
+
+  // Enlaces y archivos que esperan a la ventana: se entregan una sola vez
+  // Actualizaciones: buscar, descargar la versión verificada e instalarla (cierra la app y la vuelve a abrir)
+  puente.atender('actualizaciones:buscar', sinArgumentos, () => actualizaciones.buscar());
+  puente.atender('actualizaciones:descargar', sinArgumentos, () => actualizaciones.descargar());
+  puente.atender('actualizaciones:instalar', sinArgumentos, () => { actualizaciones.instalar(); });
+
+  puente.atender('abrir:pendientes', sinArgumentos, () => {
+    const lista = pedidosPendientes;
+    pedidosPendientes = [];
+    return lista;
+  });
 
   // preload.js avisa qué salidas de audio hay (al cargar, cuando cambian y cuando se le pregunta);
   // solo se usa si no está el ayudante nativo
@@ -706,6 +972,56 @@ async function importarPreferencias() {
   return true;
 }
 
+// Qué actualizador usar: electron-updater solo en la app instalada para Windows, armada con un
+// servidor de actualizaciones (app-update.yml) y con la clave pública para verificar las versiones; si
+// falta algo, ninguno y el motivo. En las pruebas, el simulado con su propia clave.
+function elegirActualizador() {
+  const archivoClave = CLAVE_PRUEBA || path.join(__dirname, 'recursos', 'clave-actualizaciones.pub.pem');
+  const clavePublica = fs.existsSync(archivoClave) ? fs.readFileSync(archivoClave, 'utf8') : null;
+  if (ACTUALIZACIONES_PRUEBA) {
+    const { crearActualizadorSimulado } = require('./pruebas/actualizadorSimulado');
+    return { clavePublica, actualizador: crearActualizadorSimulado({ carpeta: ACTUALIZACIONES_PRUEBA, versionActual: app.getVersion(), alInstalar: () => app.quit() }) };
+  }
+  if (!app.isPackaged || process.platform !== 'win32') return { motivo: 'Las actualizaciones automáticas son de la app instalada para Windows.' };
+  if (!fs.existsSync(path.join(path.dirname(process.execPath), 'Uninstall MixxMatch.exe'))) {
+    return { motivo: 'Esta es la copia portable (zip): para recibir actualizaciones, instalá MixxMatch con el instalador.' };
+  }
+  let servidor = null;
+  try {
+    const texto = fs.readFileSync(path.join(process.resourcesPath, 'app-update.yml'), 'utf8');
+    servidor = new URL((/^url:\s*(\S+)\s*$/m.exec(texto) || [])[1]);
+  } catch {
+    return { motivo: 'Esta copia de MixxMatch se armó sin servidor de actualizaciones.' };
+  }
+  const local = ['127.0.0.1', 'localhost', '[::1]'].includes(servidor.hostname);
+  if (servidor.protocol !== 'https:' && !(servidor.protocol === 'http:' && local)) return { motivo: 'El servidor de actualizaciones de esta copia no usa una conexión segura.' };
+  if (!clavePublica) return { motivo: 'Esta copia de MixxMatch no tiene la clave para verificar las actualizaciones.' };
+  const { autoUpdater } = require('electron-updater');
+  // Lo que anota electron-updater va al registro local (solo avisos y errores)
+  autoUpdater.logger = { info: () => {}, debug: () => {}, warn: mensaje => anotar('aviso', 'actualizaciones', String(mensaje)), error: mensaje => anotar('error', 'actualizaciones', String(mensaje)) };
+  // Al cerrar para instalar, la ventana se cierra de verdad (no a la bandeja)
+  autoUpdater.on('before-quit-for-update', () => { saliendo = true; });
+  return { clavePublica, actualizador: autoUpdater };
+}
+
+// Arma el control de las actualizaciones y, si corresponde, programa la búsqueda automática
+function prepararActualizaciones() {
+  const { actualizador = null, motivo = null, clavePublica = null } = elegirActualizador();
+  actualizaciones = crearActualizaciones({
+    actualizador,
+    motivo,
+    clavePublica,
+    versionActual: app.getVersion(),
+    canal: () => preferencias.valor('actualizaciones.canal'),
+    automaticas: () => preferencias.valor('actualizaciones.automaticas'),
+    alCambiar: () => { if (controlador) controlador.notificar(); },
+    anotar: (nivel, mensaje, detalle) => anotar(nivel, 'actualizaciones', mensaje, detalle),
+    antesDeInstalar: () => { saliendo = true; }
+  });
+  actualizaciones.iniciar();
+  controlador.notificar();
+}
+
 // Lee los ajustes guardados y arma el almacén, las preferencias y el controlador del EQ
 async function prepararAjustes() {
   const rutaAjustes = path.join(app.getPath('userData'), 'ajustes-escritorio.json');
@@ -726,6 +1042,11 @@ async function prepararAjustes() {
     iniciales: almacen.leer('preferencias'),
     guardar: actuales => almacen.guardar('preferencias', actuales),
     alCambiar: aplicarPreferencias
+  });
+  control = crearControlDeAudio({
+    ayudante: () => audioDeWindows,
+    salidas: () => salidasDelAyudante,
+    alCambiar: () => { if (controlador) controlador.notificar(); }
   });
   controlador = crearControlador({
     apo: equalizerApo,
@@ -759,10 +1080,16 @@ function registrarErrores() {
 // Arranque de la app (una sola instancia: abrirla de nuevo muestra la ventana que ya está)
 function iniciar() {
   registrarErrores();
-  app.on('second-instance', () => mostrarVentana());
+  app.on('second-instance', (_evento, argv) => alAbrirOtraVez(argv));
+  // En macOS los enlaces y los archivos llegan por eventos en lugar de la línea de comandos
+  app.on('open-url', (evento, url) => { evento.preventDefault(); alAbrirOtraVez([process.execPath, url]); });
+  app.on('open-file', (evento, ruta) => { evento.preventDefault(); alAbrirOtraVez([process.execPath, ruta]); });
   app.on('before-quit', () => { saliendo = true; });
   app.on('will-quit', () => {
+    if (actualizaciones) actualizaciones.detener();
     globalShortcut.unregisterAll();
+    // Un formato sin confirmar vuelve al anterior antes de cerrar el ayudante
+    if (control) control.alSalir();
     if (audioDeWindows) audioDeWindows.detener();
   });
 
@@ -799,11 +1126,24 @@ function iniciar() {
       });
     }
     registrarAtajos();
+    registrarProtocolo();
+    if (process.platform === 'win32') {
+      const icono = nombre => nativeImage.createFromPath(path.join(__dirname, 'recursos', `miniatura-${nombre}.png`));
+      iconosMiniatura = { anterior: icono('anterior'), siguiente: icono('siguiente'), encendido: icono('encendido'), apagado: icono('apagado') };
+    }
 
-    // Arranca oculta solo si se pidió y hay un ícono en la bandeja para volver a abrirla
-    crearVentana(process.argv.includes(ARG_OCULTA) && Boolean(bandeja) && preferencias.valor('general.iniciarOculta'));
+    // Arranca oculta solo si se pidió, hay un ícono en la bandeja para volver a abrirla y no llegó un
+    // enlace o un archivo para mostrar
+    const inicio = leerArgumentos(process.argv);
+    const pideVentana = Boolean(inicio.enlace || inicio.archivo);
+    crearVentana(inicio.oculta && !pideVentana && Boolean(bandeja) && preferencias.valor('general.iniciarOculta'));
     controlador.notificar();
+    atenderArgumentos(process.argv);
+    for (const argv of argumentosEnEspera.splice(0)) alAbrirOtraVez(argv);
     iniciarDeteccionDeSalida();
+    prepararActualizaciones();
+    powerMonitor.on('resume', alVolverDelSistema);
+    powerMonitor.on('unlock-screen', alVolverDelSistema);
 
     app.on('activate', () => mostrarVentana());
   });

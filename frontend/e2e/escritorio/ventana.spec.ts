@@ -9,7 +9,7 @@ import { test, expect, _electron, type ElectronApplication } from '@playwright/t
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { RAIZ, entornoConLibrerias } from '../apoyo';
+import { RAIZ, entornoConLibrerias, fijarTamano } from '../apoyo';
 
 const CARPETA_APP = path.join(RAIZ, 'escritorio');
 const ELECTRON = path.join(CARPETA_APP, 'node_modules', 'electron', 'dist', process.platform === 'win32' ? 'electron.exe' : 'electron');
@@ -71,7 +71,8 @@ test('vuelve a abrir con el mismo tamaño, lugar y tema', async () => {
       width: Math.max(1024, Math.min(1180, pantalla.width - 120)),
       height: Math.max(680, Math.min(740, pantalla.height - 100))
     };
-    await app.evaluate(({ BrowserWindow }, limites) => BrowserWindow.getAllWindows()[0].setBounds(limites), destino);
+    // Si la pantalla es chica la app abrió maximizada: fijarTamano la saca de maximizada primero
+    await fijarTamano(app, destino.width, destino.height, destino.x, destino.y);
     await expect.poll(() => leerInterno().ventana?.ancho).toBe(destino.width);
     expect(leerInterno().ventana).toMatchObject({ alto: destino.height, maximizada: false });
 

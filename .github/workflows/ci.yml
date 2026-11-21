@@ -78,8 +78,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      # Se compila con el csc de .NET Framework 4 que trae Windows y se comprueba que conteste
+      # Se compila con el csc de .NET Framework 4 que trae Windows y se comprueba que conteste y que
+      # siga existiendo la función no documentada para cambiar la salida y el formato (IPolicyConfig)
       - name: Compilar el ayudante
         run: node nativo/compilar.js
       - name: Probar el ayudante
-        run: node nativo/probar.js
+        run: node nativo/probar.js --estricto

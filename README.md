@@ -2,13 +2,14 @@
 
 Asesor de audio para auriculares: armá tu cadena (fuente → amplificador → auricular), comprobá si la fuente alimenta bien al auricular, compará mediciones reales contra curvas objetivo, generá y escuchá ecualizaciones (AutoEQ) y llevalas a tu reproductor o a todo el sistema.
 
-Funciona como **aplicación web** y como **aplicación de escritorio** (Electron) con el mismo frontend. La de escritorio suma el EQ en todo Windows, con EQ automático al cambiar de auricular o DAC, ícono en la bandeja y un atajo para comparar con y sin EQ.
+Funciona como **aplicación web** y como **aplicación de escritorio** (Electron) con el mismo frontend. La de escritorio suma el EQ en todo Windows, con EQ automático al cambiar de auricular o DAC, el control de las salidas de audio (Dispositivos), ícono en la bandeja, atajos, enlaces `mixxmatch://`, archivos de EQ que se abren con doble clic, y un instalador que se actualiza solo.
 
 ## Documentación
 
 Toda la documentación está en [`docs/`](docs/README.md):
 
 - [Instalación y configuración](docs/instalacion-y-configuracion.md)
+- [Puesta en producción](docs/produccion.md)
 - [Arquitectura](docs/arquitectura.md)
 - [Estructura del código](docs/estructura-del-codigo.md)
 - [Componentes del frontend](docs/componentes-del-frontend.md)

@@ -1,7 +1,8 @@
 // =========================================================================
 // MIXXMATCH FRONTEND - LANDING (PÁGINA DE INICIO)
-// Presentación pública: portada, funciones del programa, comparación web/escritorio, sección
-// "Sobre mí" y accesos a crear cuenta o entrar. Incluye el selector de tema.
+// Presentación pública: portada, funciones del programa, comparación web/escritorio con la descarga
+// de la app (VITE_DESCARGA_URL), sección "Sobre mí" y accesos a crear cuenta o entrar. Incluye el
+// selector de tema.
 // =========================================================================
 
 import React, { useRef, useEffect, useState } from 'react';
@@ -15,6 +16,8 @@ import { motion } from 'motion/react';
 import { Link } from 'react-router';
 import { useTheme, THEMES } from '../components/ThemeProvider';
 import { authService, type Usuario } from '../../services/authService';
+import { useMenuDesplegable } from '../components/teclado';
+import { BallenaPixel } from '../components/BallenaPixel';
 
 // Une clases de Tailwind resolviendo conflictos
 function cn(...inputs: ClassValue[]) {
@@ -27,8 +30,31 @@ function cn(...inputs: ClassValue[]) {
 const FOTO_PORTADA = '/img/landing-auriculares.jpg';
 
 // Retrato del creador: copiá tu foto a frontend/public/img/desarrollador.jpg y poné aquí '/img/desarrollador.jpg'.
-// Mientras sea null se muestra un avatar con ícono.
+// Mientras sea null se muestra la ballena en pixel art (BallenaPixel).
 const FOTO_DESARROLLADOR: string | null = null;
+
+// Página de descarga de la app de escritorio (VITE_DESCARGA_URL, solo https). Sin ella, la sección de
+// descarga dice que la app llega pronto en lugar de mostrar un botón que no lleva a ningún lado.
+export function urlDeDescarga(valor: string | undefined): string | null {
+  if (!valor) return null;
+  try {
+    const url = new URL(valor);
+    return url.protocol === 'https:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+const DESCARGA_URL = urlDeDescarga(import.meta.env.VITE_DESCARGA_URL);
+
+// Qué tiene cada versión, para la comparación (texto, en la web, en la app de escritorio)
+const COMPARACION: [string, boolean, boolean][] = [
+  ['Catálogo, Sinergia, EQ y AutoEQ', true, true],
+  ['Sin instalar nada', true, false],
+  ['EQ en todo Windows con Equalizer APO', false, true],
+  ['EQ automático al cambiar de auricular o DAC', false, true],
+  ['Volumen y formato de tus salidas de audio', false, true],
+  ['Bandeja, atajos y mini ventana', false, true]
+];
 
 // =========================================================================
 // COMPONENTE PRINCIPAL
@@ -37,6 +63,10 @@ export function Landing() {
   const { themeId, setThemeId } = useTheme();
   const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const botonTemas = useRef<HTMLButtonElement>(null);
+  const itemsTemas = useRef<HTMLDivElement>(null);
+  // Teclado del menú de temas: flechas para recorrerlo y Escape para cerrarlo
+  useMenuDesplegable(isThemeMenuOpen, () => setIsThemeMenuOpen(false), botonTemas, itemsTemas);
   const [usuario, setUsuario] = useState<Usuario | null>(null);
 
   useEffect(() => {
@@ -59,6 +89,11 @@ export function Landing() {
       el.scrollIntoView({ behavior: 'smooth' });
     }
   };
+
+  // Un link a /#descargar (por ejemplo, desde "Abrir en la app") lleva a la sección de descarga
+  useEffect(() => {
+    if (window.location.hash === '#descargar') document.getElementById('descargar')?.scrollIntoView();
+  }, []);
 
   return (
     <>
@@ -117,12 +152,15 @@ export function Landing() {
             {/* Selector de Tema Dinámico */}
             <div className="relative flex items-center" ref={menuRef}>
               <button
+                ref={botonTemas}
                 onClick={() => setIsThemeMenuOpen(!isThemeMenuOpen)}
+                aria-haspopup="menu"
+                aria-expanded={isThemeMenuOpen}
                 className={cn(
                   "p-2.5 rounded-full transition-all duration-300 hover:scale-110 flex items-center justify-center",
                   "bg-[var(--c-card-bg)] hover:bg-[var(--c-card-bg-hover)] text-[var(--c-primary)] shadow-sm border border-[var(--c-border)]"
                 )}
-                aria-label="Toggle Theme"
+                aria-label="Cambiar el tema"
               >
                 <Palette className="w-5 h-5" />
               </button>
@@ -133,24 +171,29 @@ export function Landing() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   className="absolute right-0 top-full mt-3 p-2 bg-[var(--c-card-bg)] border border-[var(--c-border)] shadow-xl rounded-2xl w-56 z-50 flex flex-col gap-1"
                 >
-                  <p className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-[var(--c-text-muted)] border-b border-[var(--c-border)] mb-1">
+                  <p id="titulo-temas" className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-[var(--c-text-muted)] border-b border-[var(--c-border)] mb-1">
                     Temas Oficiales
                   </p>
-                  {THEMES.map(t => (
-                    <button 
-                      key={t.id} 
-                      onClick={() => { setThemeId(t.id); setIsThemeMenuOpen(false); }}
-                      className={cn(
-                        "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors",
-                        themeId === t.id 
-                          ? "bg-[var(--c-primary-light)] text-[var(--c-primary)]" 
-                          : "hover:bg-[var(--c-card-bg-hover)] text-[var(--c-text)] hover:text-[var(--c-primary)]"
-                      )}
-                    >
-                      <div className="w-4 h-4 rounded-full border border-black/10 shadow-inner" style={{ backgroundColor: t.hex }} />
-                      {t.name}
-                    </button>
-                  ))}
+                  <div ref={itemsTemas} role="menu" aria-labelledby="titulo-temas" className="flex flex-col gap-1">
+                    {THEMES.map(t => (
+                      <button 
+                        key={t.id} 
+                        role="menuitemradio"
+                        aria-checked={themeId === t.id}
+                        tabIndex={-1}
+                        onClick={() => { setThemeId(t.id); setIsThemeMenuOpen(false); botonTemas.current?.focus(); }}
+                        className={cn(
+                          "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors",
+                          themeId === t.id 
+                            ? "bg-[var(--c-primary-light)] text-[var(--c-primary)]" 
+                            : "hover:bg-[var(--c-card-bg-hover)] text-[var(--c-text)] hover:text-[var(--c-primary)]"
+                        )}
+                      >
+                        <div className="w-4 h-4 rounded-full border border-black/10 shadow-inner" style={{ backgroundColor: t.hex }} />
+                        {t.name}
+                      </button>
+                    ))}
+                  </div>
                 </motion.div>
               )}
             </div>
@@ -215,7 +258,7 @@ export function Landing() {
                 "bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] border border-[var(--c-primary-light)]"
               )}>
                 <Sparkles className="w-4 h-4 text-[var(--c-accent)]" />
-                NMIXX v1.0
+                MixxMatch 1.0
               </div>
               <h1 className="text-5xl md:text-7xl font-extrabold leading-[1.15] tracking-tight mb-6">
                 Tu música, <br />
@@ -237,7 +280,7 @@ export function Landing() {
                 )}>
                   Explorar App Web
                 </Link>
-                <button className={cn(
+                <button type="button" onClick={() => scrollTo('descargar')} className={cn(
                   "flex items-center justify-center gap-2 px-8 py-4 rounded-2xl font-bold transition-all duration-300 hover:-translate-y-1",
                   "bg-[var(--c-card-bg)] hover:bg-[var(--c-card-bg-hover)] text-[var(--c-text)] shadow-sm border border-[var(--c-border)] hover:shadow-md"
                 )}>
@@ -346,16 +389,12 @@ export function Landing() {
                 </div>
                 
                 <ul className="space-y-5">
-                  <ComparisonItem text="Acceso rápido y sin instalación" active={true} />
-                  <ComparisonItem text="Explorar perfiles" active={true} />
-                  <ComparisonItem text="Ecualización a nivel de Windows/Mac" active={false} />
-                  <ComparisonItem text="Control nativo de DAC por USB" active={false} />
-                  <ComparisonItem text="Modo Audio Bit-Perfect" active={false} />
+                  {COMPARACION.map(([texto, enWeb]) => <ComparisonItem key={texto} text={texto} active={enWeb} />)}
                 </ul>
               </div>
 
-              {/* Tarjeta Versión Escritorio */}
-              <div className={cn(
+              {/* Tarjeta Versión Escritorio (con la descarga) */}
+              <div id="descargar" className={cn(
                 "p-10 rounded-[2.5rem] relative overflow-hidden transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl",
                 "bg-[var(--c-card-bg)] border border-[var(--c-primary-light)]"
               )} style={{ boxShadow: `0 20px 60px var(--c-shadow)` }}>
@@ -376,19 +415,21 @@ export function Landing() {
                 </div>
                 
                 <ul className="space-y-5">
-                  <ComparisonItem text="Acceso rápido y sin instalación" active={true} highlight={true} />
-                  <ComparisonItem text="Explorar perfiles" active={true} highlight={true} />
-                  <ComparisonItem text="Ecualización a nivel de Windows/Mac" active={true} highlight={true} />
-                  <ComparisonItem text="Control nativo de DAC por USB" active={true} highlight={true} />
-                  <ComparisonItem text="Modo Audio Bit-Perfect" active={true} highlight={true} />
+                  {COMPARACION.map(([texto, , enEscritorio]) => <ComparisonItem key={texto} text={texto} active={enEscritorio} highlight={enEscritorio} />)}
                 </ul>
 
-                <button className={cn(
-                  "w-full mt-10 py-4 rounded-2xl font-bold transition-all duration-300 hover:scale-[1.02]",
-                  "bg-[var(--c-primary-light)] hover:opacity-80 text-[var(--c-primary-dark)] shadow-sm border border-[var(--c-primary-light)]"
-                )}>
-                  Descárgala Gratis
-                </button>
+                {DESCARGA_URL ? (
+                  <a href={DESCARGA_URL} target="_blank" rel="noopener noreferrer" className={cn(
+                    "w-full mt-10 py-4 rounded-2xl font-bold transition-all duration-300 hover:scale-[1.02] flex items-center justify-center gap-2",
+                    "bg-[var(--c-primary-light)] hover:opacity-80 text-[var(--c-primary-dark)] shadow-sm border border-[var(--c-primary-light)]"
+                  )}>
+                    <Download className="w-5 h-5" aria-hidden="true" /> Descargala gratis para Windows
+                  </a>
+                ) : (
+                  <p className="w-full mt-10 py-4 rounded-2xl font-bold text-center bg-[var(--c-bg)] text-[var(--c-text-muted)] border border-[var(--c-border)]" data-testid="descarga-pronto">
+                    Muy pronto para Windows 10 y 11
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -420,13 +461,13 @@ export function Landing() {
                 ) : (
                   <div
                     role="img"
-                    aria-label="Avatar del desarrollador"
+                    aria-label="Ballena en pixel art, el logo del desarrollador"
                     className={cn(
                       "relative w-full h-full flex items-center justify-center rounded-[2rem] md:rounded-full border-[6px] transition-transform duration-500 group-hover:scale-105",
                       "border-[var(--c-card-bg)] shadow-xl bg-[var(--c-primary-light)] text-[var(--c-primary)]"
                     )}
                   >
-                    <Headphones className="w-20 h-20 md:w-28 md:h-28" strokeWidth={1.5} />
+                    <BallenaPixel className="w-[155px] md:w-[186px] h-auto" />
                   </div>
                 )}
               </div>

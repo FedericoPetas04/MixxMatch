@@ -79,6 +79,9 @@ describe('definición de los ajustes', () => {
     const inicio = SECCIONES[0].ajustes.seccionInicial;
     expect(opcionesDe(inicio, 'web').map(o => o.valor)).not.toContain('inicio');
     expect(opcionesDe(inicio, 'escritorio').map(o => o.valor)).toContain('sistema');
+    // La misma opción cambia de nombre según la plataforma
+    expect(opcionesDe(inicio, 'web').find(o => o.valor === 'desktop')?.etiqueta).toBe('Panel DAC');
+    expect(opcionesDe(inicio, 'escritorio').find(o => o.valor === 'desktop')?.etiqueta).toBe('Dispositivos');
     // Lo que no es de la web se descarta al leer
     expect(normalizar({ atajos: { alternarEq: null }, apariencia: { barraPlegada: true, tema: 'lily' } }, 'web').apariencia).toEqual({ tema: 'lily', escala: 100, densidad: 'comoda', movimiento: 'sistema' });
   });

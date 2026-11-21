@@ -118,6 +118,13 @@ const TIPO_DESDE_APO: Record<string, PEQBand['type']> = {
 // Mismos límites que valida el backend (backend/utils/validaciones.js)
 export const MAX_BANDAS = 20;
 
+// ¿La banda está dentro de lo que acepta MixxMatch? (frecuencia audible, ±24 dB y Q entre 0 y 20)
+export function bandaValida(banda: Pick<PEQBand, 'frequency' | 'gain' | 'q_factor'>): boolean {
+  return Number.isFinite(banda.frequency) && banda.frequency >= FREQ_MIN && banda.frequency <= FREQ_MAX
+    && Number.isFinite(banda.gain) && Math.abs(banda.gain) <= 24
+    && Number.isFinite(banda.q_factor) && banda.q_factor > 0 && banda.q_factor <= 20;
+}
+
 // Bandas leídas de un texto importado, con preamp y avisos
 export interface ResultadoImportacion {
   bandas: PEQBand[];
@@ -154,9 +161,7 @@ export function importarTextoEq(texto: string): ResultadoImportacion {
       gain: Math.round(Number(m[3]) * 100) / 100,
       q_factor: m[4] ? Number(m[4]) : 0.71
     };
-    const valida = banda.frequency >= FREQ_MIN && banda.frequency <= FREQ_MAX
-      && Math.abs(banda.gain) <= 24 && banda.q_factor > 0 && banda.q_factor <= 20;
-    if (!valida || bandas.length >= MAX_BANDAS) { descartadas++; continue; }
+    if (!bandaValida(banda) || bandas.length >= MAX_BANDAS) { descartadas++; continue; }
     bandas.push(banda);
   }
 

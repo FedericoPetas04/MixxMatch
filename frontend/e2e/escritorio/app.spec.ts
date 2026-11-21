@@ -12,7 +12,7 @@ import { test, expect, _electron, type ElectronApplication, type Page } from '@p
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { RAIZ, api, entornoConLibrerias, leerUsuario } from '../apoyo';
+import { RAIZ, api, entornoConLibrerias, fijarTamano, leerUsuario } from '../apoyo';
 
 const CARPETA_APP = path.join(RAIZ, 'escritorio');
 const ELECTRON = path.join(CARPETA_APP, 'node_modules', 'electron', 'dist', process.platform === 'win32' ? 'electron.exe' : 'electron');
@@ -65,6 +65,8 @@ test.beforeAll(async () => {
   });
   ventana = await app.firstWindow();
   await ventana.waitForLoadState('domcontentloaded');
+  // Los tests de la disposición cuentan con una ventana de 1440 × 900, sea cual sea la pantalla
+  await fijarTamano(app);
 });
 
 // Deja la sesión del usuario de prueba, como si hubiera iniciado sesión, y recarga la app
@@ -157,7 +159,7 @@ test('carga el frontend desde app://mixxmatch con el puente nativo', async () =>
   }));
   expect(puente.version).toBe('1.0.0');
   expect(puente.funciones).toEqual(expect.arrayContaining([
-    'aplicarEqSistema', 'quitarEqSistema', 'estadoEqSistema', 'obtenerEstadoDac',
+    'aplicarEqSistema', 'quitarEqSistema', 'estadoEqSistema', 'audio',
     'estadoApp', 'alCambiarEstadoApp', 'usarPerfilGuardado', 'encenderEq', 'asignarPerfilASalida', 'configurarApp',
     'capacidades', 'preferencias', 'diagnostico', 'ventana'
   ]));
@@ -170,6 +172,8 @@ test('carga el frontend desde app://mixxmatch con el puente nativo', async () =>
   });
   // Sin acceso a Node desde la página
   expect(await ventana.evaluate(() => typeof (window as any).require)).toBe('undefined');
+  // La simulación del Panel DAC ya no existe en el puente
+  expect(puente.funciones).not.toContain('obtenerEstadoDac');
 });
 
 test('la política de seguridad solo deja correr el código de la app y conectarse a la API', async () => {
@@ -200,7 +204,7 @@ test('la política de seguridad solo deja correr el código de la app y conectar
 test('las preferencias se cambian por el puente, se validan y quedan guardadas', async () => {
   const leerArchivo = leerAjustes;
   const inicial = await ventana.evaluate(() => window.mixxmatchEscritorio!.preferencias.leer());
-  expect(Object.keys(inicial)).toEqual(['general', 'apariencia', 'graficos', 'audio', 'atajos', 'privacidad', 'avanzado']);
+  expect(Object.keys(inicial)).toEqual(['general', 'apariencia', 'graficos', 'audio', 'atajos', 'notificaciones', 'actualizaciones', 'privacidad', 'avanzado']);
   expect(inicial).toMatchObject({ audio: { eqAutomatico: true }, atajos: { alternarEq: 'Ctrl+Alt+F9' } });
 
   // El cambio llega al estado del EQ del sistema y al aviso de preferencias
@@ -307,8 +311,18 @@ test('la barra lateral lleva a cada sección, se pliega y recuerda cómo quedó,
   await ventana.goto('app://mixxmatch/dashboard');
   const lateral = ventana.getByTestId('barra-lateral');
   await expect(secciones().getByRole('button')).toHaveText([
-    'Inicio', 'Catálogo', 'Sinergia', 'Ecualizar', 'Comparar curvas', 'Probá antes de comprar', 'EQ del sistema', 'Fuentes Hi-Res', 'Panel DAC'
+    'Inicio', 'Catálogo', 'Sinergia', 'Ecualizar', 'Comparar curvas', 'Probá antes de comprar', 'EQ del sistema', 'Fuentes Hi-Res', 'Dispositivos'
   ]);
+
+  // Sin el ayudante de audio (acá las salidas salen de un archivo), Dispositivos las lista y explica
+  // que no se pueden controlar; no deja controles que no hacen nada
+  await secciones().getByRole('button', { name: 'Dispositivos' }).click();
+  await expect(ventana).toHaveTitle('Dispositivos · MixxMatch');
+  await expect(ventana.getByTestId('dispositivos-sin-control')).toBeVisible();
+  await expect(ventana.getByRole('listitem', { name: AURICULARES.nombre })).toContainText('Predeterminada');
+  await expect(ventana.getByRole('slider')).toHaveCount(0);
+  await expect(ventana.getByRole('button', { name: 'Usar como predeterminada' })).toHaveCount(0);
+  await ventana.goBack();
 
   // Cada vista de Ajustar sonido es un ítem: no se repite el selector de vistas de la web
   await secciones().getByRole('button', { name: 'Comparar curvas' }).click();
@@ -407,7 +421,7 @@ test('Configuración: cada ajuste se guarda y se aplica al instante, con búsque
   await expect(ventana.getByTestId('pantalla-actual')).toHaveText('Configuración');
   await expect(ventana.getByTestId('barra-lateral').getByRole('button', { name: 'Configuración' })).toHaveAttribute('aria-current', 'page');
   await expect(ventana.getByRole('navigation', { name: 'Secciones', exact: true }).locator('[aria-current="page"]')).toHaveCount(0);
-  await expect(secciones.getByRole('button')).toHaveText(['General', 'Apariencia', 'Gráficos', 'Audio y EQ', 'Atajos', 'Cuenta y respaldo', 'Privacidad', 'Avanzado', 'Acerca de']);
+  await expect(secciones.getByRole('button')).toHaveText(['General', 'Apariencia', 'Gráficos', 'Audio y EQ', 'Dispositivos', 'Atajos', 'Notificaciones', 'Cuenta y respaldo', 'Privacidad', 'Avanzado', 'Acerca de']);
 
   // General: lo exclusivo de escritorio está y se guarda en la PC
   await config.getByLabel('Al cerrar la ventana').selectOption({ label: 'Salir de MixxMatch' });
@@ -503,6 +517,8 @@ test('Configuración: cada ajuste se guarda y se aplica al instante, con búsque
   // Acerca de y privacidad
   await secciones.getByRole('button', { name: 'Acerca de' }).click();
   await expect(ventana.getByTestId('acerca-version')).toContainText('MixxMatch 1.0.0');
+  // Esta copia (sin instalar) no busca actualizaciones: Acerca de dice por qué y la sección no aparece
+  await expect(ventana.getByTestId('acerca-actualizaciones')).toHaveText('Actualizaciones: Las actualizaciones automáticas son de la app instalada para Windows.');
   await secciones.getByRole('button', { name: 'Privacidad' }).click();
   await expect(ventana.getByTestId('privacidad-texto')).toContainText('no envía datos de uso');
   // Con el registro local apagado, un error de la ventana no se anota

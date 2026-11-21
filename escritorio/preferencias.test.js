@@ -26,9 +26,14 @@ function preparar(iniciales) {
 test('cada preferencia del esquema tiene un valor inicial válido', () => {
   const iniciales = preferenciasIniciales();
   assert.deepEqual(dos(iniciales), { audio: { eqAutomatico: true }, atajos: { alternarEq: ATAJOS[0] } });
-  assert.deepEqual(Object.keys(iniciales), ['general', 'apariencia', 'graficos', 'audio', 'atajos', 'privacidad', 'avanzado']);
+  assert.deepEqual(Object.keys(iniciales), ['general', 'apariencia', 'graficos', 'audio', 'atajos', 'notificaciones', 'actualizaciones', 'privacidad', 'avanzado']);
   assert.equal(iniciales.apariencia.tema, 'sistema');
   assert.equal(iniciales.avanzado.apiUrl, null);
+  assert.equal(iniciales.avanzado.aceleracion, true);
+  // Avisos: el cambio de perfil del EQ automático y los errores sí; el cambio de salida y el sonido, no
+  assert.deepEqual(iniciales.notificaciones, { cambioSalida: false, perfilAutomatico: true, errores: true, sonido: false });
+  // Actualizaciones automáticas, solo versiones estables
+  assert.deepEqual(iniciales.actualizaciones, { automaticas: true, canal: 'estable' });
   assert.deepEqual(Object.keys(iniciales), Object.keys(ESQUEMA));
   assert.deepEqual(normalizarPreferencias(iniciales), iniciales);
 });

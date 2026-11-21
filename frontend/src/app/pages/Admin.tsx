@@ -12,6 +12,7 @@ import { Activity, ArrowLeft, Headphones, Zap, Target, FolderHeart, Terminal, Sh
 import { authService } from '../../services/authService';
 import { adminService, type ResumenAdmin } from '../../services/adminService';
 import { cn } from '../components/ui/utils';
+import { Pestanas, propsDePanel } from '../components/Pestanas';
 import { GestorEquipos } from './admin/GestorEquipos';
 import { GestorCurvas } from './admin/GestorCurvas';
 import { GestorPerfiles } from './admin/GestorPerfiles';
@@ -92,24 +93,21 @@ export function Admin() {
           </div>
         )}
 
-        <nav role="tablist" aria-label="Secciones de administración" className="flex gap-2 overflow-x-auto hide-scrollbar py-1">
-          {SECCIONES.map(s => (
-            <button
-              key={s.id}
-              role="tab"
-              aria-selected={seccion === s.id}
-              onClick={() => setSearchParams({ seccion: s.id })}
-              className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-full font-bold text-xs transition-all whitespace-nowrap",
-                seccion === s.id ? "bg-[var(--c-primary)] text-white shadow-md" : "bg-[var(--c-card-bg)] border border-[var(--c-border)] text-[var(--c-text-muted)] hover:text-[var(--c-text)]"
-              )}
-            >
-              <s.icon className="w-4 h-4" aria-hidden="true" /> {s.label}
-            </button>
-          ))}
-        </nav>
+        <Pestanas
+          como="nav"
+          prefijo="admin"
+          etiqueta="Secciones de administración"
+          pestanas={SECCIONES}
+          activa={seccion}
+          alElegir={id => setSearchParams({ seccion: id })}
+          className="flex gap-2 overflow-x-auto hide-scrollbar py-1"
+          clase={elegida => cn(
+            "flex items-center gap-2 px-4 py-2 rounded-full font-bold text-xs transition-all whitespace-nowrap",
+            elegida ? "bg-[var(--c-primary)] text-white shadow-md" : "bg-[var(--c-card-bg)] border border-[var(--c-border)] text-[var(--c-text-muted)] hover:text-[var(--c-text)]"
+          )}
+        />
 
-        <motion.div key={seccion} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} role="tabpanel">
+        <motion.div key={seccion} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} {...propsDePanel('admin', seccion)}>
           {seccion === 'auriculares' && <GestorEquipos tipo="headphones" />}
           {seccion === 'fuentes' && <GestorEquipos tipo="sources" />}
           {seccion === 'curvas' && <GestorCurvas />}

@@ -13,7 +13,7 @@ describe('itemsDeNavegacion', () => {
     expect(items.map(i => i.label)).toEqual([
       'Inicio', 'Catálogo', 'Sinergia',
       'Ecualizar', 'Comparar curvas', 'Probá antes de comprar', 'EQ del sistema',
-      'Fuentes Hi-Res', 'Panel DAC'
+      'Fuentes Hi-Res', 'Dispositivos'
     ]);
     expect(items.find(i => i.label === 'EQ del sistema')).toMatchObject({ tab: 'ajustar', vista: 'sistema', grupo: 'ajustar' });
     // Los ids no se repiten y cada ítem cae en un grupo que existe
@@ -26,6 +26,9 @@ describe('itemsDeNavegacion', () => {
     expect(etiquetas).not.toContain('Inicio');
     expect(etiquetas).not.toContain('EQ del sistema');
     expect(etiquetas).toContain('Ecualizar');
+    // La misma sección es el Panel DAC en la web y Dispositivos en la app
+    expect(etiquetas.at(-1)).toBe('Panel DAC');
+    expect(etiquetas).not.toContain('Dispositivos');
   });
 });
 

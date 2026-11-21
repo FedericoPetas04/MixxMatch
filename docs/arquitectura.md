@@ -19,7 +19,7 @@ flowchart LR
 | Frontend | `frontend/` | 5173 (Vite) | SPA en React + TypeScript. La URL de la API sale de `VITE_API_URL` |
 | Backend | `backend/` | 3000 (`PORT`) | API REST en JSON con Express 5 |
 | Base de datos | `database/` | 5432 (`DB_PORT`) | PostgreSQL 16. La app entra con un rol sin privilegios de administrador |
-| App de escritorio | `escritorio/` | — | Electron: carga el mismo frontend y expone funciones nativas (EQ del sistema, EQ automático por salida, bandeja y atajo). Ver [App de escritorio](app-de-escritorio.md) |
+| App de escritorio | `escritorio/` | — | Electron: carga el mismo frontend y expone funciones nativas (EQ del sistema, EQ automático por salida, salidas de audio de Windows con volumen y formato, bandeja y atajos). Ver [App de escritorio](app-de-escritorio.md) |
 | Importador | `backend/scripts/importarDatos/` | — | Descarga y carga el catálogo desde datos abiertos. Ver [Datos del catálogo](datos-del-catalogo.md) |
 
 ## Flujo de un pedido
@@ -84,7 +84,7 @@ sequenceDiagram
    - Cambia la contraseña y cierra todas las sesiones.
 3. El token viaja en el **fragmento** de la URL (`#`): el navegador no lo manda a ningún servidor y la página lo borra de la barra de direcciones al leerlo.
 
-El email sale por SMTP (`backend/utils/email.js`). Sin `SMTP_HOST`, en desarrollo el link se muestra en la consola del backend; con `NODE_ENV=production`, nunca.
+El email sale por SMTP (`backend/utils/email.js`). Sin `SMTP_HOST`, en desarrollo el link se muestra en la consola del backend; con `NODE_ENV=production`, nunca. Al arrancar, el backend revisa la configuración y prueba la conexión sin enviar nada; los errores del servidor de email quedan en el registro explicados en castellano, sin la contraseña. Cómo configurarlo: [Email de recuperación de contraseña](instalacion-y-configuracion.md#email-de-recuperación-de-contraseña).
 
 ### En el frontend
 - **Sin conexión:** cada lectura que sale bien queda copiada en el navegador (IndexedDB, `services/cache.ts`); si el servidor no responde, se muestra la última copia avisando de qué fecha es. Solo lectura: lo que se quiere guardar falla con un mensaje claro. Las copias de la cuenta se borran al cerrar la sesión.
@@ -109,4 +109,5 @@ El email sale por SMTP (`backend/utils/email.js`). Sin `SMTP_HOST`, en desarroll
 | App de escritorio aislada: `contextIsolation`, `sandbox`, sin Node en la página, navegación solo dentro de la app | `escritorio/main.js` |
 | App de escritorio con CSP (solo corre el código del build y solo se conecta a la API) y con cada pedido de la ventana validado | `escritorio/csp.js`, `puente.js` y `validar.js` |
 | Registro de errores de la app de escritorio solo local y sin datos personales | `escritorio/registro.js` |
+| Ayudante de audio con pedidos de una lista cerrada, solo sobre salidas que él mismo listó y con datos validados antes de mandarlos; la interfaz no documentada de Windows se comprueba al arrancar y el formato nuevo vuelve solo si no se confirma | `escritorio/audioDeWindows.js`, `controlDeAudio.js` y `nativo/MixxMatchAudio.cs` |
 | Logs sin datos sensibles: sin query string ni contraseñas (el link de recuperación solo se muestra en desarrollo sin SMTP) | Middleware de log y controladores |

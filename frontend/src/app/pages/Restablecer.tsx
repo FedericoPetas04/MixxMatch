@@ -46,7 +46,7 @@ export function Restablecer() {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-4 relative overflow-hidden bg-[var(--c-bg)]">
+    <main className="min-h-screen w-full flex items-center justify-center p-4 relative overflow-hidden bg-[var(--c-bg)]">
       <Toaster position="bottom-right" richColors />
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full blur-[140px] bg-[var(--c-secondary-light)] opacity-60 pointer-events-none" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full blur-[140px] bg-[var(--c-primary-light)] opacity-60 pointer-events-none" />
@@ -143,6 +143,6 @@ export function Restablecer() {
           </form>
         )}
       </motion.div>
-    </div>
+    </main>
   );
 }

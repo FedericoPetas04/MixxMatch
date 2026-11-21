@@ -36,7 +36,7 @@ export function SourcesTab() {
               <div className="flex items-center gap-3">
                 <span className="text-3xl">{srv.logo}</span>
                 <div>
-                  <h3 className="font-extrabold text-base">{srv.name}</h3>
+                  <h2 className="font-extrabold text-base">{srv.name}</h2>
                   <p className="text-xs text-[var(--c-text-muted)] font-semibold">{srv.format}</p>
                 </div>
               </div>

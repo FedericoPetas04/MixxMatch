@@ -14,6 +14,7 @@
 // =========================================================================
 
 const fs = require('node:fs/promises');
+const fsSincronico = require('node:fs');
 const path = require('node:path');
 const { normalizarPreferencias } = require('./preferencias');
 const { normalizarVentana, normalizarTema, normalizarMini } = require('./estadoVentana');
@@ -147,6 +148,19 @@ async function leerDocumento(ruta) {
   return { documento: normalizarDocumento(crudo), origen: 'actual' };
 }
 
+// Una preferencia leída antes de que arranque Electron (la aceleración por hardware se decide antes de
+// abrir cualquier ventana, y el almacén se arma después). Sin archivo o con uno dañado, el valor inicial.
+function preferenciaAlArrancar(ruta, seccion, clave) {
+  let crudo = null;
+  try {
+    crudo = JSON.parse(fsSincronico.readFileSync(ruta, 'utf8'));
+    if (!crudo || typeof crudo !== 'object' || Array.isArray(crudo)) crudo = null;
+  } catch {
+    crudo = null;
+  }
+  return normalizarDocumento(crudo).preferencias[seccion][clave];
+}
+
 // Guarda el documento en un archivo temporal y lo renombra: nunca queda a medio escribir
 async function guardarDocumento(ruta, documento) {
   await fs.mkdir(path.dirname(ruta), { recursive: true });
@@ -189,6 +203,7 @@ module.exports = {
   normalizarInterno,
   normalizarDocumento,
   leerDocumento,
+  preferenciaAlArrancar,
   guardarDocumento,
   crearAlmacen
 };

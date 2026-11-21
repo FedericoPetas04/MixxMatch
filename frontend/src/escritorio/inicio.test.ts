@@ -8,8 +8,9 @@ import { describe, expect, it } from 'vitest';
 import { type EstadoAppEscritorio, type SalidaAudio } from '../plataforma/plataforma';
 import { chequeosApo, pasosPendientes, textoPreamp, ultimosPerfiles } from './inicio';
 
-const AURICULARES: SalidaAudio = { id: '{a}', nombre: 'Auriculares (USB DAC)', tipo: 'auriculares', apo: true };
-const PARLANTES: SalidaAudio = { id: '{p}', nombre: 'Parlantes (Realtek)', tipo: 'parlantes', apo: false };
+const SIN_DATOS = { formato: null, volumen: null, silencio: null };
+const AURICULARES: SalidaAudio = { id: '{a}', nombre: 'Auriculares (USB DAC)', tipo: 'auriculares', apo: true, ...SIN_DATOS };
+const PARLANTES: SalidaAudio = { id: '{p}', nombre: 'Parlantes (Realtek)', tipo: 'parlantes', apo: false, ...SIN_DATOS };
 
 // Estado de la app con todo en orden; cada test cambia lo que le interesa
 function estado(cambios: Partial<EstadoAppEscritorio> = {}): EstadoAppEscritorio {
@@ -33,6 +34,8 @@ function estado(cambios: Partial<EstadoAppEscritorio> = {}): EstadoAppEscritorio
     miniAbierta: false,
     primerArranquePendiente: false,
     ultimoError: null,
+    audio: { control: true, cambios: true, motivoCambios: null, formatoPendiente: null, ultimoError: null },
+    actualizaciones: null,
     ...cambios
   };
 }

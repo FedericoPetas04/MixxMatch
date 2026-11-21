@@ -11,6 +11,7 @@ import { type CatalogItem } from '../../../services/catalogService';
 import { cn } from '../../components/ui/utils';
 import { EsqueletoSeccion } from '../../components/Estados';
 import { VISTAS_VISIBLES, type VistaAjuste } from './secciones';
+import { Pestanas, propsDePanel } from '../../components/Pestanas';
 
 const ProfilesTab = lazy(() => import('./ProfilesTab').then(m => ({ default: m.ProfilesTab })));
 const CurvesTab = lazy(() => import('./CurvesTab').then(m => ({ default: m.CurvesTab })));
@@ -35,55 +36,54 @@ export function AjustarSonidoTab({ vista, setVista, usuario, catalog, inventory,
   return (
     <div className="space-y-6">
       {conSelector && <div className="flex overflow-x-auto hide-scrollbar">
-        <div className="flex p-1 rounded-2xl bg-[var(--c-card-bg)] border border-[var(--c-border)] shrink-0" role="tablist" aria-label="Ajustar sonido">
-          {VISTAS_VISIBLES.map(v => (
-            <button
-              key={v.id}
-              role="tab"
-              aria-selected={vista === v.id}
-              onClick={() => setVista(v.id)}
-              className={cn(
-                'px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap',
-                vista === v.id ? 'bg-[var(--c-primary)] text-white shadow-sm' : 'text-[var(--c-text-muted)] hover:text-[var(--c-text)]'
-              )}
-            >
-              <v.icon className="w-3.5 h-3.5" aria-hidden="true" /> {v.label}
-            </button>
-          ))}
-        </div>
+        <Pestanas
+          prefijo="ajustar"
+          etiqueta="Ajustar sonido"
+          pestanas={VISTAS_VISIBLES}
+          activa={vista}
+          alElegir={setVista}
+          className="flex p-1 rounded-2xl bg-[var(--c-card-bg)] border border-[var(--c-border)] shrink-0"
+          claseIcono="w-3.5 h-3.5"
+          clase={elegida => cn(
+            'px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap',
+            elegida ? 'bg-[var(--c-primary)] text-white shadow-sm' : 'text-[var(--c-text-muted)] hover:text-[var(--c-text)]'
+          )}
+        />
       </div>}
 
-      <Suspense fallback={<EsqueletoSeccion />}>
-        {vista === 'ecualizar' && (
-          <ProfilesTab
-            usuario={usuario}
-            catalog={catalog}
-            selectedHpId={selectedHpId}
-            setSelectedHpId={setSelectedHpId}
-            selectedSrcId={selectedSrcId}
-          />
-        )}
-        {vista === 'comparar' && <CurvesTab catalog={catalog} selectedHpId={selectedHpId} />}
-        {vista === 'probar' && (
-          <ProbarAntesTab
-            usuario={usuario}
-            catalog={catalog}
-            inventory={inventory}
-            selectedHpId={selectedHpId}
-            selectedSrcId={selectedSrcId}
-            onIrAEcualizar={() => setVista('ecualizar')}
-          />
-        )}
-        {vista === 'sistema' && (
-          <EqSistemaTab
-            onIrAEcualizar={() => setVista('ecualizar')}
-            usuario={usuario}
-            catalog={catalog}
-            inventory={inventory}
-            selectedHpId={selectedHpId}
-          />
-        )}
-      </Suspense>
+      <div {...(conSelector ? propsDePanel('ajustar', vista) : {})}>
+        <Suspense fallback={<EsqueletoSeccion />}>
+          {vista === 'ecualizar' && (
+            <ProfilesTab
+              usuario={usuario}
+              catalog={catalog}
+              selectedHpId={selectedHpId}
+              setSelectedHpId={setSelectedHpId}
+              selectedSrcId={selectedSrcId}
+            />
+          )}
+          {vista === 'comparar' && <CurvesTab catalog={catalog} selectedHpId={selectedHpId} />}
+          {vista === 'probar' && (
+            <ProbarAntesTab
+              usuario={usuario}
+              catalog={catalog}
+              inventory={inventory}
+              selectedHpId={selectedHpId}
+              selectedSrcId={selectedSrcId}
+              onIrAEcualizar={() => setVista('ecualizar')}
+            />
+          )}
+          {vista === 'sistema' && (
+            <EqSistemaTab
+              onIrAEcualizar={() => setVista('ecualizar')}
+              usuario={usuario}
+              catalog={catalog}
+              inventory={inventory}
+              selectedHpId={selectedHpId}
+            />
+          )}
+        </Suspense>
+      </div>
     </div>
   );
 }

@@ -1,12 +1,14 @@
 // =========================================================================
 // MIXXMATCH FRONTEND - DASHBOARD: MODALES
 // Recomendador, Mis setups, equipo propio y Mi Cuenta. Se abren y cierran con el estado de
-// useDashboard y cada uno se descarga recién cuando se abre.
+// useDashboard y cada uno se descarga recién cuando se abre. También va acá la apertura de archivos
+// de EQ (arrastrar a la ventana) y, en la app de escritorio, de enlaces y archivos del sistema.
 // =========================================================================
 
 import React, { lazy, Suspense } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { type DatosDashboard } from './useDashboard';
+import { AperturaEq } from './AperturaEq';
 
 // Los modales solo se abren con un clic: se cargan aparte
 const WizardModal = lazy(() => import('./WizardModal').then(m => ({ default: m.WizardModal })));
@@ -75,6 +77,8 @@ export function ModalesDashboard({ d }: { d: DatosDashboard }) {
           </Suspense>
         )}
       </AnimatePresence>
+
+      <AperturaEq d={d} />
     </>
   );
 }

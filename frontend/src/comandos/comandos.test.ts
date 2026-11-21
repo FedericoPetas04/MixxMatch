@@ -17,6 +17,8 @@ function estado(cambios: Partial<EstadoAppEscritorio> = {}): EstadoAppEscritorio
     perfilActivo: 'a', encendido: true, preampDb: -6, eqAutomatico: true, asignaciones: [],
     salidaActual: null, salidas: [], deteccion: 'prueba', atajo: 'Ctrl+Alt+F9', atajoRegistrado: true, atajosFallidos: [],
     arranqueDisponible: false, arrancarConSistema: false, bandeja: false, miniAbierta: false, primerArranquePendiente: false, ultimoError: null,
+    audio: { control: false, cambios: false, motivoCambios: null, formatoPendiente: null, ultimoError: null },
+    actualizaciones: null,
     ...cambios
   };
 }
@@ -24,8 +26,8 @@ const ids = (lista: { id: string }[]) => lista.map(c => c.id);
 
 describe('armarComandos', () => {
   it('en la web: secciones, Configuración, ajustes y temas; nada del EQ del sistema', () => {
-    const comandos = armarComandos({ plataforma: 'web', estado: null, conRecomendador: true });
-    expect(ids(comandos)).toEqual(expect.arrayContaining(['ir:/dashboard?tab=catalog', 'ir:configuracion', 'recomendador', 'tema:dark', 'config:apariencia', 'ajuste:apariencia.escala']));
+    const comandos = armarComandos({ plataforma: 'web', estado: null, enDashboard: true });
+    expect(ids(comandos)).toEqual(expect.arrayContaining(['ir:/dashboard?tab=catalog', 'ir:configuracion', 'recomendador', 'archivo-eq', 'tema:dark', 'config:apariencia', 'ajuste:apariencia.escala']));
     expect(ids(comandos).some(id => id.startsWith('eq:') || id === 'mini' || id === 'ir:/dashboard?tab=inicio')).toBe(false);
     expect(ids(comandos)).not.toContain('ajuste:atajos.alternarEq');
     // En la web las secciones no llevan los atajos Ctrl+número (son del navegador)
@@ -33,7 +35,7 @@ describe('armarComandos', () => {
   });
 
   it('en la app: Inicio con Ctrl+1, el EQ del sistema según el estado y la mini ventana', () => {
-    const comandos = armarComandos({ plataforma: 'escritorio', estado: estado(), conRecomendador: false });
+    const comandos = armarComandos({ plataforma: 'escritorio', estado: estado(), enDashboard: false });
     expect(comandos.find(c => c.id === 'ir:/dashboard?tab=inicio')?.detalle).toBe('Ctrl+1');
     expect(comandos.find(c => c.id === 'eq:alternar')).toMatchObject({ titulo: 'Apagar el EQ (para comparar)', detalle: 'Ctrl+Alt+F9', accion: { tipo: 'encender', valor: false } });
     // El perfil que suena no se ofrece; los demás sí
@@ -41,27 +43,35 @@ describe('armarComandos', () => {
     expect(ids(comandos)).not.toContain('eq:perfil:a');
     expect(comandos.find(c => c.id === 'mini')?.titulo).toBe('Abrir la mini ventana');
     expect(ids(comandos)).not.toContain('recomendador');
+    // Fuera del dashboard no hay dónde abrir un archivo de EQ
+    expect(ids(comandos)).not.toContain('archivo-eq');
 
-    const apagado = armarComandos({ plataforma: 'escritorio', estado: estado({ encendido: false, miniAbierta: true }), conRecomendador: true });
+    const apagado = armarComandos({ plataforma: 'escritorio', estado: estado({ encendido: false, miniAbierta: true }), enDashboard: true });
     expect(apagado.find(c => c.id === 'eq:alternar')?.accion).toEqual({ tipo: 'encender', valor: true });
     expect(apagado.find(c => c.id === 'mini')?.titulo).toBe('Cerrar la mini ventana');
 
     // Sin Equalizer APO no se ofrece cambiar lo que suena
-    const sinApo = armarComandos({ plataforma: 'escritorio', estado: estado({ apo: { disponible: false } }), conRecomendador: false });
+    const sinApo = armarComandos({ plataforma: 'escritorio', estado: estado({ apo: { disponible: false } }), enDashboard: false });
     expect(ids(sinApo).some(id => id.startsWith('eq:'))).toBe(false);
   });
 
   it('las secciones salen del mismo registro que la navegación', () => {
     expect(destinosDeSecciones('escritorio').map(d => d.titulo)).toEqual([
-      'Inicio', 'Catálogo', 'Sinergia', 'Ecualizar', 'Comparar curvas', 'Probá antes de comprar', 'EQ del sistema', 'Fuentes Hi-Res', 'Panel DAC'
+      'Inicio', 'Catálogo', 'Sinergia', 'Ecualizar', 'Comparar curvas', 'Probá antes de comprar', 'EQ del sistema', 'Fuentes Hi-Res', 'Dispositivos'
     ]);
     expect(destinosDeSecciones('web').map(d => d.titulo)).not.toContain('EQ del sistema');
+    expect(destinosDeSecciones('web').map(d => d.titulo).at(-1)).toBe('Panel DAC');
+    // Se encuentra buscando lo que hace
+    const comandos = armarComandos({ plataforma: 'escritorio', estado: estado(), enDashboard: false });
+    expect(filtrarComandos(comandos, 'volumen').map(c => c.titulo)).toContain('Dispositivos');
+    expect(ids(comandos)).toContain('config:dispositivos');
+    expect(ids(armarComandos({ plataforma: 'web', estado: null, enDashboard: false }))).not.toContain('config:dispositivos');
   });
 });
 
 describe('filtrarComandos', () => {
   const comandos = [
-    ...armarComandos({ plataforma: 'escritorio', estado: estado(), conRecomendador: true }),
+    ...armarComandos({ plataforma: 'escritorio', estado: estado(), enDashboard: true }),
     ...comandosDeEquipos(Array.from({ length: 20 }, (_, i) => ({ id: `h${i}`, name: `Sennheiser HD ${600 + i}`, type: 'headphone' as const })))
   ];
 

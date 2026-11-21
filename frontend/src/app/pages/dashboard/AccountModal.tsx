@@ -12,6 +12,7 @@ import { type Usuario } from '../../../services/authService';
 import { cuentaService, ETIQUETA_AMBIENTE, type Ambiente, type PerfilUsuario } from '../../../services/cuentaService';
 import { ETIQUETA_FIRMA, ETIQUETA_FORMA, type FormaAuricular } from '../../../services/catalogService';
 import { cn } from '../../components/ui/utils';
+import { Pestanas, propsDePanel } from '../../components/Pestanas';
 
 type Seccion = 'perfil' | 'preferencias' | 'seguridad';
 
@@ -75,26 +76,25 @@ export function AccountModal({ usuario, onClose, onLogout, onCuentaEliminada }: 
           </div>
         </div>
 
-        <div role="tablist" aria-label="Secciones de la cuenta" className="flex gap-2 p-1 rounded-full bg-[var(--c-bg)] border border-[var(--c-border)]">
-          {secciones.map(s => (
-            <button
-              key={s.id}
-              role="tab"
-              aria-selected={seccion === s.id}
-              onClick={() => setSeccion(s.id)}
-              className={cn(
-                "flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold transition-all",
-                seccion === s.id ? "bg-[var(--c-primary)] text-white shadow-md" : "text-[var(--c-text-muted)] hover:text-[var(--c-text)]"
-              )}
-            >
-              <s.icon className="w-3.5 h-3.5" /> {s.label}
-            </button>
-          ))}
-        </div>
+        <Pestanas
+          prefijo="cuenta"
+          etiqueta="Secciones de la cuenta"
+          pestanas={secciones}
+          activa={seccion}
+          alElegir={setSeccion}
+          className="flex gap-2 p-1 rounded-full bg-[var(--c-bg)] border border-[var(--c-border)]"
+          claseIcono="w-3.5 h-3.5"
+          clase={elegida => cn(
+            "flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold transition-all",
+            elegida ? "bg-[var(--c-primary)] text-white shadow-md" : "text-[var(--c-text-muted)] hover:text-[var(--c-text)]"
+          )}
+        />
 
-        {seccion === 'perfil' && <SeccionPerfil usuario={usuario} perfil={perfil} onLogout={onLogout} />}
-        {seccion === 'preferencias' && <SeccionPreferencias usuario={usuario} perfil={perfil} onCambio={setPerfil} />}
-        {seccion === 'seguridad' && <SeccionSeguridad usuario={usuario} onCuentaEliminada={onCuentaEliminada} />}
+        <div {...propsDePanel('cuenta', seccion)}>
+          {seccion === 'perfil' && <SeccionPerfil usuario={usuario} perfil={perfil} onLogout={onLogout} />}
+          {seccion === 'preferencias' && <SeccionPreferencias usuario={usuario} perfil={perfil} onCambio={setPerfil} />}
+          {seccion === 'seguridad' && <SeccionSeguridad usuario={usuario} onCuentaEliminada={onCuentaEliminada} />}
+        </div>
       </motion.div>
     </div>
   );

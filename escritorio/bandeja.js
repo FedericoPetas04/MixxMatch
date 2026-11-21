@@ -2,6 +2,7 @@
 // MIXXMATCH ESCRITORIO - ÍCONO EN LA BANDEJA DEL SISTEMA (WINDOWS)
 // Muestra el ícono junto al reloj: de color cuando suena un EQ y gris cuando no. Clic: abre la
 // ventana; clic derecho: el menú de menuBandeja.js (encender, cambiar de perfil, opciones, salir).
+// Por el ícono salen también los avisos de la app (notificaciones de Windows).
 // Los íconos están en recursos/ (bandeja.png y bandeja-apagada.png, con su versión @2x).
 // =========================================================================
 
@@ -27,6 +28,8 @@ function crearBandeja(acciones) {
   }
   tray.setToolTip('MixxMatch');
   tray.on('click', () => acciones.abrir());
+  // Clic en un aviso: abre la ventana
+  tray.on('balloon-click', () => acciones.abrir());
 
   return {
     // Redibuja el ícono, el texto y el menú con el estado nuevo
@@ -38,10 +41,11 @@ function crearBandeja(acciones) {
       tray.setContextMenu(Menu.buildFromTemplate(plantillaMenu(estado, acciones)));
     },
 
-    // Globo de aviso junto al ícono (solo Windows)
-    aviso(titulo, texto) {
+    // Aviso de Windows junto al ícono (solo Windows), sin sonido salvo que se pida y respetando el
+    // "no molestar" del sistema
+    aviso(titulo, texto, { conSonido = false } = {}) {
       if (process.platform === 'win32' && !tray.isDestroyed()) {
-        tray.displayBalloon({ title: titulo, content: texto, icon: iconos.encendido });
+        tray.displayBalloon({ title: titulo, content: texto, icon: iconos.encendido, noSound: !conSonido, respectQuietTime: true });
       }
     }
   };

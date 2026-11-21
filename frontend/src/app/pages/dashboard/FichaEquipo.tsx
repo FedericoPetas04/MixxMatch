@@ -1,7 +1,7 @@
 // =========================================================================
 // MIXXMATCH FRONTEND - FICHA Y COMPARADOR DE EQUIPOS
 // Ficha completa de un auricular o fuente (con procedencia de los datos) y la tabla que compara
-// varios equipos lado a lado.
+// varios equipos lado a lado. En la web, la ficha de un auricular se puede abrir en la app.
 // =========================================================================
 
 import React, { useEffect, useState } from 'react';
@@ -18,6 +18,8 @@ import {
   type CatalogItem,
   type DetalleEquipo
 } from '../../../services/catalogService';
+import { enlaceApp } from '../../../plataforma/enlaces';
+import { AbrirEnLaApp } from '../../components/AbrirEnLaApp';
 
 // Valor numérico o null si no hay dato
 const n = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v));
@@ -122,6 +124,8 @@ export function FichaEquipo({ item, onClose }: { item: CatalogItem; onClose: () 
       <div className="p-4 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)]">
         {filasEquipo(item).map(([label, valor]) => <Fila key={label} label={label} valor={valor} />)}
       </div>
+
+      {isHp && <AbrirEnLaApp enlace={enlaceApp('auricular', item.id)} />}
 
       {!isHp && potencias.length > 0 && (
         <div className="space-y-2">

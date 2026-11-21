@@ -5,7 +5,7 @@
 // =========================================================================
 
 import React, { useMemo, useState } from 'react';
-import { BarChart2, SlidersHorizontal, Check, Download, Share2, Sparkles, Save, Trash2 } from 'lucide-react';
+import { BarChart2, SlidersHorizontal, Check, Download, FileDown, Share2, Sparkles, Save, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 import { type CatalogItem } from '../../../services/catalogService';
@@ -13,6 +13,9 @@ import { type CustomConfigDB, type PEQBand } from '../../../services/peqService'
 import { cn } from '../../components/ui/utils';
 import { frecuenciasLog, gananciaTotal, SLIDER_MAX, sliderAFrecuencia, frecuenciaASlider, DESTINOS_EXPORTACION, textoExportacion, type DestinoExportacion } from './peq';
 import { SoloEn } from '../../../plataforma/SoloEn';
+import { enlaceApp } from '../../../plataforma/enlaces';
+import { AbrirEnLaApp } from '../../components/AbrirEnLaApp';
+import { armarMixxeq, nombreDeArchivo, type AuricularDelPerfil } from './mixxeq';
 import { EqSistemaPanel } from './EqSistemaPanel';
 import { useGraficos } from '../../../configuracion/useApariencia';
 import { leerPreferencia } from '../../../configuracion/usePreferencias';
@@ -21,9 +24,11 @@ import { leerPreferencia } from '../../../configuracion/usePreferencias';
 export interface DynamicPEQGraphProps {
   peqSettings: PEQBand[];
   isBypass: boolean;
+  // Sin la pastilla "EQ Aplicada" / "Bypass" (por ejemplo, en una vista previa, donde nada se aplicó)
+  sinEstado?: boolean;
 }
 // Curva de respuesta del EQ (plana si está en bypass)
-export function DynamicPEQGraph({ peqSettings, isBypass }: DynamicPEQGraphProps) {
+export function DynamicPEQGraph({ peqSettings, isBypass, sinEstado = false }: DynamicPEQGraphProps) {
   const graficos = useGraficos();
   const chartData = useMemo(() => {
     return frecuenciasLog(60).map(f => {
@@ -43,9 +48,11 @@ export function DynamicPEQGraph({ peqSettings, isBypass }: DynamicPEQGraphProps)
         <h3 className="text-base font-extrabold flex items-center gap-2">
           <BarChart2 className="w-5 h-5 text-[var(--c-primary)]" /> Curva Resultante del Filtro (dB)
         </h3>
-        <span className={cn("text-xs font-extrabold px-3 py-1 rounded-full border", isBypass ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-emerald-50 text-emerald-700 border-emerald-200")}>
-          {isBypass ? "Bypass Activo (Plana)" : "EQ Aplicada"}
-        </span>
+        {!sinEstado && (
+          <span className={cn("text-xs font-extrabold px-3 py-1 rounded-full border", isBypass ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-emerald-50 text-emerald-700 border-emerald-200")}>
+            {isBypass ? "Bypass Activo (Plana)" : "EQ Aplicada"}
+          </span>
+        )}
       </div>
 
       <div className="h-44 w-full">
@@ -256,10 +263,14 @@ export function LiveDpsMonitor({ activeConfig, onBandChange, onSave, hayCambios,
 export interface ExportPanelProps {
   nombre: string;
   bandas: PEQBand[];
+  // Auricular del perfil (va en el .mixxeq) e ID del perfil en la cuenta (para "Abrir en la app")
+  auricular?: AuricularDelPerfil | null;
+  perfilId?: string;
 }
 
-// Un archivo por app de destino: cada una importa el paramétrico de AutoEQ/Equalizer APO o el GraphicEQ (ver peq.ts)
-export function ExportPeqPanel({ nombre, bandas }: ExportPanelProps) {
+// Un archivo por app de destino: cada una importa el paramétrico de AutoEQ/Equalizer APO o el GraphicEQ
+// (ver peq.ts), más el perfil completo de MixxMatch (.mixxeq) y, en la web, "Abrir en la app"
+export function ExportPeqPanel({ nombre, bandas, auricular = null, perfilId }: ExportPanelProps) {
   const [destino, setDestino] = useState<DestinoExportacion>(() => leerPreferencia<DestinoExportacion>('audio.formatoExportacion'));
   const textoAPO = useMemo(() => textoExportacion(bandas, destino), [bandas, destino]);
 
@@ -272,15 +283,18 @@ export function ExportPeqPanel({ nombre, bandas }: ExportPanelProps) {
     }
   };
 
-  const handleDescargar = () => {
-    const blob = new Blob([textoAPO + '\n'], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
+  // Descarga un texto como archivo
+  const descargar = (texto: string, archivo: string, tipo: string) => {
+    const url = URL.createObjectURL(new Blob([texto], { type: tipo }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${nombre.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim() || 'mixxmatch'}${DESTINOS_EXPORTACION[destino].sufijo}.txt`;
+    a.download = archivo;
     a.click();
     URL.revokeObjectURL(url);
   };
+  const handleDescargar = () => descargar(`${textoAPO}\n`, nombreDeArchivo(`${nombre}${DESTINOS_EXPORTACION[destino].sufijo}`, '.txt'), 'text/plain');
+  // Perfil completo de MixxMatch: se abre con doble clic en la app o arrastrándolo a la ventana
+  const handleDescargarMixxeq = () => descargar(armarMixxeq({ nombre, auricular, bandas }), nombreDeArchivo(nombre, '.mixxeq'), 'application/json');
 
   return (
     <div className="p-6 rounded-[2.5rem] bg-[var(--c-card-bg)] border border-[var(--c-border)] shadow-sm space-y-4">
@@ -312,7 +326,7 @@ export function ExportPeqPanel({ nombre, bandas }: ExportPanelProps) {
         readOnly
         aria-label="Texto para exportar"
         value={textoAPO}
-        className="w-full h-24 p-3 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] text-xs font-mono font-bold leading-relaxed text-[var(--c-text-muted)] resize-none outline-none"
+        className="w-full h-24 p-3 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] text-xs font-mono font-bold leading-relaxed text-[var(--c-text-muted)] resize-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)]"
       />
 
       <div className="flex gap-4">
@@ -328,6 +342,18 @@ export function ExportPeqPanel({ nombre, bandas }: ExportPanelProps) {
         >
           <Download className="w-4 h-4" /> Descargar .txt
         </button>
+      </div>
+
+      <div className="flex flex-wrap items-start gap-2">
+        <button
+          type="button"
+          onClick={handleDescargarMixxeq}
+          className="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--c-border)] bg-[var(--c-bg)] text-[var(--c-text)] hover:bg-[var(--c-card-bg-hover)] transition-colors inline-flex items-center gap-1.5"
+          title="Perfil completo de MixxMatch (nombre, auricular y bandas)"
+        >
+          <FileDown className="w-3.5 h-3.5" aria-hidden="true" /> Descargar .mixxeq
+        </button>
+        {perfilId && <AbrirEnLaApp enlace={enlaceApp('perfil', perfilId)} />}
       </div>
 
       <SoloEn funcion="aplicarEqSistema" alternativa={null}>

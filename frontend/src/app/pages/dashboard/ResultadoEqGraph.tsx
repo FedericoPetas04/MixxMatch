@@ -52,7 +52,7 @@ export function ResultadoEqGraph({ hp, bandas, isBypass }: Props) {
               aria-label="Curva objetivo del resultado"
               value={targetId}
               onChange={(e) => setTargetId(e.target.value)}
-              className="p-2 rounded-xl bg-[var(--c-bg)] border border-[var(--c-border)] text-[11px] font-bold outline-none cursor-pointer"
+              className="p-2 rounded-xl bg-[var(--c-bg)] border border-[var(--c-border)] text-[11px] font-bold outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] cursor-pointer"
             >
               {targets.map(t => <option key={t.id} value={t.id}>🎯 {t.name}</option>)}
             </select>

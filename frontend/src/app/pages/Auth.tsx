@@ -57,7 +57,7 @@ export function Auth() {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-4 relative overflow-hidden bg-[var(--c-bg)]">
+    <main className="min-h-screen w-full flex items-center justify-center p-4 relative overflow-hidden bg-[var(--c-bg)]">
       <Toaster position="bottom-right" richColors />
 
       {/* ----------------------------------------------------------------- */}
@@ -152,12 +152,13 @@ export function Auth() {
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === 'register' && (
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-[var(--c-text-muted)] uppercase tracking-wider block">
+              <label htmlFor="acceso-usuario" className="text-xs font-bold text-[var(--c-text-muted)] uppercase tracking-wider block">
                 Nombre de usuario
               </label>
               <div className="relative">
                 <User className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[var(--c-text-muted)]" />
                 <input
+                  id="acceso-usuario"
                   type="text"
                   required
                   minLength={3}
@@ -175,12 +176,13 @@ export function Auth() {
           )}
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-[var(--c-text-muted)] uppercase tracking-wider block">
+            <label htmlFor="acceso-email" className="text-xs font-bold text-[var(--c-text-muted)] uppercase tracking-wider block">
               Correo Electrónico
             </label>
             <div className="relative">
               <Mail className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[var(--c-text-muted)]" />
               <input
+                id="acceso-email"
                 type="email"
                 required
                 autoComplete="email"
@@ -195,7 +197,7 @@ export function Auth() {
           {mode !== 'recuperar' && (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-[var(--c-text-muted)] uppercase tracking-wider block">
+              <label htmlFor="acceso-password" className="text-xs font-bold text-[var(--c-text-muted)] uppercase tracking-wider block">
                 Contraseña
               </label>
               {mode === 'login' && (
@@ -211,6 +213,7 @@ export function Auth() {
             <div className="relative">
               <Lock className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[var(--c-text-muted)]" />
               <input
+                id="acceso-password"
                 type="password"
                 required
                 minLength={mode === 'register' ? 8 : undefined}
@@ -257,9 +260,9 @@ export function Auth() {
         {/* Badge de Seguridad */}
         <p className="text-center text-xs font-medium text-[var(--c-text-muted)] flex items-center justify-center gap-1.5 pt-2">
           <Shield className="w-3.5 h-3.5 text-emerald-500" />
-          Texto que todavía no voy a usar
+          Tu contraseña se guarda cifrada
         </p>
       </motion.div>
-    </div>
+    </main>
   );
 }

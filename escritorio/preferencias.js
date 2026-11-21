@@ -83,13 +83,31 @@ const ESQUEMA = Object.freeze({
     mostrarVentana: atajo(null),
     miniVentana: atajo(null)
   }),
+  notificaciones: Object.freeze({
+    // Avisar cuando el sonido pasa a otra salida de audio
+    cambioSalida: booleano(false),
+    // Avisar cuando el EQ automático cambia el perfil
+    perfilAutomatico: booleano(true),
+    // Avisar si Equalizer APO no puede aplicar el EQ
+    errores: booleano(true),
+    // Que los avisos suenen
+    sonido: booleano(false)
+  }),
+  actualizaciones: Object.freeze({
+    // Buscar versiones nuevas y descargarlas solas (se instalan al reiniciar o al salir)
+    automaticas: booleano(true),
+    // Solo versiones estables, o también las de prueba
+    canal: opcion(['estable', 'beta'], 'estable')
+  }),
   privacidad: Object.freeze({
     // Anotar los errores de la app en el registro local
     registroLocal: booleano(true)
   }),
   avanzado: Object.freeze({
     // Servidor de MixxMatch al que se conecta la app (null = el del build)
-    apiUrl: Object.freeze({ tipo: 'url', anulable: true, inicial: null })
+    apiUrl: Object.freeze({ tipo: 'url', anulable: true, inicial: null }),
+    // Usar la placa de video para dibujar la ventana (se aplica al reiniciar)
+    aceleracion: booleano(true)
   })
 });
 

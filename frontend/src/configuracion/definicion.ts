@@ -25,6 +25,8 @@ interface Base {
 export interface OpcionAjuste {
   valor: string | number;
   etiqueta: string;
+  // Nombre en una plataforma, si ahí se llama distinto
+  etiquetas?: Partial<Record<Plataforma, string>>;
   // Si falta, la opción está en las mismas plataformas que el ajuste
   plataformas?: Plataforma[];
 }
@@ -81,7 +83,7 @@ export const SECCIONES: SeccionAjustes[] = [
           { valor: 'probar', etiqueta: 'Probá antes de comprar' },
           { valor: 'sistema', etiqueta: 'EQ del sistema', plataformas: ESCRITORIO },
           { valor: 'sources', etiqueta: 'Fuentes Hi-Res' },
-          { valor: 'desktop', etiqueta: 'Panel DAC' }
+          { valor: 'desktop', etiqueta: 'Panel DAC', etiquetas: { escritorio: 'Dispositivos' } }
         ]
       },
       alCerrar: {
@@ -282,6 +284,60 @@ export const SECCIONES: SeccionAjustes[] = [
     }
   },
   {
+    id: 'notificaciones',
+    nombre: 'Notificaciones',
+    descripcion: 'Qué te avisa MixxMatch cuando la ventana no está al frente.',
+    ajustes: {
+      cambioSalida: {
+        tipo: 'booleano', inicial: false, plataformas: ESCRITORIO,
+        nombre: 'Al cambiar de salida',
+        ayuda: 'Cuando el sonido pasa a otro auricular, DAC o parlante.',
+        palabras: 'aviso notificación dispositivo auricular conectar'
+      },
+      perfilAutomatico: {
+        tipo: 'booleano', inicial: true, plataformas: ESCRITORIO,
+        nombre: 'Cuando el EQ automático cambia el perfil',
+        ayuda: 'Al cambiar de salida, qué perfil quedó sonando.',
+        palabras: 'aviso notificación eq automático perfil'
+      },
+      errores: {
+        tipo: 'booleano', inicial: true, plataformas: ESCRITORIO,
+        nombre: 'Si no se puede aplicar el EQ',
+        ayuda: 'Por ejemplo, si Equalizer APO no deja escribir su configuración.',
+        palabras: 'aviso notificación error equalizer apo falla'
+      },
+      sonido: {
+        tipo: 'booleano', inicial: false, plataformas: ESCRITORIO,
+        nombre: 'Avisos con sonido',
+        ayuda: 'Apagado, los avisos aparecen sin sonar encima de tu música.',
+        palabras: 'silencio silenciosa notificación'
+      }
+    }
+  },
+  {
+    id: 'actualizaciones',
+    nombre: 'Actualizaciones',
+    descripcion: 'Versiones nuevas de la app, verificadas antes de instalarlas.',
+    ajustes: {
+      automaticas: {
+        tipo: 'booleano', inicial: true, plataformas: ESCRITORIO,
+        nombre: 'Actualizar sola',
+        ayuda: 'Busca versiones nuevas cada tanto y las descarga. Se instalan al reiniciar desde acá o al salir de la app.',
+        palabras: 'versión nueva automática descargar instalar update'
+      },
+      canal: {
+        tipo: 'opcion', inicial: 'estable', plataformas: ESCRITORIO,
+        nombre: 'Canal',
+        ayuda: 'Beta recibe antes las versiones nuevas, que pueden tener errores.',
+        palabras: 'beta estable prueba versiones canal',
+        opciones: [
+          { valor: 'estable', etiqueta: 'Estable' },
+          { valor: 'beta', etiqueta: 'Beta' }
+        ]
+      }
+    }
+  },
+  {
     id: 'privacidad',
     nombre: 'Privacidad',
     descripcion: 'Qué guarda MixxMatch y dónde.',
@@ -297,23 +353,38 @@ export const SECCIONES: SeccionAjustes[] = [
   {
     id: 'avanzado',
     nombre: 'Avanzado',
-    descripcion: 'Para quien usa su propio servidor de MixxMatch.',
+    descripcion: 'Servidor, aceleración por hardware y diagnóstico.',
     ajustes: {
       apiUrl: {
         tipo: 'url', inicial: null, plataformas: ESCRITORIO,
         nombre: 'Servidor de MixxMatch',
         ayuda: 'La dirección del servidor al que se conecta la app. La app solo se conecta a esa dirección. Se aplica al reiniciar.',
         palabras: 'api backend url dirección host'
+      },
+      aceleracion: {
+        tipo: 'booleano', inicial: true, plataformas: ESCRITORIO,
+        nombre: 'Aceleración por hardware',
+        ayuda: 'Usa la placa de video para dibujar la ventana. Apagala si ves la ventana en negro, con parpadeos o con rayas. Se aplica al reiniciar.',
+        palabras: 'gpu placa video gráficos pantalla negra parpadeo rendimiento'
       }
     }
   }
 ];
 
-// Secciones que no tienen ajustes guardados pero sí contenido propio en la pantalla
-export const SECCIONES_SIN_AJUSTES = [
+// Una sección que no tiene ajustes guardados pero sí contenido propio en la pantalla
+export interface SeccionPropia {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  // Si falta, está en las dos plataformas
+  plataformas?: Plataforma[];
+}
+
+export const SECCIONES_SIN_AJUSTES: SeccionPropia[] = [
+  { id: 'dispositivos', nombre: 'Dispositivos', descripcion: 'La salida de audio de Windows y Equalizer APO.', plataformas: ESCRITORIO },
   { id: 'cuenta', nombre: 'Cuenta y respaldo', descripcion: 'Tu sesión y la copia de tus ajustes.' },
   { id: 'acerca', nombre: 'Acerca de', descripcion: 'Versión y fuentes de los datos.' }
-] as const;
+];
 
 const LARGO_URL = 200;
 
@@ -334,9 +405,12 @@ export function normalizarUrl(valor: unknown): string | null {
 export const enPlataforma = (item: { plataformas?: Plataforma[] }, plataforma: Plataforma) =>
   !item.plataformas || item.plataformas.includes(plataforma);
 
-// Opciones de un ajuste disponibles en la plataforma
+// Opciones de un ajuste disponibles en la plataforma, con el nombre que tienen ahí
 export function opcionesDe(definicion: Definicion, plataforma: Plataforma): OpcionAjuste[] {
-  return definicion.tipo === 'opcion' ? definicion.opciones.filter(o => enPlataforma(o, plataforma)) : [];
+  if (definicion.tipo !== 'opcion') return [];
+  return definicion.opciones
+    .filter(o => enPlataforma(o, plataforma))
+    .map(o => ({ ...o, etiqueta: o.etiquetas?.[plataforma] ?? o.etiqueta }));
 }
 
 // El valor tal como se guarda si cumple la definición; si no, undefined

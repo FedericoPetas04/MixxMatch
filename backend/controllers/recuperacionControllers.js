@@ -12,7 +12,7 @@ const db = require('../db');
 const { generarToken, hashToken } = require('../utils/tokens');
 const { hashearPassword } = require('../utils/passwords');
 const { validarEmail, validarPassword } = require('../utils/validaciones');
-const { enviarEmailRecuperacion } = require('../utils/email');
+const { enviarEmailRecuperacion, explicarErrorSmtp } = require('../utils/email');
 
 const MINUTOS_VALIDEZ = 30;
 const RESPUESTA_GENERICA = {
@@ -43,7 +43,7 @@ const solicitarRecuperacion = async (req, res, next) => {
 
         // El envío no se espera: así la respuesta tarda lo mismo exista o no la cuenta
         enviarEmailRecuperacion({ email: usuario.email, username: usuario.username, token, minutos: MINUTOS_VALIDEZ })
-            .catch(error => console.error('[EMAIL] No se pudo enviar el email de recuperación:', error.message));
+            .catch(error => console.error(`[EMAIL] No se pudo enviar el email de recuperación. ${explicarErrorSmtp(error)}`));
 
         res.status(200).json(RESPUESTA_GENERICA);
     } catch (error) {

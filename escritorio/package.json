@@ -1,5 +1,5 @@
 {
-  "name": "mixxmatch-escritorio",
+  "name": "mixxmatch",
   "productName": "MixxMatch",
   "version": "1.0.0",
   "description": "App de escritorio de MixxMatch: el mismo frontend, con acceso nativo (EQ a todo el sistema con Equalizer APO, EQ automático por salida, bandeja y atajo).",
@@ -12,14 +12,16 @@
     "test": "node --test",
     "nativo": "node nativo/compilar.js",
     "nativo:probar": "node nativo/probar.js",
-    "dist:win": "npm run frontend && npm run nativo && electron-builder --win zip --x64",
+    "dist:win": "npm run frontend && npm run nativo && node scripts/instalador.js",
+    "actualizaciones:claves": "node scripts/clavesActualizacion.js",
     "dist:linux": "npm run frontend && electron-builder --linux dir"
   },
   "build": {
     "appId": "com.mixxmatch.escritorio",
     "productName": "MixxMatch",
     "directories": {
-      "output": "dist"
+      "output": "dist",
+      "buildResources": "instalador"
     },
     "files": [
       "*.js",
@@ -33,11 +35,29 @@
         "to": "app-web"
       }
     ],
+    "protocols": [
+      {
+        "name": "Enlaces de MixxMatch",
+        "schemes": [
+          "mixxmatch"
+        ]
+      }
+    ],
+    "fileAssociations": [
+      {
+        "ext": "mixxeq",
+        "name": "MixxMatch.Perfil",
+        "description": "Perfil de EQ de MixxMatch",
+        "role": "Editor"
+      }
+    ],
     "win": {
       "target": [
+        "nsis",
         "zip"
       ],
-      "signAndEditExecutable": false,
+      "icon": "recursos/icono.png",
+      "signExecutable": false,
       "extraResources": [
         {
           "from": "nativo/bin",
@@ -48,14 +68,28 @@
         }
       ]
     },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MixxMatch",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "MixxMatch-Setup-${version}.${ext}"
+    },
     "linux": {
       "target": [
         "dir"
       ]
-    }
+    },
+    "publish": null,
+    "generateUpdatesFilesForAllChannels": true
   },
   "devDependencies": {
     "electron": "45.2.3",
     "electron-builder": "26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.12"
   }
 }

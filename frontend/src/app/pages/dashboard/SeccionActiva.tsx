@@ -1,8 +1,9 @@
 // =========================================================================
 // MIXXMATCH FRONTEND - DASHBOARD: CONTENIDO DE LA SECCIÓN ACTIVA
-// Muestra la sección elegida (Catálogo, Sinergia, Ajustar sonido, Fuentes Hi-Res, Panel DAC y, en la
-// app de escritorio, Inicio) con los datos de useDashboard. Cada sección se descarga recién cuando
-// se abre; si una falla, se muestra el aviso en su lugar y el resto de la pantalla sigue andando.
+// Muestra la sección elegida (Catálogo, Sinergia, Ajustar sonido, Fuentes Hi-Res y Panel DAC en la
+// web o Dispositivos en la app de escritorio, que suma Inicio) con los datos de useDashboard. Cada
+// sección se descarga recién cuando se abre; si una falla, se muestra el aviso en su lugar y el
+// resto de la pantalla sigue andando.
 // =========================================================================
 
 import React, { lazy, Suspense } from 'react';
@@ -17,8 +18,9 @@ const SynergyTab = lazy(() => import('./SynergyTab').then(m => ({ default: m.Syn
 const CatalogTab = lazy(() => import('./CatalogTab').then(m => ({ default: m.CatalogTab })));
 const AjustarSonidoTab = lazy(() => import('./AjustarSonidoTab').then(m => ({ default: m.AjustarSonidoTab })));
 const SourcesTab = lazy(() => import('./SourcesTab').then(m => ({ default: m.SourcesTab })));
-const DesktopControlTab = lazy(() => import('./DesktopControlTab').then(m => ({ default: m.DesktopControlTab })));
+const PanelDacTab = lazy(() => import('./PanelDacTab').then(m => ({ default: m.PanelDacTab })));
 const InicioEscritorio = lazy(() => import('../../../escritorio/InicioEscritorio').then(m => ({ default: m.InicioEscritorio })));
+const DispositivosTab = lazy(() => import('../../../escritorio/DispositivosTab').then(m => ({ default: m.DispositivosTab })));
 
 interface Props {
   d: DatosDashboard;
@@ -80,16 +82,18 @@ export function SeccionActiva({ d, vistasEnNavegacion = false }: Props) {
           <SourcesTab />
         )}
 
-        {activeTab === 'desktop' && (
+        {activeTab === 'desktop' && (funcionDisponible('dispositivos') ? (
+          <DispositivosTab />
+        ) : (
           <SoloEn funcion="panelDac">
-            <DesktopControlTab
+            <PanelDacTab
               catalog={catalog}
               inventory={inventory}
               selectedSrcId={d.selectedSrcId}
               setSelectedSrcId={d.setSelectedSrcId}
             />
           </SoloEn>
-        )}
+        ))}
       </Suspense>
     </LimiteDeError>
   );

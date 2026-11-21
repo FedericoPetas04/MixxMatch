@@ -128,7 +128,7 @@ export function ProbarAntesTab({ usuario, catalog, inventory, selectedHpId, sele
             <select
               value={bandasMax}
               onChange={(e) => setBandasMax(Number(e.target.value))}
-              className="p-2 rounded-xl bg-[var(--c-bg)] border border-[var(--c-border)] text-[11px] font-bold outline-none cursor-pointer"
+              className="p-2 rounded-xl bg-[var(--c-bg)] border border-[var(--c-border)] text-[11px] font-bold outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] cursor-pointer"
             >
               {[5, 8, 10, 15, 20].map(n => <option key={n} value={n}>{n}</option>)}
             </select>

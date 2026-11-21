@@ -1,10 +1,12 @@
 // =========================================================================
 // MIXXMATCH E2E - DASHBOARD CON SESIÓN
-// Catálogo, Ajustar sonido y exportación, links viejos, equipos propios y setups,
-// con la sesión del usuario de prueba guardada en global-setup.
+// Catálogo, Ajustar sonido y exportación (también .mixxeq y "Abrir en la app"), archivos de EQ
+// arrastrados a la ventana, links viejos, equipos propios y setups, pestañas, menú del usuario y
+// panel del celular con teclado, con la sesión del usuario de prueba guardada en global-setup.
 // =========================================================================
 
 import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
 import { leerUsuario } from '../apoyo';
 
 test('el catálogo carga y el buscador filtra', async ({ page }) => {
@@ -30,6 +32,78 @@ test('Ajustar sonido muestra el perfil, la exportación y sin "EQ en todo el sis
   await page.getByRole('radio', { name: 'Wavelet / GraphicEQ' }).click();
   await expect(texto).toHaveValue(/^GraphicEQ: 20 /);
   await expect(page.getByTestId('eq-sistema')).toHaveCount(0);
+});
+
+test('el perfil se descarga como .mixxeq y "Abrir en la app" explica qué hacer si no pasa nada', async ({ page }) => {
+  const usuario = leerUsuario();
+  await page.goto('/dashboard?tab=ajustar&vista=ecualizar');
+  await expect(page.getByText(usuario.perfilNombre).first()).toBeVisible();
+  const descarga = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar .mixxeq' }).click();
+  const archivo = await descarga;
+  expect(archivo.suggestedFilename()).toBe(`${usuario.perfilNombre}.mixxeq`);
+  const contenido = JSON.parse(fs.readFileSync(await archivo.path(), 'utf8'));
+  expect(contenido).toMatchObject({ formato: 'mixxeq', version: 1, nombre: usuario.perfilNombre, auricular: { id: usuario.headphoneId } });
+  expect(contenido.bandas[0]).toMatchObject({ tipo: 'LowShelf', frecuencia: 105, ganancia: 3 });
+
+  // El sitio no puede saber si la app está instalada: intenta abrirla y explica
+  await expect(page.getByTestId('abrir-en-la-app-ayuda')).toHaveCount(0);
+  await page.getByTestId('abrir-en-la-app').click();
+  await expect(page.getByTestId('abrir-en-la-app-ayuda')).toContainText('¿No pasó nada?');
+  await expect(page.getByTestId('abrir-en-la-app-ayuda').getByRole('link', { name: 'Conseguí la app' })).toHaveAttribute('href', '/#descargar');
+});
+
+test('un archivo de EQ arrastrado a la web se ve antes de guardarlo en la cuenta', async ({ page }) => {
+  await page.goto('/dashboard?tab=catalog');
+  await expect(page.getByLabel('Buscar en el catálogo')).toBeVisible();
+  const mixxeq = JSON.stringify({
+    formato: 'mixxeq', version: 1, nombre: `Arrastrado ${Date.now().toString(36)}`, auricular: null,
+    bandas: [{ tipo: 'Peak', frecuencia: 1000, ganancia: -2, q: 1 }, { tipo: 'LowShelf', frecuencia: 90, ganancia: 4, q: 0.7 }]
+  });
+  const soltar = (tipo: string) => page.evaluate(([tipo, texto]) => {
+    const datos = new DataTransfer();
+    datos.items.add(new File([texto], 'Perfil arrastrado.mixxeq', { type: 'application/json' }));
+    window.dispatchEvent(new DragEvent(tipo, { dataTransfer: datos, bubbles: true, cancelable: true }));
+  }, [tipo, mixxeq]);
+  await soltar('dragover');
+  await expect(page.getByTestId('soltar-archivo')).toBeVisible();
+  await soltar('drop');
+
+  const vista = page.getByTestId('vista-previa-eq');
+  await expect(vista.getByTestId('vista-previa-bandas')).toHaveText('2 bandas');
+  // En la web no hay EQ del sistema: solo guardar en la cuenta
+  await expect(vista.getByRole('button', { name: 'Aplicar al sistema' })).toHaveCount(0);
+  const nombre = JSON.parse(mixxeq).nombre;
+  await expect(vista.getByLabel('Nombre')).toHaveValue(nombre);
+  await vista.getByRole('button', { name: 'Guardar en mi cuenta' }).click();
+  await expect(page).toHaveURL(/vista=ecualizar&perfil=/);
+  await expect(page.getByText(`Escuchá «${nombre}»`)).toBeVisible();
+});
+
+test('la ficha de un auricular ofrece abrirla en la app', async ({ page }) => {
+  await page.goto('/dashboard?tab=catalog');
+  await page.getByRole('button', { name: /Ver ficha/ }).first().click();
+  const ficha = page.getByRole('dialog', { name: /^Ficha de / });
+  await expect(ficha.getByTestId('abrir-en-la-app')).toBeVisible();
+});
+
+test('el Panel DAC de la web muestra lo que ve el navegador, sin controles simulados', async ({ page }) => {
+  await page.goto('/dashboard?tab=catalog');
+  await page.getByRole('tab', { name: 'Panel DAC' }).click();
+  const panel = page.getByTestId('panel-dac');
+  await expect(panel.getByRole('heading', { level: 1, name: 'Panel DAC' })).toBeVisible();
+  // La frecuencia de mezcla y los canales los informa el navegador
+  await expect(panel.getByTestId('dac-frecuencia')).toHaveText(/^\d+(,\d)? kHz$/);
+  await expect(panel.getByTestId('dac-canales')).toHaveText(/^\d+$/);
+  // Sin permiso el navegador no da los nombres: se explica en lugar de inventar
+  await expect(panel.getByTestId('dac-salidas').or(panel.getByTestId('dac-sin-salidas'))).toBeVisible();
+  await expect(panel.getByTestId('guia-bit-perfect')).toContainText('modo exclusivo');
+  // Nada de la simulación anterior
+  await expect(panel).not.toContainText('Simulación');
+  await expect(panel.getByText(/Buffer ASIO|Modo Bit-Perfect/)).toHaveCount(0);
+  await expect(panel.getByRole('switch')).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Volver a medir' }).click();
+  await expect(panel.getByTestId('dac-frecuencia')).toHaveText(/kHz$/);
 });
 
 test('los links viejos de Curvas llevan a Comparar curvas', async ({ page }) => {
@@ -240,4 +314,58 @@ test('sin conexión la web muestra la copia guardada y avisa de cuándo es; guar
   await page.unroute('http://localhost:3000/**');
   await page.reload();
   await expect(page.getByText(/Sennheiser HD/).first()).toBeVisible();
+});
+
+test('pestañas y menú del usuario se manejan con teclado', async ({ page }) => {
+  await page.goto('/dashboard?tab=catalog');
+  const pestanas = page.getByRole('tablist', { name: 'Secciones del dashboard' });
+  const catalogo = pestanas.getByRole('tab', { name: 'Catálogo' });
+  const sinergia = pestanas.getByRole('tab', { name: 'Sinergia' });
+  await expect(catalogo).toHaveAttribute('aria-selected', 'true');
+  // Solo la pestaña elegida entra en el recorrido con Tab, y el panel dice qué pestaña lo muestra
+  await expect(pestanas.locator('[role="tab"][tabindex="0"]')).toHaveCount(1);
+  await expect(page.getByRole('tabpanel', { name: 'Catálogo' })).toBeVisible();
+  await catalogo.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(sinergia).toBeFocused();
+  await expect(sinergia).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel', { name: 'Sinergia' })).toBeVisible();
+  await page.keyboard.press('Home');
+  await expect(catalogo).toBeFocused();
+  await expect(catalogo).toHaveAttribute('aria-selected', 'true');
+
+  // Menú del usuario: Enter lo abre con el foco en el primer ítem, las flechas lo recorren y
+  // Escape lo cierra devolviendo el foco al botón
+  const botonUsuario = page.getByRole('button', { expanded: false }).filter({ hasText: leerUsuario().username });
+  await botonUsuario.focus();
+  await page.keyboard.press('Enter');
+  const menu = page.getByRole('menu', { name: 'Cuenta' });
+  await expect(menu.getByRole('menuitem', { name: 'Mi Cuenta' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(menu.getByRole('menuitem', { name: 'Configuración' })).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await expect(menu.getByRole('menuitem', { name: 'Cerrar Sesión' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(page.getByRole('button', { expanded: false }).filter({ hasText: leerUsuario().username })).toBeFocused();
+});
+
+test('en el celular, "Mi cadena" guarda el foco adentro y se cierra con Escape', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/dashboard?tab=catalog');
+  // El Recomendador sin texto visible conserva su nombre
+  await expect(page.getByRole('button', { name: 'Recomendador' })).toBeVisible();
+  const abrir = page.getByRole('button', { name: 'Mi cadena' });
+  await abrir.click();
+  const panel = page.getByRole('dialog', { name: 'Cadena e inventario' });
+  await expect(panel.getByRole('button', { name: 'Cerrar panel' })).toBeFocused();
+  // Tab da la vuelta sin salir del panel
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]')))).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(abrir).toBeFocused();
 });

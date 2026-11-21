@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { VERSION, normalizarEq, normalizarDocumento, leerDocumento, guardarDocumento, crearAlmacen } = require('./ajustes');
+const { VERSION, normalizarEq, normalizarDocumento, leerDocumento, preferenciaAlArrancar, guardarDocumento, crearAlmacen } = require('./ajustes');
 const { ATAJOS, preferenciasIniciales } = require('./preferencias');
 
 const EQ_A = 'Preamp: -6.2 dB\nFilter 1: ON PK Fc 105 Hz Gain -3.5 dB Q 0.7';
@@ -86,6 +86,18 @@ test('un documento de la versión anterior pasa a la forma actual sin perder nad
   assert.deepEqual(deAntes(conAtajoViejo.preferencias), { audio: { eqAutomatico: true }, atajos: { alternarEq: ATAJOS[0] } });
   assert.deepEqual(normalizarDocumento(null).preferencias, preferenciasIniciales());
   assert.deepEqual(normalizarDocumento([1, 2]).eq.perfiles, []);
+});
+
+test('antes de arrancar lee una preferencia guardada, o la inicial si no hay archivo o está dañado', async () => {
+  await conCarpeta(async ruta => {
+    assert.equal(preferenciaAlArrancar(ruta, 'avanzado', 'aceleracion'), true);
+    await guardarDocumento(ruta, normalizarDocumento({ version: VERSION, preferencias: { avanzado: { aceleracion: false } } }));
+    assert.equal(preferenciaAlArrancar(ruta, 'avanzado', 'aceleracion'), false);
+    for (const danado of ['{', '[1]', '"x"', '{"version":2,"preferencias":{"avanzado":{"aceleracion":"no"}}}']) {
+      await fs.writeFile(ruta, danado);
+      assert.equal(preferenciaAlArrancar(ruta, 'avanzado', 'aceleracion'), true, danado);
+    }
+  });
 });
 
 test('sin archivo devuelve los valores iniciales; lo guardado se lee igual', async () => {

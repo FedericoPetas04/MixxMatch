@@ -7,6 +7,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { AnimatePresence } from 'motion/react';
+import { toast } from 'sonner';
 import { Headphones, Search, Plus, CheckCircle2, Zap, Loader2, LineChart, AlertTriangle, Info, Scale, SlidersHorizontal, PackagePlus, Pencil, Trash2, UserRound } from 'lucide-react';
 import {
   catalogService,
@@ -40,7 +41,7 @@ const ORDENES: { id: Orden; label: string; para: 'all' | 'headphone' | 'source' 
   { id: 'ruido', label: 'Ruido de salida (menor a mayor)', para: 'source' }
 ];
 
-const CLASE_SELECT = 'py-2.5 px-3 rounded-2xl bg-[var(--c-card-bg)] border border-[var(--c-border)] text-xs font-bold text-[var(--c-text)] outline-none cursor-pointer';
+const CLASE_SELECT = 'py-2.5 px-3 rounded-2xl bg-[var(--c-card-bg)] border border-[var(--c-border)] text-xs font-bold text-[var(--c-text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] cursor-pointer';
 
 // Valor numérico para ordenar; los que no tienen dato van al final
 const valorOrden = (item: CatalogItem, orden: Orden): number | null => {
@@ -86,6 +87,16 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory, onC
   const [orden, setOrden] = useState<Orden>('nombre');
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
   const [ficha, setFicha] = useState<CatalogItem | null>(null);
+  // Ficha pedida en la URL (?equipo=, por ejemplo con un enlace a la app): se abre cuando está el catálogo
+  const equipoEnUrl = params.get('equipo');
+  const [fichaPedida, setFichaPedida] = useState<string | null>(null);
+  useEffect(() => {
+    if (!equipoEnUrl || equipoEnUrl === fichaPedida || isLoading || catalog.length === 0) return;
+    setFichaPedida(equipoEnUrl);
+    const item = catalog.find(c => c.id === equipoEnUrl);
+    if (item) setFicha(item);
+    else toast.error('Ese equipo no está en el catálogo.');
+  }, [equipoEnUrl, fichaPedida, isLoading, catalog]);
   const [aComparar, setAComparar] = useState<string[]>([]);
   const [comparando, setComparando] = useState(false);
 
@@ -317,7 +328,7 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory, onC
                           <span className="text-[10px] font-black uppercase tracking-wider text-[var(--c-text-muted)] block truncate">
                             {etiquetaTipo}
                           </span>
-                          <h3 className="text-base font-extrabold text-[var(--c-text)] leading-tight">{item.name}</h3>
+                          <h2 className="text-base font-extrabold text-[var(--c-text)] leading-tight">{item.name}</h2>
                         </div>
                       </div>
 

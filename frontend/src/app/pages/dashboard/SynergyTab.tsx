@@ -234,9 +234,9 @@ export function SynergyTab({ usuario, catalog, selectedHpId, setSelectedHpId, se
         </div>
 
         <div className="p-6 md:p-8 rounded-[2rem] bg-[var(--c-card-bg)] border border-[var(--c-border)] shadow-sm flex flex-col justify-center items-center relative overflow-hidden">
-          <h3 className="text-lg font-black mb-6 text-[var(--c-text)] flex items-center gap-2">
+          <h2 className="text-lg font-black mb-6 text-[var(--c-text)] flex items-center gap-2">
             <Gauge className="w-5 h-5 text-[var(--c-primary)]" /> Capacidad de Entrega Dinámica
-          </h3>
+          </h2>
 
           <div className="w-full max-w-md space-y-6">
             <div>
@@ -297,12 +297,12 @@ export function SynergyTab({ usuario, catalog, selectedHpId, setSelectedHpId, se
 
       {hpActual && mejoresFuentes.length > 0 && (
         <div className="p-6 md:p-8 rounded-[2rem] bg-[var(--c-card-bg)] border border-[var(--c-border)] shadow-sm space-y-4">
-          <h3 className="text-base font-extrabold flex items-center gap-2">
+          <h2 className="text-base font-extrabold flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-[var(--c-primary)]" />
             {ampActual
               ? (actualEsMejorable ? 'Amplificadores que mejorarían esta cadena' : 'Otros amplificadores que también funcionan bien')
               : (actualEsMejorable ? 'Fuentes que mejorarían esta cadena' : 'Otras fuentes que también funcionan bien')}
-          </h3>
+          </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {mejoresFuentes.map(({ s, r: rs }) => (
               <button

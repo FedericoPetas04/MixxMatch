@@ -59,9 +59,12 @@ async function idDe(c, nombre) {
 }
 
 // Salidas de prueba como las informa el ayudante de Windows (ID fijo distinto del nombre)
-const AURICULARES = { id: '{0.0.0.00000000}.{auriculares}', nombre: 'Auriculares (USB DAC)', tipo: 'auriculares', apo: true };
-const IEM = { id: '{0.0.0.00000000}.{iem}', nombre: 'IEM (Dongle)', tipo: 'auriculares', apo: true };
-const PARLANTES = { id: '{0.0.0.00000000}.{parlantes}', nombre: 'Parlantes (Realtek)', tipo: 'parlantes', apo: false };
+const AURICULARES = {
+  id: '{0.0.0.00000000}.{auriculares}', nombre: 'Auriculares (USB DAC)', tipo: 'auriculares', apo: true,
+  formato: { hz: 96000, bits: 24, canales: 2, flotante: false }, volumen: 40, silencio: false
+};
+const IEM = { id: '{0.0.0.00000000}.{iem}', nombre: 'IEM (Dongle)', tipo: 'auriculares', apo: true, formato: null, volumen: null, silencio: null };
+const PARLANTES = { id: '{0.0.0.00000000}.{parlantes}', nombre: 'Parlantes (Realtek)', tipo: 'parlantes', apo: false, formato: null, volumen: 100, silencio: true };
 const TODAS = [AURICULARES, IEM, PARLANTES];
 
 // La salida predeterminada pasa a ser "actual" (con todas conectadas)
@@ -358,4 +361,60 @@ test('rotar pasa al perfil siguiente o anterior dando la vuelta', async () => {
   await c.encender(false);
   await c.rotar(1);
   assert.equal((await c.estado()).encendido, true);
+});
+
+test('el volumen o el formato de una salida que cambian se avisan sin tocar el EQ', async () => {
+  const { c, apo, avisos } = preparar();
+  await pasarA(c, AURICULARES);
+  await c.aplicarTexto(EQ_A, 'A');
+  const escrituras = apo.escrituras.length;
+  const antes = avisos.length;
+  await c.cambioDeSalida({ ...AURICULARES, volumen: 55 }, [{ ...AURICULARES, volumen: 55 }, IEM, PARLANTES]);
+  const estado = await c.estado();
+  assert.equal(estado.salidaActual.volumen, 55);
+  assert.equal(estado.salidas[0].volumen, 55);
+  assert.equal(avisos.length, antes + 1);
+  assert.equal(apo.escrituras.length, escrituras);
+  // Lo que no tiene la forma esperada queda en null
+  await c.cambioDeSalida({ ...AURICULARES, volumen: 140, formato: { hz: 'x' }, silencio: 'no' }, TODAS);
+  assert.deepEqual(
+    (({ formato, volumen, silencio }) => ({ formato, volumen, silencio }))((await c.estado()).salidaActual),
+    { formato: null, volumen: null, silencio: null }
+  );
+});
+
+test('al volver de la suspensión solo reescribe si Equalizer APO no tiene lo que tiene que sonar', async () => {
+  const { c, apo } = preparar();
+  // Sin perfil y sin filtros: nada que hacer
+  assert.equal(await c.reaplicar(), false);
+  await c.aplicarTexto(EQ_A, 'A');
+  const escrituras = apo.escrituras.length;
+  assert.equal(await c.reaplicar(), false);
+  assert.equal(apo.escrituras.length, escrituras);
+
+  // Alguien vació el archivo mientras la PC dormía: vuelve a sonar
+  apo.sonando = { modo: 'nada', nombre: null };
+  assert.equal(await c.reaplicar(), true);
+  assert.deepEqual(apo.sonando, { modo: 'eq', nombre: 'A' });
+
+  // Apagado para comparar, el archivo no tiene que tener filtros
+  await c.encender(false);
+  apo.sonando = { modo: 'eq', nombre: 'A' };
+  assert.equal(await c.reaplicar(), true);
+  assert.equal(apo.sonando.modo, 'preamp');
+
+  // MixxMatch fuera de la configuración de Equalizer APO: se vuelve a incluir
+  await c.encender(true);
+  const estadoReal = apo.estado;
+  apo.estado = async () => ({ ...(await estadoReal()), incluido: false });
+  assert.equal(await c.reaplicar(), true);
+
+  // Sin Equalizer APO no hace nada; si escribir falla, el error queda en el estado
+  apo.estado = async () => ({ disponible: false, motivo: 'No está' });
+  assert.equal(await c.reaplicar(), false);
+  apo.estado = estadoReal;
+  apo.sonando = { modo: 'nada', nombre: null };
+  apo.falla = true;
+  assert.equal(await c.reaplicar(), true);
+  assert.match((await c.estado()).ultimoError, /no dejó escribir/);
 });

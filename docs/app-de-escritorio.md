@@ -10,6 +10,10 @@ La app de escritorio (carpeta `escritorio/`, **Electron**) es la misma aplicaci�
 - **Configuración:** todos los ajustes de la app, guardados en la PC. Ver [Preferencias](#preferencias).
 - **Mini ventana:** chica y siempre visible, con el perfil que suena, para cambiarlo o comparar sin abrir la app.
 - **Primeros pasos:** la primera vez, tres pasos para dejar un EQ sonando (Equalizer APO, tu auricular y su perfil).
+- **Enlaces y archivos:** se abre con enlaces `mixxmatch://` (desde la web, "Abrir en la app") y con archivos de EQ (`.mixxeq` y `.txt`), siempre con vista previa. Ver [Enlaces, archivos y barra de tareas](#enlaces-archivos-y-barra-de-tareas).
+- **Avisos y barra de tareas:** avisos de Windows cuando el EQ automático cambia el perfil, lista de saltos con los perfiles recientes y botones en la miniatura.
+- **Copiar diagnóstico:** un resumen para pedir ayuda, sin datos personales, que queda en el portapapeles.
+- **Instalador y actualizaciones:** instalador por usuario (sin administrador) y actualizaciones con canal estable o beta, con la firma de cada versión verificada antes de descargarla. Ver [Instalador y actualizaciones](#instalador-y-actualizaciones).
 
 ## Uso
 
@@ -17,16 +21,17 @@ La app de escritorio (carpeta `escritorio/`, **Electron**) es la misma aplicaci�
 cd escritorio
 npm install
 npm start            # arma el frontend en modo escritorio y abre la app
-npm run dist:win     # compila el ayudante de audio y genera dist/MixxMatch-1.0.0-win.zip (Windows x64)
+npm run dist:win     # compila el ayudante de audio y genera el instalador y el zip para Windows x64 (ver Instalador y actualizaciones)
+npm run actualizaciones:claves  # crea el par de claves para firmar las versiones (una sola vez)
 npm run nativo       # solo compila el ayudante de audio (nativo/bin/MixxMatchAudio.exe)
-npm run nativo:probar  # muestra qué salidas detecta el ayudante en esta PC (solo lee)
-npm test             # tests del EQ del sistema, ajustes, preferencias, atajos, puente, registro, CSP, ventana, salida de audio y bandeja
+npm run nativo:probar  # muestra qué detecta el ayudante en esta PC: salidas, formato, volumen y si se pueden cambiar (solo lee)
+npm test             # tests del EQ del sistema, ajustes, preferencias, atajos, puente, registro, CSP, ventana, salida de audio, control de audio, bandeja, enlaces, archivos, avisos, barra de tareas, diagnóstico y actualizaciones
 ```
 
-- El zip es **portable**: se descomprime y se abre `MixxMatch.exe`. No tiene instalador.
+- **Instalador** (`MixxMatch-Setup-<versión>.exe`): por usuario, sin pedir administrador; se actualiza solo. El **zip** es portable: se descomprime y se abre `MixxMatch.exe`, pero no se actualiza.
 - La app usa la misma API que la web (`VITE_API_URL`, por defecto `http://localhost:3000`). El build de escritorio deja esa URL en `config-escritorio.json`, junto al frontend, y la app solo permite conexiones a ella. Sin el backend, el Inicio, el EQ del sistema y los perfiles guardados en la app siguen funcionando; el catálogo, las curvas y lo de la cuenta no se pueden cargar, y la app lo avisa.
-- El ejecutable no está firmado: Windows puede mostrar el aviso de SmartScreen la primera vez.
-- Se abre una sola instancia: abrirla de nuevo muestra la ventana que ya está.
+- El ejecutable y el instalador no tienen firma de Windows (Authenticode): Windows puede mostrar el aviso de SmartScreen la primera vez. Las actualizaciones llevan una firma propia (ver abajo).
+- Se abre una sola instancia: abrirla de nuevo muestra la ventana que ya está, y lo que traiga (un enlace, un archivo o una acción de la lista de saltos) lo atiende esa ventana.
 
 ## Cómo funciona
 
@@ -36,7 +41,7 @@ flowchart LR
     M[main.js<br/>proceso principal] -->|protocolo app://mixxmatch| R[Frontend<br/>dist-escritorio]
     P[preload.js] -->|window.mixxmatchEscritorio| R
     R -->|IPC| M
-    A[MixxMatchAudio.exe<br/>ayudante nativo] -->|salidas de audio| M
+    M <-->|estado y pedidos| A[MixxMatchAudio.exe<br/>ayudante nativo]
     P -.->|respaldo: salidas por Chromium| M
     M --> C[eqSistema.js<br/>perfiles, EQ automático,<br/>encendido]
     M --> B[bandeja.js<br/>ícono y menú]
@@ -60,9 +65,22 @@ flowchart LR
 | `puente.js` y `validar.js` | Registro central de los pedidos que atiende el proceso principal y validación de cada dato que llega de la ventana |
 | `csp.js` | Política de seguridad de contenido con la que se sirve el frontend |
 | `registro.js` | Registro local de errores |
-| `nativo/MixxMatchAudio.cs` | Ayudante nativo de Windows (C#): salidas de audio con Core Audio y Equalizer APO por salida |
+| `diagnostico.js` | Texto de "Copiar diagnóstico" |
+| `actualizaciones.js` | Busca, descarga e instala versiones nuevas con electron-updater |
+| `firmaActualizaciones.js` | Firma Ed25519 de los manifiestos de actualización y su verificación |
+| `scripts/instalador.js` y `scripts/clavesActualizacion.js` | Arman el instalador y el zip y firman la versión; crean las claves |
+| `instalador/installer.nsh` | Lo que el instalador suma a lo de electron-builder: protocolo, "Abrir con" de los `.txt` y limpieza al desinstalar |
+| `pruebas/actualizadorSimulado.js` | Actualizador simulado para los tests (no va en la app empaquetada) |
+| `argumentos.js` | Lee la línea de comandos con la que se abre la app (lista cerrada) |
+| `enlaces.js` | Lee los enlaces `mixxmatch://` (tres formas aceptadas) |
+| `archivos.js` | Lee un archivo de EQ que pasó el sistema: extensión, tamaño y codificación |
+| `notificaciones.js` | Decide qué avisos mostrar a partir de cada cambio de estado |
+| `barraTareas.js` | Lista de saltos y botones de la miniatura de la barra de tareas |
+| `nativo/MixxMatchAudio.cs` | Ayudante nativo de Windows (C#): salidas de audio con Core Audio, Equalizer APO por salida, formato, volumen y silencio; atiende pedidos (ver [Dispositivos](#dispositivos)) |
 | `nativo/compilar.js` y `nativo/probar.js` | Compilan el ayudante y lo prueban en la PC |
-| `audioDeWindows.js` | Abre el ayudante, lee lo que informa y lo reabre si se cierra |
+| `nativo/ayudanteSimulado.js` | Ayudante simulado en Node, con el mismo protocolo, para los tests (no va en la app empaquetada) |
+| `audioDeWindows.js` | Abre el ayudante, lee lo que informa, le manda pedidos con número y tiempo de espera, y lo reabre si se cierra |
+| `controlDeAudio.js` | Pedidos de la sección Dispositivos: los valida contra la lista del ayudante y maneja el formato pendiente de confirmación |
 | `eqSistema.js` | Decide qué EQ suena: perfiles guardados, EQ automático por salida y encendido/apagado |
 | `ajustes.js` | Lo que la app recuerda entre sesiones (`ajustes-escritorio.json`): versión del archivo, conversión desde la versión anterior y validación al leerlo |
 | `preferencias.js` | Esquema y valores de las preferencias del usuario |
@@ -70,7 +88,7 @@ flowchart LR
 | `salidaDeAudio.js` | Traduce lo que informan el ayudante o Chromium a un mismo formato de salida |
 | `equalizerApo.js` | Escribe en Equalizer APO |
 | `bandeja.js` y `menuBandeja.js` | Ícono de la bandeja y su menú |
-| `recursos/` | Íconos de la ventana y de la bandeja |
+| `recursos/` | Íconos de la ventana, de la bandeja y de los botones de la miniatura |
 
 ### Seguridad
 - `contextIsolation` y `sandbox` activados, sin `nodeIntegration`: la página no tiene acceso a Node.
@@ -88,33 +106,42 @@ Lo implementa `escritorio/preload.js` siguiendo el contrato `PuenteEscritorio` d
 | `version` | Versión de la app |
 | `apiUrl` | Servidor elegido en Configuración con el que arrancó la app (`null` = el del build) |
 | `capacidades` | Lo que la app puede hacer en este sistema: `sistema` (`windows`, `mac` o `linux`), `motorEq` (`equalizer-apo` o `null`) y `botonesVentana` (de qué lado dibuja el sistema los botones de la ventana). La interfaz lo consulta en lugar de dar por hecho Windows |
-| `listarDispositivosSalida()` | Salidas de audio del sistema |
 | `estadoEqSistema()` | Si Equalizer APO está instalado, en qué carpeta, si `config.txt` ya incluye MixxMatch y si hay un EQ sonando |
 | `aplicarEqSistema(textoApo, nombre?)` | Hace sonar el EQ en todo Windows y lo guarda en la app con su nombre |
 | `quitarEqSistema()` | Deja el sistema sin EQ |
 | `textoPerfilGuardado(id)` | Nombre y texto de un perfil guardado en la app (para subirlo a la cuenta) |
-| `estadoApp()` | Estado del EQ del sistema: perfiles guardados, cuál suena, su preamp (`preampDb`), si está encendido, salida actual, perfil de cada salida y opciones |
+| `estadoApp()` | Estado del EQ del sistema: perfiles guardados, cuál suena, su preamp (`preampDb`), si está encendido, salidas (con formato, volumen y silencio), perfil de cada salida, opciones y `audio` (qué se puede controlar y el formato que espera confirmación) |
 | `alCambiarEstadoApp(callback)` | Avisa cada cambio de ese estado (desde la ventana, la bandeja, el atajo o un cambio de salida). Devuelve la función para dejar de escuchar |
 | `usarPerfilGuardado(id)` | Hace sonar un perfil guardado (`null` = sin EQ) |
 | `encenderEq(encendido)` | Enciende o apaga el EQ que suena |
 | `borrarPerfilGuardado(id)` | Borra un perfil guardado |
 | `asignarPerfilASalida(salida, id)` | Asocia un perfil a una salida de audio (`null` = sin EQ) |
 | `configurarApp(opciones)` | Cambia `eqAutomatico`, `atajo` (encender y apagar) o `arrancarConSistema` |
-| `obtenerEstadoDac()` | Frecuencia de la salida predeterminada y buffer; `bits` y `exclusivo` son `null` (no se pueden saber sin un driver propio) |
+| `audio.formatos(id)` | Formatos (frecuencia y bits) que acepta una salida |
+| `audio.exclusivo(id)` | Si otro programa tiene la salida en modo exclusivo (`null` = no se sabe) |
+| `audio.volumen(id, valor)` / `audio.silenciar(id, silencio)` | Volumen de 0 a 100 y silencio de una salida |
+| `audio.predeterminar(id)` | La deja como salida predeterminada de Windows |
+| `audio.cambiarFormato(id, hz, bits)` | Cambia el formato en modo compartido; queda pendiente hasta `audio.confirmarFormato()` y, si no se confirma en 10 s (o con `audio.deshacerFormato()`), vuelve al anterior |
+| `audio.escanear()` | Vuelve a leer las salidas y Equalizer APO |
 | `preferencias.leer()` | Todas las preferencias, por sección |
 | `preferencias.cambiar(ruta, valor)` | Cambia una preferencia (`"seccion.clave"`). Rechaza las rutas que no existen y los valores que no corresponden |
 | `preferencias.restablecer(seccion?)` | Vuelve una sección, o todas, a los valores iniciales |
 | `preferencias.alCambiar(callback)` | Avisa cada cambio de las preferencias. Devuelve la función para dejar de escuchar |
 | `preferencias.exportar()` / `importar()` | Guarda todas las preferencias en un archivo o las trae de uno. El archivo se elige con el diálogo del sistema (la ventana nunca pasa una ruta). Al importar se valida entero, con tope de 256 KB: cambia lo que trae con un valor válido y deja lo demás. Devuelven `false` si se canceló |
-| `sistema.info()` | Versión de la app, de Electron y de Chromium, carpeta de datos, carpeta de registros y servidor en uso |
+| `sistema.info()` | Versión de la app, de Electron y de Chromium, carpeta de datos, carpeta de registros, servidor en uso y si arrancó con la aceleración por hardware |
 | `sistema.abrirCarpeta(cual)` | Abre la carpeta de `'datos'` o la de `'registros'` (rutas fijas) |
 | `sistema.reiniciar()` | Reinicia la app (para aplicar un servidor nuevo) |
+| `actualizaciones.buscar()` / `descargar()` / `instalar()` | Busca una versión nueva, descarga la que pasó la verificación de la firma, o cierra la app para instalarla (vuelve a abrir sola). En qué quedó cada paso llega en `estadoApp().actualizaciones` |
 | `ventana.abrirMini()` / `cerrarMini()` | Abre o cierra la mini ventana |
 | `ventana.mostrarPrincipal()` | Trae al frente la ventana principal (desde la mini ventana) |
 | `sistema.primerArranque(hecho)` | Marca los primeros pasos como hechos, o los vuelve a ofrecer con `false` |
 | `sistema.abrirConfigurador()` | Abre el programa de Equalizer APO donde se eligen las salidas (Device Selector o Configurator). La ruta sale del registro de Windows; de la ventana no llega nada |
+| `sistema.abrirSonido()` | Abre la configuración de sonido de Windows (`ms-settings:sound`, dirección fija) |
 | `ventana.tema(colores)` | Avisa los colores del tema activo (`fondo` y `texto`, en `#rrggbb`): la app pinta con ellos el fondo de la ventana y los botones de la barra de título, y los recuerda |
 | `diagnostico.informarError(informe)` | Deja un error de la ventana en el registro local |
+| `diagnostico.copiar()` | Arma el texto de "Copiar diagnóstico", lo deja en el portapapeles y lo devuelve |
+| `abrir.pendientes()` | Los enlaces y archivos que llegaron por el sistema y la ventana todavía no recogió (se entregan una sola vez) |
+| `abrir.alHaberPedidos(callback)` | Avisa cuando llega uno nuevo. Devuelve la función para dejar de escuchar |
 
 `frontend/src/plataforma/useEstadoApp.ts` es el hook que usa la interfaz: pide el estado y se actualiza solo con cada aviso.
 
@@ -138,7 +165,7 @@ El código propio de la disposición de escritorio está en `frontend/src/escrit
 
 ### Barra lateral, Inicio y Mi cadena
 - **Barra lateral** (`BarraLateral.tsx`): reemplaza a las pestañas de la web. Las secciones salen del mismo registro que la web (`pages/dashboard/secciones.ts`), agrupadas, y cada vista de Ajustar sonido es un ítem más. Abajo están el Recomendador y la cuenta. Se pliega a solo íconos.
-- **Inicio** (`InicioEscritorio.tsx`): la primera pantalla. Muestra en vivo la salida de audio, el perfil que suena con su preamp, el interruptor del EQ, los tres chequeos de Equalizer APO (instalado, puesto en la salida actual, incluido en su configuración), los últimos perfiles para cambiar con un clic y los pasos pendientes. Se actualiza sola cuando el cambio viene de la bandeja, del atajo o de enchufar otro auricular.
+- **Inicio** (`InicioEscritorio.tsx`): la primera pantalla. Muestra en vivo la salida de audio (con su volumen y un aviso si un programa la usa en modo exclusivo), el perfil que suena con su preamp, el interruptor del EQ, los tres chequeos de Equalizer APO (instalado, puesto en la salida actual, incluido en su configuración), los últimos perfiles para cambiar con un clic y los pasos pendientes. Se actualiza sola cuando el cambio viene de la bandeja, del atajo o de enchufar otro auricular.
 - **Mi cadena** (`PanelCadena.tsx`): la cadena activa y el inventario, en un panel a la derecha que se abre y se cierra. Usa las mismas piezas que la barra lateral de la web.
 - La sección sigue en la URL (`?tab=` y `?vista=`), igual que en la web: los links son los mismos y el botón "atrás" funciona.
 - La app recuerda si la barra quedó plegada y si Mi cadena quedó abierta.
@@ -189,16 +216,16 @@ La **salida de audio** es el dispositivo por el que suena Windows: un auricular,
 ### Cómo se detectan las salidas
 **En Windows, con el ayudante nativo** (`nativo/MixxMatchAudio.exe`). Es un programa chico en C# que la app abre en segundo plano, sin ventana:
 
-- Usa la API **Core Audio** de Windows (`IMMDeviceEnumerator`): la salida predeterminada (rol *consola*) y las activas, cada una con su **ID fijo**, su nombre y su **tipo** ("form factor": auriculares, auricular con micrófono, parlantes, línea, digital, HDMI…). El tipo es el que informa el fabricante: muchos DAC USB se presentan como parlantes.
-- **Avisa al momento** cualquier cambio (`IMMNotificationClient`): otra salida predeterminada, un dispositivo conectado o desconectado. Junta los avisos seguidos (250 ms) y solo informa si algo cambió.
+- Usa la API **Core Audio** de Windows (`IMMDeviceEnumerator`): la salida predeterminada (rol *consola*) y las activas, cada una con su **ID fijo**, su nombre, su formato (`PKEY_AudioEngine_DeviceFormat`), su volumen y silencio (`IAudioEndpointVolume`) y su **tipo** ("form factor": auriculares, auricular con micrófono, parlantes, línea, digital, HDMI…). El tipo es el que informa el fabricante: muchos DAC USB se presentan como parlantes.
+- **Avisa al momento** cualquier cambio (`IMMNotificationClient` y los avisos de volumen de cada salida): otra salida predeterminada, un dispositivo conectado o desconectado, otro formato, otro volumen. Junta los avisos seguidos (250 ms) y solo informa si algo cambió.
 - **Equalizer APO por salida:** busca en el registro los efectos de audio registrados como Equalizer APO (`HKLM\SOFTWARE\Classes\AudioEngine\AudioProcessingObjects`) y se fija si cada salida los tiene en su clave `FxProperties`. Solo lee el registro.
-- Escribe una línea JSON por estado y termina cuando la app se cierra. No necesita permisos de administrador.
+- Escribe una línea JSON por estado, atiende los pedidos de la sección [Dispositivos](#dispositivos) y termina cuando la app se cierra. No necesita permisos de administrador.
 - Si se cierra solo, la app lo vuelve a abrir (hasta 3 veces seguidas); si sigue fallando, pasa al respaldo.
 
 Ejemplo de línea:
 
 ```json
-{"tipo":"estado","predeterminada":"{0.0.0.00000000}.{…}","apoInstalado":true,"salidas":[{"id":"{0.0.0.00000000}.{…}","nombre":"Auriculares (USB DAC)","factorForma":3,"apo":true}]}
+{"tipo":"estado","predeterminada":"{0.0.0.00000000}.{…}","apoInstalado":true,"cambios":true,"motivoCambios":null,"salidas":[{"id":"{0.0.0.00000000}.{…}","nombre":"Auriculares (USB DAC)","factorForma":3,"apo":true,"formato":{"hz":48000,"bits":24,"canales":2,"flotante":false},"volumen":40,"silencio":false}]}
 ```
 
 **Respaldo, con Chromium** (sin el ayudante, o fuera de Windows): `preload.js` lee las salidas con `navigator.mediaDevices.enumerateDevices()` al cargar, cuando Chromium avisa un cambio de dispositivos y cada 2 segundos. Chromium agrega una entrada virtual `default` llamada "Predeterminado - *nombre real*", con el prefijo en el idioma del sistema; `salidaDeAudio.js` busca la salida real cuyo nombre completa ese texto. Acá no hay ID fijo (se usa el nombre), ni tipo, ni estado de Equalizer APO.
@@ -246,6 +273,47 @@ En `ajustes-escritorio.json`, dentro de la carpeta de datos de la app (en Window
 - El archivo tiene un solo escritor (`crearAlmacen`): el EQ del sistema y las preferencias guardan cada uno su parte, y las escrituras van de a una.
 - Si Equalizer APO no deja escribir, nada cambia y el error se muestra en la app.
 
+## Dispositivos
+
+La sección **Dispositivos** (`frontend/src/escritorio/DispositivosTab.tsx`) muestra las salidas de audio de Windows en vivo, con la predeterminada primero:
+
+- Tipo, si tiene Equalizer APO y qué perfil suena con ella (EQ automático).
+- **Volumen y silencio**, con aviso cuando cambian desde Windows (las teclas del teclado, el mezclador).
+- **Formato** en modo compartido (frecuencia y bits), elegido entre los que acepta la salida.
+- **Usar como predeterminada.**
+- Equalizer APO (carpeta, en qué salidas está y el botón para abrir su programa), "Volver a escanear" y una guía corta de formato, bit-perfect y EQ.
+
+El Inicio muestra el volumen de la salida actual, y Configuración › Dispositivos tiene la salida predeterminada, Equalizer APO y "Volver a escanear". En la web, la misma pestaña es el **Panel DAC**: lo que el navegador puede ver (frecuencia de mezcla, latencia, canales y, si los da, los nombres de las salidas), el DAC del setup y la misma guía.
+
+### Pedidos al ayudante
+La ventana pide por el puente (`audio.*`) y el proceso principal se lo pasa al ayudante por su entrada estándar, una línea por pedido: `<número> <pedido> <datos…>`. El ayudante contesta con una línea `{"tipo":"respuesta","n":<número>,"ok":true,"datos":…}` o `{"ok":false,"error":"…"}`.
+
+| Pedido | Qué hace | API de Windows |
+|---|---|---|
+| `estado` | Vuelve a escribir el estado | `IMMDeviceEnumerator` |
+| `formatos <salida>` | Frecuencias (44,1 a 384 kHz) y bits (16, 24 y 32) que acepta la salida, como los lista el panel de Sonido | `IAudioClient::IsFormatSupported` en modo exclusivo (solo pregunta) |
+| `exclusivo <salida>` | Si otro programa la tiene en modo exclusivo | `IAudioClient::Initialize` en modo compartido, sin arrancar, con la sesión oculta del mezclador: Windows contesta `AUDCLNT_E_DEVICE_IN_USE` |
+| `volumen <salida> <0-100>` y `silenciar <salida> <0\|1>` | Volumen y silencio | `IAudioEndpointVolume` |
+| `predeterminar <salida>` | Salida predeterminada (consola y multimedia) | `IPolicyConfig::SetDefaultEndpoint` (no documentada) |
+| `formato <salida> <hz> <bits>` | Formato de la salida y de mezcla, como el panel de Sonido | `IPolicyConfig::SetDeviceFormat` (no documentada) |
+
+- `audioDeWindows.js` solo manda pedidos de esa lista, con datos de caracteres visibles y sin espacios; cada pedido espera su respuesta 8 s y, si el ayudante se cierra, los pendientes fallan con un mensaje claro.
+- `controlDeAudio.js` comprueba antes que la salida esté en la última lista del ayudante y que el volumen o el formato estén dentro de las opciones. El ayudante lo vuelve a comprobar: solo acepta salidas que él mismo listó y prueba el formato contra el controlador antes de pedirlo.
+
+### Salida predeterminada y formato: la interfaz no documentada
+Windows no tiene una API documentada para cambiar la salida predeterminada ni el formato en modo compartido; lo hace con `IPolicyConfig`, la misma interfaz que usa el panel de Sonido (no pide administrador). Como Microsoft podría cambiarla, hay salvaguardas:
+
+- **Al arrancar**, el ayudante crea la interfaz y lee con ella el formato de mezcla de la salida predeterminada, sin cambiar nada. Si no responde como se espera, el estado dice `cambios: false` con el motivo: esos dos controles quedan deshabilitados, con la explicación y el botón para abrir la configuración de sonido de Windows. El volumen sigue funcionando.
+- **El formato nuevo queda pendiente**: arriba de cualquier sección aparece "¿Se escucha bien?" con una cuenta regresiva. Si no se confirma en 10 segundos, vuelve solo al anterior; el foco queda en "Volver al anterior". Mientras espera no se puede pedir otro, y si la app se cierra con un formato sin confirmar, también vuelve.
+- Solo se cambia un formato al que se puede volver (PCM entero de la lista); una salida en coma flotante se cambia desde Windows.
+- `npm run nativo:probar -- --estricto` falla si la interfaz deja de existir, y lo corre la CI en Windows.
+
+### Modo exclusivo
+Cuando un reproductor usa la salida en modo exclusivo (WASAPI exclusivo o ASIO), Windows no pasa el audio por sus efectos y el EQ de MixxMatch no suena. Dispositivos y el Inicio lo avisan: preguntan cada 5 segundos por la salida actual, solo mientras la ventana se ve.
+
+### Al volver de la suspensión
+Al volver de la suspensión o desbloquear la PC (`powerMonitor`), la app vuelve a pedir las salidas (los avisos de Windows pudieron perderse), registra de nuevo los atajos globales y, si Equalizer APO no tiene lo que tiene que sonar (alguien vació el archivo o sacó MixxMatch de su configuración), lo vuelve a escribir (`controlador.reaplicar()`) y lo anota en el registro local.
+
 ## Preferencias
 
 `escritorio/preferencias.js` define el esquema: cada preferencia declara su tipo, sus opciones y su valor inicial. Solo existen las claves del esquema; lo que llega de la ventana se valida contra él, y lo que se lee del disco y no sirve vuelve al valor inicial.
@@ -271,11 +339,57 @@ Tipos: `booleano`, `opcion` (una de una lista), `numero` (rango y paso), `texto`
 | `atajos.alternarEq` | Atajo o `null` | `Ctrl+Alt+F9` |
 | `atajos.perfilSiguiente`, `atajos.perfilAnterior`, `atajos.mostrarVentana`, `atajos.miniVentana` | Atajo o `null` | `null` |
 | `privacidad.registroLocal` | Anotar los errores en el registro local | `true` |
+| `notificaciones.cambioSalida` | Avisar cada cambio de salida | `false` |
+| `notificaciones.perfilAutomatico` | Avisar cuando el EQ automático cambia el perfil | `true` |
+| `notificaciones.errores` | Avisar si no se puede aplicar el EQ | `true` |
+| `notificaciones.sonido` | Avisos con sonido | `false` |
+| `actualizaciones.automaticas` | Buscar y descargar versiones nuevas solas | `true` |
+| `actualizaciones.canal` | `estable` o `beta` | `estable` |
 | `avanzado.apiUrl` | Servidor al que se conecta la app, o `null` (el del build) | `null` |
+| `avanzado.aceleracion` | Usar la placa de video para dibujar la ventana | `true` |
 
 - Cada cambio se guarda y se aplica al instante: `main.js` registra los atajos, cambia el zoom de la ventana (`apariencia.escala`) o, al activar el EQ automático, asocia lo que suena a la salida actual, y avisa a todas las ventanas y a la bandeja. `configurarApp()` y el menú de la bandeja cambian estas mismas preferencias.
 - `avanzado.apiUrl` se aplica al reiniciar: la CSP se arma con esa dirección y la app solo se conecta a ella.
+- `avanzado.aceleracion` también se aplica al reiniciar: Electron tiene que saberlo antes de abrir cualquier ventana, así que `main.js` la lee del archivo de ajustes al arrancar (`preferenciaAlArrancar` de `ajustes.js`). Configuración avisa que falta reiniciar y lo ofrece.
 - La pantalla es **Configuración** (`frontend/src/configuracion/`), la misma que en la web. El frontend tiene la lista de ajustes con sus textos (`definicion.ts`) y un test la compara con este esquema para que no se desfasen. Ver [Componentes del frontend](componentes-del-frontend.md#configuración-srcconfiguracion).
+
+## Enlaces, archivos y barra de tareas
+
+Todo lo que el sistema le pasa a la app llega por la línea de comandos (también a la instancia que ya está abierta, por `second-instance`). `argumentos.js` toma solo esta lista cerrada y descarta lo demás:
+
+| Argumento | Qué hace | Quién lo usa |
+|---|---|---|
+| `--oculta` | Arranca sin ventana | Arrancar con Windows |
+| `--alternar` | Enciende o apaga el EQ, sin mostrar la ventana | Lista de saltos |
+| `--perfil=<id>` | Hace sonar un perfil guardado (`ninguno` = sin EQ), sin mostrar la ventana; el id se comprueba contra los perfiles guardados | Lista de saltos |
+| `mixxmatch://abrir/…` | Un enlace (ver abajo) | El navegador, "Abrir en la app" |
+| Ruta a un `.mixxeq` o `.txt` | Un archivo de EQ | Doble clic, "Abrir con" |
+
+### Enlaces `mixxmatch://`
+
+`enlaces.js` acepta tres formas y descarta cualquier otra (con datos de más, otro dominio o un ID que no es un UUID):
+
+- `mixxmatch://abrir/seccion/<sección>`: una sección de la app (las de "Sección de inicio" más `configuracion`).
+- `mixxmatch://abrir/auricular/<id>`: la ficha del auricular en el catálogo.
+- `mixxmatch://abrir/perfil/<id>`: un perfil de la cuenta, abierto en Ecualizar (hace falta la sesión de esa cuenta).
+
+**Un enlace nunca aplica nada:** lleva a la pantalla y el usuario decide. El instalador registra el protocolo para el usuario (`HKCU\Software\Classes\mixxmatch`); la copia portable lo registra al arrancar, si no estaba registrado con ese mismo programa. En la web, "Abrir en la app" está en la ficha de cada auricular y en la exportación de un perfil: intenta abrir la app y explica qué hacer si no pasa nada, con un link a la descarga (`/#descargar` en la landing).
+
+### Archivos de EQ
+
+- **`.mixxeq`:** el perfil completo de MixxMatch, un JSON con `formato`, `version`, nombre, auricular (id del catálogo y nombre), preamp y bandas. Se descarga desde la exportación de Ecualizar (web y app).
+- **`.txt`:** el texto de Equalizer APO, AutoEQ o squig.link, leído con el importador de siempre. Un GraphicEQ no se abre: no tiene bandas.
+
+Un archivo se abre con doble clic o "Abrir con" (la app), arrastrándolo a la ventana (web y app) o con "Abrir un archivo de EQ…" de la paleta de comandos. El proceso principal solo lee archivos que pasó el sistema (`archivos.js`: extensión de la lista, archivo común, hasta 128 KB, texto en UTF-8, UTF-16 o Latin-1); el frontend los interpreta (`frontend/src/app/pages/dashboard/mixxeq.ts`) y siempre los muestra en una **vista previa** (`VistaPreviaEq.tsx`): curva, bandas y preamp, con "Aplicar al sistema" (si Equalizer APO está listo) y "Guardar en mi cuenta" (con sesión). Con la app instalada, el doble clic en un `.mixxeq` la abre y aparece en "Abrir con" de los `.txt`; con el zip, "Abrir con" funciona eligiendo `MixxMatch.exe`.
+
+### Avisos
+
+`notificaciones.js` compara cada estado nuevo del EQ del sistema con el anterior y decide qué avisar, según Configuración › Notificaciones: el cambio de perfil del EQ automático (sí), cada cambio de salida (no), los errores al aplicar el EQ (sí) y si suenan (no). Con la ventana al frente no se avisa: ya se ve en la app. En Windows el aviso sale por el ícono de la bandeja (funciona sin instalador y respeta el "no molestar"); en otros sistemas, como notificación de Electron. Un clic en el aviso abre la ventana.
+
+### Barra de tareas (Windows)
+
+- **Lista de saltos** (clic derecho en el ícono): "Perfiles recientes" (los cinco usados hace menos tiempo), "Encender o apagar el EQ" y "Sin EQ". Cada ítem abre la app con su argumento, así funciona aunque esté cerrada. Se escribe solo con la app empaquetada y solo cuando cambian los perfiles recientes; si el usuario apagó los elementos recientes de Windows, quedan solo las tareas.
+- **Botones de la miniatura:** perfil anterior, encender o apagar y perfil siguiente, con íconos que se leen sobre la barra clara y la oscura.
 
 ## Registro local de errores
 
@@ -285,6 +399,10 @@ Tipos: `booleano`, `opcion` (una de una lista), `numero` (rango y paso), `texto`
 - Anota los errores del proceso principal, los de la ventana (pantallas que fallan y errores que nadie atajó), los del ayudante de audio, los del puente y lo que pasó con los ajustes al abrir.
 - Antes de escribir se sacan la carpeta del usuario, los emails y los tokens de sesión. Nunca se anota el texto de un EQ.
 - El archivo rota al llegar a 1 MB y se conservan tres (`mixxmatch.log`, `.1.log` y `.2.log`). Hay un tope de 120 entradas por minuto.
+
+### Copiar diagnóstico
+
+Configuración › Avanzado › **Copiar diagnóstico** (`diagnostico.js`) arma un texto para pedir ayuda: versión de la app, de Electron y de Chromium, sistema, aceleración por hardware, Equalizer APO, cuántos perfiles hay y si suena uno, EQ automático, las salidas con su tipo, formato y volumen, qué se puede controlar, los atajos que fallaron y los últimos 20 errores y avisos del registro. No lleva los nombres ni el texto de los perfiles ni nada de la cuenta, y pasa por el mismo filtro que el registro (carpeta del usuario, emails y tokens). Queda en el portapapeles y se muestra en la pantalla: **nada sale de la PC**.
 
 ## Equalizer APO
 
@@ -302,17 +420,18 @@ Las escrituras son atómicas (archivo temporal + renombrar). Si Windows no deja 
 
 - **Inicio** (`escritorio/InicioEscritorio.tsx`): el resumen en vivo, ver [La ventana y la navegación](#la-ventana-y-la-navegación).
 - **Exportación de EQ** (en Ecualizar y en Probá antes de comprar): el bloque **EQ en todo el sistema** (`EqSistemaPanel.tsx`) aplica o quita el perfil, dice qué suena y a qué salida queda asociado, y lleva a la sección EQ del sistema.
+- **Dispositivos** (`escritorio/DispositivosTab.tsx`): las salidas de audio, ver [Dispositivos](#dispositivos).
 - **EQ del sistema** (`EqSistemaTab.tsx`): lo que suena y la salida actual (con su tipo y un aviso si no tiene Equalizer APO), el interruptor de encendido, el perfil que suena, las opciones (EQ automático, arrancar con Windows y el atajo, que se cambia en Configuración), los perfiles guardados (con sesión, cada uno se puede subir a la cuenta eligiendo su auricular y su nombre: `SubirPerfilACuenta.tsx`) y el perfil de cada salida, con cómo se detectan.
 
-Las tres partes aparecen solo en la app de escritorio.
+Estas partes aparecen solo en la app de escritorio.
 
 ## Funciones por plataforma
 
-`frontend/src/plataforma/funciones.ts` declara en qué plataformas está cada función. Hoy todas están en la web y en la app, salvo las que necesitan acceso nativo, que son solo de escritorio: **Inicio**, **Mini ventana**, **Primer arranque**, **Aplicar el EQ al sistema**, **EQ automático por salida**, **Bandeja del sistema** y **Atajo para comparar**. Para reservar otra función para la app se cambia su lista a `['escritorio']`; ver [Componentes del frontend](componentes-del-frontend.md#plataforma-srcplataforma).
+`frontend/src/plataforma/funciones.ts` declara en qué plataformas está cada función. Hoy todas están en la web y en la app, salvo las que necesitan acceso nativo, que son solo de escritorio: **Inicio**, **Mini ventana**, **Primer arranque**, **Dispositivos**, **Aplicar el EQ al sistema**, **EQ automático por salida**, **Bandeja del sistema**, **Atajo para comparar**, **Enlaces mixxmatch://**, **Avisos de Windows**, **Barra de tareas**, **Copiar diagnóstico** y **Actualizaciones**. El **Panel DAC** y **Abrir en la app** son solo de la web: en la app, la misma pestaña es Dispositivos, y abrir la app desde la app no tiene sentido. **Abrir archivos de EQ** está en las dos. Para reservar otra función para la app se cambia su lista a `['escritorio']`; ver [Componentes del frontend](componentes-del-frontend.md#plataforma-srcplataforma).
 
 ## Pruebas
 
-Los tests no tocan la PC: variables de entorno cambian las carpetas y simulan la salida de audio.
+Los tests no tocan la PC: variables de entorno cambian las carpetas y simulan la salida de audio o el ayudante entero.
 
 | Variable | Uso |
 |---|---|
@@ -320,14 +439,48 @@ Los tests no tocan la PC: variables de entorno cambian las carpetas y simulan la
 | `MIXXMATCH_DATOS_APP` | Carpeta de datos de la app (ajustes, registros, sesión) |
 | `MIXXMATCH_SALIDA_PRUEBA` | Archivo que reemplaza la detección de la salida de audio: una línea con el mismo JSON que escribe el ayudante nativo |
 | `MIXXMATCH_ARCHIVO_PRUEBA` | Archivo que se usa al exportar e importar ajustes, en lugar de abrir el diálogo del sistema |
+| `MIXXMATCH_AYUDANTE_PRUEBA` | Script que se abre como ayudante de audio (`nativo/ayudanteSimulado.js`). Solo fuera de la app empaquetada |
+| `MIXXMATCH_SIMULADO_ARCHIVO` | Estado del ayudante simulado (salidas, formatos que acepta cada una, modo exclusivo y si hay cambios); si el archivo cambia, es como un aviso de Windows |
+| `MIXXMATCH_SIMULADO_REGISTRO` | Archivo donde el ayudante simulado anota cada pedido que recibe |
+| `MIXXMATCH_AVISOS_PRUEBA` | Archivo donde se anotan los avisos (una línea JSON cada uno) en lugar de mostrarlos |
+| `MIXXMATCH_ACTUALIZACIONES_PRUEBA` | Carpeta con los manifiestos e instaladores del actualizador simulado (`pruebas/actualizadorSimulado.js`). Solo fuera de la app empaquetada |
+| `MIXXMATCH_ACTUALIZACIONES_CLAVE` | Clave pública con la que se verifican esos manifiestos. Solo fuera de la app empaquetada |
 
 Ver [Tests](tests.md).
 
-## Build para Windows
+## Instalador y actualizaciones
 
-`npm run dist:win` usa electron-builder y genera:
+### Armar el instalador
 
-- `escritorio/dist/MixxMatch-1.0.0-win.zip` (x64)
-- `escritorio/dist/win-unpacked/` (la misma app sin comprimir)
+`npm run dist:win` arma el frontend, compila el ayudante y corre `scripts/instalador.js`, que deja en `escritorio/dist/`:
 
-El build se puede hacer desde WSL (el ayudante se compila con el compilador de Windows a través de `/mnt/c`). Con `signAndEditExecutable: false` no hace falta Wine; por eso el ejecutable no tiene ícono propio ni firma. La ventana y la bandeja sí usan los íconos de `recursos/`.
+- `MixxMatch-Setup-<versión>.exe`: instalador NSIS por usuario (en `%LOCALAPPDATA%\Programs\mixxmatch`, sin administrador), con accesos directos en el escritorio y en Inicio.
+- `MixxMatch-<versión>-win.zip`: la misma app, portable.
+- `win-unpacked/`: la app sin comprimir.
+- Si se configuró un servidor de actualizaciones, los manifiestos `latest.yml`, `beta.yml` y `alpha.yml` (firmados) y el `.blockmap` del instalador, que se suben al servidor junto con el instalador.
+
+| Variable u opción | Qué hace |
+|---|---|
+| `MIXXMATCH_ACTUALIZACIONES_URL` | Dirección del servidor de actualizaciones (`https`, o `http` de la misma PC para probar). Sin ella, la app armada no busca actualizaciones |
+| `MIXXMATCH_CLAVE_PRIVADA` | Clave para firmar (por defecto `~/.mixxmatch/clave-actualizaciones.pem`). Se comprueba que corresponda a la pública que va dentro de la app |
+| `--version <x.y.z[-beta.n]>` | Versión de esta build (una con `-beta` va al canal beta) |
+| `--notas "<texto>"` | Notas de la versión, que la app muestra antes de descargarla |
+| `--solo-instalador` | Sin el zip |
+
+- **Desde WSL o Linux, sin Wine:** electron-builder edita el ícono y los datos del ejecutable con una biblioteca en JavaScript, y para sacar el desinstalador del instalador el script usa su lector en JavaScript (el que usa en macOS) en lugar de Wine.
+- **Lo que registra el instalador** (todo para el usuario, en `HKCU`): la app en "Agregar o quitar programas", el protocolo `mixxmatch://`, la extensión `.mixxeq` y MixxMatch en "Abrir con" de los `.txt`, **sin** quedar como programa predeterminado de los `.txt` (`instalador/installer.nsh`).
+- **Al desinstalar** se borra todo eso, más las descargas de las actualizaciones. Los datos del usuario (`%APPDATA%\MixxMatch`) quedan.
+
+### Actualizaciones
+
+Solo la app **instalada** y armada con un servidor de actualizaciones las busca; la portable, la de desarrollo o una sin clave pública lo dicen en Configuración › Acerca de, y la sección Actualizaciones no aparece.
+
+- **Firma propia:** el ejecutable no tiene firma de Windows, así que cada versión lleva una firma Ed25519 del manifiesto (versión, cada archivo con su sha512 y tamaño, y las notas). La app trae la clave pública (`recursos/clave-actualizaciones.pub.pem`) y **verifica la firma antes de descargar**; electron-updater comprueba después que lo descargado tenga ese sha512. Una versión con la firma mal no se descarga y queda en el registro local.
+- **Canal:** estable o beta (Configuración › Actualizaciones). Nunca vuelve a una versión anterior.
+- **Automáticas** (activadas al principio): busca al rato de abrir y cada 6 horas y descarga sola lo que esté bien firmado. Lo descargado se instala con "Reiniciar y actualizar" (la app vuelve a abrir sola) o al salir de la app (no vuelve a abrir). Cuando una versión queda lista, la app avisa una vez.
+- **Sin automáticas:** "Buscar ahora", y "Descargar" cuando aparece una versión.
+- Las notas se muestran como texto (sin HTML).
+
+### Claves
+
+`npm run actualizaciones:claves` crea el par de claves Ed25519: la **privada** fuera del repositorio (`~/.mixxmatch/clave-actualizaciones.pem`, solo legible por el usuario; quien la tenga puede publicar versiones) y la **pública** en `recursos/`. No pisa una privada que ya existe, salvo con `--nueva`: las apps instaladas con la pública anterior no aceptarían las versiones firmadas con la nueva. Los `.pem` no se suben a git.

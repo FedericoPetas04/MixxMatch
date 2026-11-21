@@ -67,7 +67,7 @@ function salidasParaLista(estado: EstadoAppEscritorio): { salida: SalidaAudio; c
   }
   for (const a of estado.asignaciones) {
     if (!lista.some(x => esDeSalida(a, x.salida))) {
-      lista.push({ salida: { id: a.salidaId, nombre: a.nombre, tipo: null, apo: null }, conectada: false });
+      lista.push({ salida: { id: a.salidaId, nombre: a.nombre, tipo: null, apo: null, formato: null, volumen: null, silencio: null }, conectada: false });
     }
   }
   return lista;

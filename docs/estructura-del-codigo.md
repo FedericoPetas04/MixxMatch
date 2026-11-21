@@ -53,12 +53,13 @@ Cada recurso tiene un archivo de rutas (qué URL, qué middlewares) y un control
 | `acceso.js` | Filtros y comprobaciones para que nadie vea ni use el equipo propio de otro usuario |
 | `passwords.js` | Hash bcrypt y verificación en tiempo constante (con migración de contraseñas heredadas) |
 | `tokens.js` | Tokens de un solo uso y su hash SHA-256 |
-| `email.js` | Envío del email de recuperación por SMTP (nodemailer) |
+| `email.js` | Envío del email de recuperación por SMTP (nodemailer), revisión de la configuración al arrancar y explicación de los errores del servidor de email |
 
 ### scripts/
 | Archivo | Qué es |
 |---|---|
 | `crearAdmin.js` | Da el rol de administrador a un usuario (`npm run crear-admin -- email`) |
+| `probarEmail.js` | Revisa la configuración SMTP y manda un email de prueba (`npm run email:probar -- email`) |
 | `migrarPasswords.js` | Pasa a bcrypt las contraseñas heredadas en texto plano |
 | `importarDatos/descargar.js` | Baja los datasets abiertos a `database/datos_fuente/` |
 | `importarDatos/importar.js` | Actualiza el catálogo en una transacción, sin tocar los datos de los usuarios |
@@ -68,7 +69,7 @@ Cada recurso tiene un archivo de rutas (qué URL, qué middlewares) y un control
 | `importarDatos/lib/curvas.js` | Remuestreo de curvas a la grilla común y estimación de la firma sonora |
 
 ### test/
-`validaciones.test.js`, `importador.test.js` y `recuperacion.test.js`: tests con `node:test`, sin base de datos. Ver [Tests](tests.md).
+`validaciones.test.js`, `importador.test.js`, `recuperacion.test.js` y `email.test.js`: tests con `node:test`, sin base de datos (`email.test.js` levanta un servidor SMTP de prueba dentro del test). Ver [Tests](tests.md).
 
 ## frontend/
 
@@ -83,7 +84,7 @@ Cada recurso tiene un archivo de rutas (qué URL, qué middlewares) y un control
 | `src/app/pages/` | Páginas y pestañas. Ver [Componentes del frontend](componentes-del-frontend.md) |
 | `src/app/pages/dashboard/` | Datos y acciones del dashboard (`useDashboard.ts`), registro de secciones (`secciones.ts`), pestañas, modales y módulos de cálculo |
 | `src/app/pages/admin/` | Secciones del panel de administración |
-| `src/app/components/` | `ProtectedRoute`, `AdminRoute`, `ThemeProvider`, `ImageWithFallback`, el aviso ante errores de pantalla (`ErrorPantalla.tsx` y `errores.ts`), los estados vacíos y de carga (`Estados.tsx`), el diálogo de confirmación (`Confirmar.tsx`) y el interruptor |
+| `src/app/components/` | `ProtectedRoute`, `AdminRoute`, `ThemeProvider`, `ImageWithFallback`, el aviso ante errores de pantalla (`ErrorPantalla.tsx` y `errores.ts`), los estados vacíos y de carga (`Estados.tsx`), el diálogo de confirmación (`Confirmar.tsx`), el interruptor, la ballena en pixel art de la landing (`BallenaPixel.tsx`), las pestañas accesibles (`Pestanas.tsx`) y el teclado de menús y paneles (`teclado.ts`) |
 | `src/app/components/ui/` | Componentes base generados (shadcn/ui, licencia MIT). No se editan a mano |
 | `src/services/` | Un servicio por recurso de la API, más el cliente HTTP (`api.ts`) y el monitor de conexión con el servidor (`conexion.ts`) |
 | `src/plataforma/` | Detección web/escritorio, registro de funciones por plataforma, `<SoloEn>`, el estado del EQ del sistema (`useEstadoApp`) y lo común de las salidas de audio (`salidas.ts`) |
@@ -108,11 +109,23 @@ Detalle en [Cálculos](calculos.md).
 
 | Archivo | Qué es |
 |---|---|
-| `main.js` | Proceso principal de Electron: ventana sin marco, protocolo `app://mixxmatch` con CSP, seguridad de navegación, pedidos nativos, ícono de la bandeja, atajo global, arranque con Windows y consulta de la salida de audio |
+| `main.js` | Proceso principal de Electron: ventana sin marco, protocolo `app://mixxmatch` con CSP, seguridad de navegación, pedidos nativos, ícono de la bandeja, atajo global, arranque con Windows, consulta de la salida de audio, control de las salidas, regreso de la suspensión, enlaces y archivos que llegan por el sistema, avisos, barra de tareas, diagnóstico y aceleración por hardware |
 | `puente.js` | Registro central de los pedidos de la ventana: cada canal declara cómo se validan sus datos |
 | `validar.js` | Validación de textos, números, opciones y objetos que llegan de la ventana |
 | `csp.js` | Política de seguridad de contenido del frontend y lectura de `config-escritorio.json` |
 | `registro.js` | Registro local de errores, con rotación y sin datos personales |
+| `diagnostico.js` | Texto de "Copiar diagnóstico": versión, sistema, Equalizer APO, salidas y últimos errores, sin datos personales |
+| `actualizaciones.js` | Búsqueda, descarga e instalación de versiones nuevas con electron-updater: canal, automáticas y nada sin firma válida |
+| `firmaActualizaciones.js` | Firma Ed25519 de los manifiestos de actualización y su verificación |
+| `scripts/instalador.js` | Arma el instalador NSIS y el zip (también desde WSL, sin Wine) y firma los manifiestos |
+| `scripts/clavesActualizacion.js` | Crea el par de claves para firmar las versiones |
+| `instalador/installer.nsh` | Agregados al instalador: protocolo `mixxmatch://`, "Abrir con" de los `.txt` y limpieza al desinstalar |
+| `pruebas/actualizadorSimulado.js` | Actualizador simulado, con los eventos de electron-updater, para los tests (no se empaqueta) |
+| `argumentos.js` | Lista cerrada de argumentos con los que se abre la app (`--oculta`, `--alternar`, `--perfil=<id>`, enlaces y archivos de EQ) |
+| `enlaces.js` | Las tres formas aceptadas de enlace `mixxmatch://abrir/…` |
+| `archivos.js` | Lectura de un archivo de EQ que pasó el sistema (extensión, tamaño, codificación) |
+| `notificaciones.js` | Qué avisar al cambiar el estado del EQ del sistema, según las preferencias |
+| `barraTareas.js` | Lista de saltos y botones de la miniatura de la barra de tareas de Windows |
 | `estadoVentana.js` | Tamaño, posición y colores con los que abren la ventana y la mini ventana, según lo guardado y las pantallas conectadas |
 | `menuContextual.js` | Menú del clic derecho (cortar, copiar, pegar y seleccionar todo) |
 | `preload.js` | Puente nativo `window.mixxmatchEscritorio` que usa el frontend; también avisa qué salidas de audio hay |
@@ -120,17 +133,19 @@ Detalle en [Cálculos](calculos.md).
 | `ajustes.js` | Ajustes guardados en la PC (`ajustes-escritorio.json`): versión, conversión desde la versión anterior, validación y almacén con un solo escritor |
 | `preferencias.js` | Esquema de las preferencias del usuario, validación de cada cambio, importación y aviso para aplicarlo |
 | `atajos.js` y `atajos.casos.json` | Regla de los atajos globales y los casos con los que se prueba (también desde el frontend) |
-| `salidaDeAudio.js` | Traduce lo que informan el ayudante nativo o Chromium (respaldo) a salidas `{ id, nombre, tipo, apo }` |
-| `audioDeWindows.js` | Abre el ayudante de audio de Windows, lee lo que informa y lo reabre si se cierra |
-| `nativo/MixxMatchAudio.cs` | Ayudante nativo (C#, .NET Framework 4): salidas de audio con Core Audio, avisos de cambios y Equalizer APO por salida |
+| `salidaDeAudio.js` | Traduce lo que informan el ayudante nativo o Chromium (respaldo) a salidas `{ id, nombre, tipo, apo, formato, volumen, silencio }`, y lee las respuestas a los pedidos |
+| `audioDeWindows.js` | Abre el ayudante de audio de Windows, lee lo que informa, le manda pedidos con número y tiempo de espera, y lo reabre si se cierra |
+| `controlDeAudio.js` | Pedidos de la sección Dispositivos (volumen, silencio, salida predeterminada, formato): validación contra la lista del ayudante y formato pendiente de confirmación, con vuelta atrás |
+| `nativo/MixxMatchAudio.cs` | Ayudante nativo (C#, .NET Framework 4): salidas de audio con Core Audio, avisos de cambios, Equalizer APO por salida, formato, volumen y silencio; atiende pedidos y cambia la salida predeterminada y el formato con `IPolicyConfig` |
+| `nativo/ayudanteSimulado.js` | Ayudante simulado en Node, con el mismo protocolo, para los tests y los e2e (no se empaqueta) |
 | `nativo/compilar.js` | Compila el ayudante con el compilador de C# que trae Windows (también desde WSL) |
-| `nativo/probar.js` | Corre el ayudante una vez y muestra lo que detecta (diagnóstico y CI) |
+| `nativo/probar.js` | Corre el ayudante una vez y muestra lo que detecta, y si existe la función de cambios (`--estricto` falla si no; lo usa la CI) |
 | `equalizerApo.js` | Aplicar, apagar para comparar (solo el preamp) y quitar el EQ en Equalizer APO (Windows) |
 | `bandeja.js` | Ícono de la bandeja de Windows |
 | `menuBandeja.js` | Menú y texto del ícono de la bandeja |
-| `recursos/` | Íconos de la ventana y de la bandeja (encendido y apagado) |
-| `*.test.js` | Tests de Equalizer APO, del EQ del sistema, de los ajustes y su conversión, de las preferencias, del puente y la validación, del registro y la CSP, de la ventana, de la salida de audio, del ayudante (simulado) y del menú de la bandeja |
-| `package.json` | Scripts (`start`, `dist:win`, `nativo`, `nativo:probar`, `test`) y configuración de electron-builder |
+| `recursos/` | Íconos de la ventana, de la bandeja (encendido y apagado) y de los botones de la miniatura |
+| `*.test.js` | Tests de Equalizer APO, del EQ del sistema, de los ajustes y su conversión, de las preferencias, del puente y la validación, del registro y la CSP, de la ventana, de la salida de audio, del ayudante (simulado), del menú de la bandeja, de enlaces, argumentos y archivos (`apertura.test.js`) de avisos, barra de tareas y diagnóstico (`avisos.test.js`) y de las actualizaciones (`actualizaciones.test.js`) |
+| `package.json` | Scripts (`start`, `dist:win`, `actualizaciones:claves`, `nativo`, `nativo:probar`, `test`) y configuración de electron-builder (instalador NSIS por usuario y zip) |
 
 Ver [App de escritorio](app-de-escritorio.md).
 

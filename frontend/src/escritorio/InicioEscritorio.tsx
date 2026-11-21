@@ -1,16 +1,17 @@
 // =========================================================================
 // MIXXMATCH ESCRITORIO (FRONTEND) - INICIO
-// La primera pantalla de la app de escritorio, en vivo: qué salida de audio está sonando, con qué
-// perfil y preamp, el interruptor del EQ, cómo está Equalizer APO, los últimos perfiles aplicados
-// (para cambiar con un clic) y los pasos que faltan. Se actualiza sola cuando el cambio viene de la
-// bandeja, del atajo o de enchufar otro auricular (useEstadoApp). Qué mostrar lo decide inicio.ts.
+// La primera pantalla de la app de escritorio, en vivo: qué salida de audio está sonando (con su
+// volumen y el aviso si un programa la usa en modo exclusivo), con qué perfil y preamp, el
+// interruptor del EQ, cómo está Equalizer APO, los últimos perfiles aplicados (para cambiar con un
+// clic) y los pasos que faltan. Se actualiza sola cuando el cambio viene de la bandeja, del atajo o
+// de enchufar otro auricular (useEstadoApp). Qué mostrar lo decide inicio.ts.
 // =========================================================================
 
 import React from 'react';
 import { Link } from 'react-router';
 import {
   AlertTriangle, CheckCircle2, CircleDashed, ExternalLink, FolderHeart, Headphones, House, ListChecks,
-  MonitorSpeaker, PictureInPicture2, ShoppingBag, SlidersHorizontal, Volume2, Wand2, Zap
+  MonitorSpeaker, PictureInPicture2, ShoppingBag, SlidersHorizontal, Speaker, Volume2, Wand2, Zap
 } from 'lucide-react';
 import { cn } from '../app/components/ui/utils';
 import { Aviso, EsqueletoSeccion, EstadoVacio } from '../app/components/Estados';
@@ -21,6 +22,7 @@ import { puenteEscritorio } from '../plataforma/plataforma';
 import { TIPOS_SALIDA, useAccionNativa } from '../plataforma/salidas';
 import { useEstadoApp } from '../plataforma/useEstadoApp';
 import { useConexion } from '../services/conexion';
+import { AvisoExclusivo, ControlVolumen } from './ControlesAudio';
 import { DESCARGA_APO, chequeosApo, pasosPendientes, textoPreamp, ultimosPerfiles } from './inicio';
 
 const CLASE_TARJETA = 'p-8 rounded-[2.5rem] bg-[var(--c-card-bg)] border border-[var(--c-border)] shadow-sm space-y-6';
@@ -111,6 +113,7 @@ export function InicioEscritorio({ d }: { d: DatosDashboard }) {
         </Aviso>
       )}
       {estado.ultimoError && <Aviso tono="error">{estado.ultimoError}</Aviso>}
+      {salida && <AvisoExclusivo salida={salida} />}
 
       {!conMotor ? (
         <EstadoVacio
@@ -142,6 +145,11 @@ export function InicioEscritorio({ d }: { d: DatosDashboard }) {
                 </p>
                 {!salida && (
                   <p className="text-xs font-medium text-[var(--c-text-muted)] mt-1">Todavía no se detectó ninguna salida de audio. Si desenchufaste tu DAC o tus auriculares, volvé a conectarlos.</p>
+                )}
+                {salida && estado.audio.control && salida.volumen !== null && (
+                  <div className="mt-3" data-testid="inicio-volumen">
+                    <ControlVolumen salida={salida} />
+                  </div>
                 )}
               </div>
 
@@ -191,6 +199,11 @@ export function InicioEscritorio({ d }: { d: DatosDashboard }) {
               <button type="button" onClick={() => d.setVistaAjuste('sistema')} className={CLASE_BOTON_SUAVE}>
                 <MonitorSpeaker className="w-3.5 h-3.5" aria-hidden="true" /> Más opciones en EQ del sistema
               </button>
+              {funcionDisponible('dispositivos') && (
+                <button type="button" onClick={() => d.setActiveTab('desktop')} className={cn(CLASE_BOTON_SUAVE, 'bg-[var(--c-bg)] border border-[var(--c-border)] text-[var(--c-text)]')}>
+                  <Speaker className="w-3.5 h-3.5" aria-hidden="true" /> Salidas y formato
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => ejecutar(() => (estado.miniAbierta ? puente.ventana.cerrarMini() : puente.ventana.abrirMini()))}

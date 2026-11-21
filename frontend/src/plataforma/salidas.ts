@@ -1,12 +1,24 @@
 // =========================================================================
-// MIXXMATCH FRONTEND - SALIDAS DE AUDIO (APP DE ESCRITORIO)
+// MIXXMATCH FRONTEND - SALIDAS DE AUDIO
 // Nombres de los tipos de salida que informa Windows, cómo se reconoce de qué salida es un perfil
-// asociado y el hook para ejecutar una acción del puente nativo avisando si falla.
+// asociado, los textos de frecuencias y formatos (también los usa el Panel DAC de la web) y el
+// hook para ejecutar una acción del puente nativo avisando si falla.
 // =========================================================================
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { type AsignacionSalida, type SalidaAudio, type TipoSalida } from './plataforma';
+import { type AsignacionSalida, type FormatoAudio, type OpcionFormato, type SalidaAudio, type TipoSalida } from './plataforma';
+
+// Frecuencia en kHz con coma decimal: 44100 → "44,1 kHz", 48000 → "48 kHz"
+export function textoFrecuencia(hz: number): string {
+  return `${(Math.round(hz / 100) / 10).toLocaleString('es-AR', { maximumFractionDigits: 1 })} kHz`;
+}
+
+// Formato de una salida: "24 bits · 48 kHz" (con "coma flotante" si corresponde)
+export function textoFormato(formato: OpcionFormato | FormatoAudio): string {
+  const flotante = 'flotante' in formato && formato.flotante ? ' (coma flotante)' : '';
+  return `${formato.bits} bits${flotante} · ${textoFrecuencia(formato.hz)}`;
+}
 
 // Nombre de cada tipo de salida que informa Windows
 export const TIPOS_SALIDA: Record<TipoSalida, string> = {
