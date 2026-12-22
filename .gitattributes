@@ -1,0 +1,8 @@
+# Fin de línea LF en el repositorio y en la carpeta de trabajo, también en Windows:
+# así los scripts de bash funcionan y los archivos no aparecen cambiados
+* text=auto eol=lf
+
+# Binarios: nunca se convierten
+*.png binary
+*.jpg binary
+*.ico binary

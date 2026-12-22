@@ -1,65 +1,107 @@
-# MixxMatch 1.0
+# MixxMatch
 
-Asesor de audio para auriculares: armá tu cadena (fuente → amplificador → auricular), comprobá si la fuente alimenta bien al auricular, compará mediciones reales contra curvas objetivo, generá y escuchá ecualizaciones (AutoEQ) y llevalas a tu reproductor o a todo el sistema.
+[![CI](https://github.com/FedericoPetas04/MixxMatch/actions/workflows/ci.yml/badge.svg)](https://github.com/FedericoPetas04/MixxMatch/actions/workflows/ci.yml)
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
 
-Funciona como **aplicación web** y como **aplicación de escritorio** (Electron) con el mismo frontend. La de escritorio suma el EQ en todo Windows, con EQ automático al cambiar de auricular o DAC, el control de las salidas de audio (Dispositivos), ícono en la bandeja, atajos, enlaces `mixxmatch://`, archivos de EQ que se abren con doble clic, y un instalador que se actualiza solo.
+Asesor de audio para auriculares: armá tu cadena (fuente → amplificador → auricular), comprobá si la fuente alimenta bien al auricular, compará mediciones reales contra curvas objetivo, y generá una ecualización para escucharla, llevarla a tu reproductor o aplicarla a todo Windows.
 
-## Documentación
+Funciona como **aplicación web** y como **app de escritorio** (Electron) con el mismo frontend.
 
-Toda la documentación está en [`docs/`](docs/README.md):
+![Catálogo de auriculares y fuentes, con la cadena activa a la izquierda](docs/capturas/catalogo.png)
 
-- [Instalación y configuración](docs/instalacion-y-configuracion.md)
-- [Puesta en producción](docs/produccion.md)
-- [Arquitectura](docs/arquitectura.md)
-- [Estructura del código](docs/estructura-del-codigo.md)
-- [Componentes del frontend](docs/componentes-del-frontend.md)
-- [API](docs/api.md)
-- [Base de datos](docs/base-de-datos.md)
-- [Cálculos](docs/calculos.md)
-- [Datos del catálogo](docs/datos-del-catalogo.md)
-- [App de escritorio](docs/app-de-escritorio.md)
-- [Tests](docs/tests.md)
-- [Glosario](docs/glosario.md)
+## Qué hace
 
-## Stack
+- **Catálogo:** 580 auriculares y 280 fuentes con filtros, ficha y comparador. Cada persona puede cargar equipos propios, que solo ve ella.
+- **Sinergia:** potencia para el volumen que buscás, margen, relación de impedancias y ruido de fondo, con un amplificador separado si lo usás.
+- **Ajustar sonido:** AutoEQ hacia una curva objetivo, ecualizador paramétrico, escucha con tu música antes de guardar y comparación de curvas. "Probá antes de comprar" ecualiza tu auricular para que suene como otro.
+- **Exportación** a Equalizer APO, EasyEffects, Poweramp y Wavelet.
+- **Recomendador** de auricular y fuente según lo que escuchás y dónde.
+- **Cuenta:** inventario, varios setups con nombre, perfiles de EQ y recuperación de contraseña por email.
+- **App de escritorio para Windows:** EQ en todo el sistema con Equalizer APO, EQ automático al cambiar de auricular o DAC, control de las salidas de audio, ícono en la bandeja, atajos globales y archivos de EQ que se abren con doble clic.
+
+| Sinergia | Ajustar sonido |
+|---|---|
+| ![Calculadora de sinergia con el medidor de reserva de potencia](docs/capturas/sinergia.png) | ![Ecualizador con el resultado previsto sobre la curva objetivo](docs/capturas/ecualizar.png) |
+| **Comparar curvas, en tema oscuro** | **App de escritorio** |
+| ![Dos auriculares comparados contra una curva objetivo](docs/capturas/comparar-oscuro.png) | ![Inicio de la app de escritorio con la barra lateral](docs/capturas/escritorio.png) |
+
+## Con qué está hecho
 
 | Parte | Tecnología |
 |---|---|
-| Backend | Node.js 20, Express 5, node-postgres, JWT, bcrypt, nodemailer |
-| Base de datos | PostgreSQL 16 |
-| Frontend | React 18, Vite 6, TypeScript, Tailwind 4, recharts |
-| Escritorio | Electron 45 (carpeta `escritorio/`), con el mismo frontend |
-| Tests | `node:test` (backend y escritorio), Vitest (frontend) y Playwright (de punta a punta) |
+| [Backend](backend/README.md) | Node.js, Express 5, node-postgres, JWT, bcrypt, nodemailer |
+| [Base de datos](database/README.md) | PostgreSQL 16 |
+| [Frontend](frontend/README.md) | React 18, Vite 6, TypeScript, Tailwind 4, Recharts |
+| [Escritorio](escritorio/README.md) | Electron 45, con un ayudante de audio en C# para Windows |
+| [Tests](docs/tests.md) | `node:test`, Vitest y Playwright (web y Electron) |
 
-## Puesta en marcha rápida
+## Cómo levantarlo
+
+Hace falta Node.js 20 o posterior, PostgreSQL 16, Git, bash y `openssl`. En Windows, la forma probada es WSL con Ubuntu.
 
 ```bash
-# 1. Base de datos (PostgreSQL 16)
-psql -h <host> -p <puerto> -U postgres -d "Asesor Hi-Fi 2" -f database/schema.sql
-bash database/crear_usuario_app.sh
+git clone https://github.com/FedericoPetas04/MixxMatch.git
+cd MixxMatch
 
-# 2. Backend
+# 1. Configuración: completar JWT_SECRET y DB_PASSWORD (la contraseña de postgres)
+cp backend/.env.example backend/.env
+
+# 2. Base de datos
+createdb -h localhost -U postgres "Asesor Hi-Fi 2"
+psql -h localhost -U postgres -d "Asesor Hi-Fi 2" -f database/schema.sql
+bash database/crear_usuario_app.sh    # crea el usuario de la app y actualiza backend/.env
+
+# 3. Backend: http://localhost:3000
 cd backend
-cp .env.example .env        # completar JWT_SECRET, DB_*, FRONTEND_URL y, si se quiere, SMTP_*
 npm install
 npm run datos:descargar && npm run datos:importar
-npm run dev                 # http://localhost:3000
-
-# 3. Frontend
-cd ../frontend
-npm install
-npm run dev                 # http://localhost:5173
-
-# 4. App de escritorio (opcional)
-cd ../escritorio
-npm install
-npm start
+npm run dev
 ```
 
-Detalle de cada paso, variables de entorno y scripts en [Instalación y configuración](docs/instalacion-y-configuracion.md).
+En otra terminal, desde la carpeta del proyecto:
 
-## Datos y licencias
+```bash
+# 4. Frontend: http://localhost:5173
+cd frontend
+npm install
+npm run dev
+```
 
-El catálogo sale de [The Phone Path](https://github.com/temirowski/headphone-amp-database) (CC BY 4.0), [OPRA](https://github.com/opra-project/OPRA) (CC BY-SA 4.0) y [AutoEq](https://github.com/jaakkopasanen/AutoEq) (mediciones de cada reviewer). La app muestra la atribución de cada fuente. Ver [Datos del catálogo](docs/datos-del-catalogo.md).
+La app de escritorio es opcional y usa la misma API: `cd escritorio && npm install && npm start`.
 
-Los componentes base de la interfaz son de [shadcn/ui](https://ui.shadcn.com/) (MIT) y la foto de portada, de Unsplash; ver `frontend/ATTRIBUTIONS.md`.
+El detalle de cada paso, las variables de entorno y el email de recuperación están en [Instalación y configuración](docs/instalacion-y-configuracion.md).
+
+## Tests
+
+```bash
+cd backend && npm test          # validaciones, importador, email
+cd frontend && npm test         # cálculos de audio, EQ, temas, teclado
+cd escritorio && npm test       # EQ del sistema, ajustes, puente nativo
+cd frontend && npm run e2e      # de punta a punta, en la web y en Electron
+```
+
+Los tres primeros no necesitan la base de datos y corren en cada push. Qué cubre cada uno, en [Tests](docs/tests.md).
+
+## Documentación
+
+- [Instalación y configuración](docs/instalacion-y-configuracion.md) y [puesta en producción](docs/produccion.md)
+- [Arquitectura](docs/arquitectura.md), [estructura del código](docs/estructura-del-codigo.md) y [componentes del frontend](docs/componentes-del-frontend.md)
+- [API](docs/api.md) y [base de datos](docs/base-de-datos.md)
+- [Cálculos](docs/calculos.md) y [datos del catálogo](docs/datos-del-catalogo.md)
+- [App de escritorio](docs/app-de-escritorio.md)
+- [Tests](docs/tests.md) y [pruebas a mano](docs/pruebas-a-mano.md)
+- [Glosario](docs/glosario.md)
+
+Para avisar una vulnerabilidad, ver [SECURITY.md](SECURITY.md).
+
+## Licencia y datos
+
+El código está bajo la [licencia MIT](LICENSE).
+
+Los datos del catálogo no están en el repositorio y tienen sus propias licencias: se bajan de [The Phone Path](https://github.com/temirowski/headphone-amp-database) (CC BY 4.0), [OPRA](https://github.com/opra-project/OPRA) (CC BY-SA 4.0) y [AutoEq](https://github.com/jaakkopasanen/AutoEq) (mediciones de cada reviewer), y la app muestra la atribución de cada fuente. Ver [Datos del catálogo](docs/datos-del-catalogo.md).
+
+La foto de la portada es de Unsplash y los íconos, de Lucide: ver [ATTRIBUTIONS.md](frontend/ATTRIBUTIONS.md).
+
+---
+
+Hecho por [Federico Petas](https://github.com/FedericoPetas04).

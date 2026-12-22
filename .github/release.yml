@@ -1,0 +1,11 @@
+# Notas automáticas de cada versión (Releases › Generate release notes), agrupadas por etiqueta
+changelog:
+  categories:
+    - title: Novedades
+      labels: [enhancement]
+    - title: Arreglos
+      labels: [bug]
+    - title: Dependencias
+      labels: [dependencies]
+    - title: Otros cambios
+      labels: ["*"]

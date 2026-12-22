@@ -1,0 +1,42 @@
+name: Error
+description: Algo no funciona como debería
+labels: [bug]
+body:
+  - type: dropdown
+    id: donde
+    attributes:
+      label: ¿Dónde pasa?
+      options:
+        - Web
+        - App de escritorio
+        - API
+        - Instalación o importación de datos
+    validations:
+      required: true
+  - type: textarea
+    id: que-paso
+    attributes:
+      label: ¿Qué pasó y qué esperabas?
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para repetirlo
+      placeholder: |
+        1. Entrar a Ajustar sonido
+        2. Elegir un auricular
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión y sistema
+      placeholder: MixxMatch 1.0.0, Windows 11, Chrome 143
+  - type: textarea
+    id: diagnostico
+    attributes:
+      label: Diagnóstico (solo app de escritorio)
+      description: Pegá el texto de Configuración › Avanzado › Copiar diagnóstico. No incluye datos personales.
+      render: text

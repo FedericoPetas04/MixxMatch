@@ -1,12 +1,21 @@
 # Integración continua de MixxMatch: corre en cada push y pull request.
-# Backend (sintaxis, tests y auditoría), frontend (tipos, tests y builds), escritorio (tests) y,
-# en Windows, el ayudante de audio nativo (compilarlo y que conteste).
+# Backend (sintaxis, tests y auditoría), frontend (tipos, tests y builds), escritorio (tests y
+# auditoría) y, en Windows, el ayudante de audio nativo (compilarlo y que conteste).
 # Los tests de punta a punta no corren acá porque necesitan la base de datos.
 name: CI
 
 on:
   push:
   pull_request:
+
+# Solo lectura del código: ningún job escribe en el repositorio
+permissions:
+  contents: read
+
+# Un push nuevo en la misma rama cancela la corrida anterior
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   backend:
@@ -16,10 +25,10 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
@@ -36,10 +45,10 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
@@ -52,20 +61,23 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
   escritorio:
-    name: Escritorio (sintaxis y tests del EQ del sistema)
+    name: Escritorio (sintaxis, tests del EQ del sistema y auditoría)
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: escritorio
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
       # Los tests solo usan módulos de Node: no hace falta bajar Electron
       - name: Sintaxis
         run: for f in *.js nativo/*.js; do node --check "$f"; done
       - run: node --test
+      # Lo que viaja dentro de la app (electron-updater); se audita con el package-lock, sin instalar
+      - name: Auditoría de producción
+        run: npm audit --omit=dev --audit-level=high
 
   escritorio-windows:
     name: Escritorio en Windows (ayudante de audio)
@@ -74,10 +86,10 @@ jobs:
       run:
         working-directory: escritorio
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
       # Se compila con el csc de .NET Framework 4 que trae Windows y se comprueba que conteste y que
       # siga existiendo la función no documentada para cambiar la salida y el formato (IPolicyConfig)
       - name: Compilar el ayudante
