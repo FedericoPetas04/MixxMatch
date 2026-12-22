@@ -34,7 +34,7 @@ Todos los endpoints se pueden probar desde el panel de administración → **Exp
 | GET | `/` | Equipos del usuario: `{ id, tipo, item_id, nombre, notas }` |
 | POST | `/` | `{ tipo: 'headphone' \| 'source', item_id, notas? }` → 201; repetido → 409; inexistente → 404 |
 | POST | `/sincronizar` | `{ headphone_ids: [], source_ids: [] }`: agrega los que falten |
-| PUT | `/:id` | `{ notas }` |
+| PUT | `/:id` | `{ notas }`; `notas: null` las borra |
 | DELETE | `/:id` o `/?tipo=&item_id=` | Quita un equipo |
 
 ## Setups (`/usuarios/:usuarioId/setups`) 👤
@@ -128,7 +128,7 @@ Los listados públicos excluyen los equipos propios de los usuarios.
 
 | Código | Cuándo |
 |---|---|
-| 400 | Entrada inválida, JSON mal formado o valor fuera de rango |
+| 400 | Entrada inválida, petición sin los datos necesarios, JSON mal formado o valor fuera de rango |
 | 401 | Sin token, token vencido o sesión cerrada |
 | 403 | Recurso de otro usuario o falta el rol de admin |
 | 404 | No existe |

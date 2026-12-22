@@ -11,6 +11,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const app = express();
 const PORT = process.env.PORT || 3000;
+const { asegurarCuerpo } = require('./middlewares/bodyMiddleware');
 const { requerirAutenticacion } = require('./middlewares/authMiddleware');
 const { soloPropietario } = require('./middlewares/ownershipMiddleware');
 
@@ -44,6 +45,7 @@ const origenesPermitidos = [...new Set([
 app.use(helmet());
 app.use(cors({ origin: origenesPermitidos }));
 app.use(express.json({ limit: '100kb' }));
+app.use(asegurarCuerpo);
 
 //Middleware de logs (sin query string para no registrar datos sensibles)
 app.use((req,res,next) => {

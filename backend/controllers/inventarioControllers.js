@@ -118,6 +118,8 @@ const sincronizarInventario = async (req, res, next) => {
 //Editar las notas de un equipo del inventario
 const actualizarNotas = async (req, res, next) => {
     const { notas } = req.body;
+    // Para borrarlas hay que mandar null: si faltan, la petición está incompleta
+    if (notas === undefined) return res.status(400).json({ error: 'Mandá "notas" (texto, o null para borrarlas).' });
     const errorNotas = validarNotas(notas);
     if (errorNotas) return res.status(400).json({ error: errorNotas });
 

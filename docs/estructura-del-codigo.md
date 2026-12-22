@@ -25,6 +25,7 @@ MixxMatch/
 ### middlewares/
 | Archivo | Qué es |
 |---|---|
+| `bodyMiddleware.js` | `asegurarCuerpo`: si la petición no trae un JSON, deja `req.body` como objeto vacío para que el controlador responda 400 por los datos que faltan y no 500 |
 | `authMiddleware.js` | `requerirAutenticacion` (token válido y versión de sesión vigente) y `autenticacionOpcional` (para rutas públicas que muestran algo más al dueño) |
 | `ownershipMiddleware.js` | `soloPropietario(param)`: solo el dueño del recurso o un admin |
 | `adminMiddleware.js` | `verificarRol(...roles)`: control de rol leído de la base |
@@ -72,7 +73,7 @@ Cada recurso tiene un archivo de rutas (qué URL, qué middlewares) y un control
 | `importarDatos/lib/curvas.js` | Remuestreo de curvas a la grilla común y estimación de la firma sonora |
 
 ### test/
-`validaciones.test.js`, `importador.test.js`, `recuperacion.test.js` y `email.test.js`: tests con `node:test`, sin base de datos (`email.test.js` levanta un servidor SMTP de prueba dentro del test). Ver [Tests](tests.md).
+`validaciones.test.js`, `importador.test.js`, `recuperacion.test.js`, `body.test.js` y `email.test.js`: tests con `node:test`, sin base de datos (`email.test.js` levanta un servidor SMTP de prueba dentro del test). Ver [Tests](tests.md).
 
 ## frontend/
 
