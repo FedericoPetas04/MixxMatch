@@ -30,7 +30,7 @@ const CLASE_TITULO = 'text-lg font-bold flex items-center gap-2 text-[var(--c-te
 const CLASE_FILA = 'p-4 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)]';
 const CLASE_ETIQUETA = 'block text-xs font-bold text-[var(--c-text-muted)] uppercase tracking-wider';
 const CLASE_INSIGNIA = 'text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border whitespace-nowrap';
-const CLASE_BOTON = 'px-5 py-2.5 rounded-xl text-xs font-extrabold bg-[var(--c-primary)] text-white shadow-md hover:opacity-90 transition-opacity inline-flex items-center justify-center gap-2';
+const CLASE_BOTON = 'px-5 py-2.5 rounded-xl text-xs font-extrabold bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-md hover:opacity-90 transition-opacity inline-flex items-center justify-center gap-2';
 const CLASE_BOTON_SUAVE = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] hover:opacity-90 transition-opacity disabled:opacity-50 inline-flex items-center gap-1.5';
 
 // Encabezado de la pantalla

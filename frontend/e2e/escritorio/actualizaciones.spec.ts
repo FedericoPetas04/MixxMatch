@@ -13,10 +13,10 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { RAIZ, entornoConLibrerias } from '../apoyo';
+import { RAIZ, entornoConLibrerias, rutaDeElectron } from '../apoyo';
 
 const CARPETA_APP = path.join(RAIZ, 'escritorio');
-const ELECTRON = path.join(CARPETA_APP, 'node_modules', 'electron', 'dist', process.platform === 'win32' ? 'electron.exe' : 'electron');
+const ELECTRON = rutaDeElectron();
 const requerir = createRequire(import.meta.url);
 const firma = requerir(path.join(CARPETA_APP, 'firmaActualizaciones.js')) as { CAMPO_FIRMA: string; firmar(info: object, clavePrivada: string): string };
 const claves = crypto.generateKeyPairSync('ed25519');

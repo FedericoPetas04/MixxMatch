@@ -6,6 +6,7 @@
 //   1. fuentes_datos: procedencia y licencia de cada dataset
 //   2. target_curves: curvas objetivo de AutoEq con datos
 //   3. headphones:    specs de The Phone Path (impedancia, sensibilidad normalizada a dB/mW, basis)
+//                     + los auriculares agregados a mano (agregados.js) con la hoja de datos del fabricante
 //   4. fr_measurements: mediciones de AutoEq que coinciden exactamente con un auricular del catálogo
 //      + firma sonora heurística calculada desde la medición principal
 //   5. dsp_profiles:  perfiles PEQ de OPRA de esos auriculares (+ forma on-ear/earbud desde OPRA)
@@ -25,13 +26,15 @@ const { parsearCSV } = require('./lib/csv');
 const { clave, claveSinVariante, separarMarcaModelo, dbVaDbMw, parsearPuntosPotencia, numeroONull } = require('./lib/normalizar');
 const { leerCsvAutoEq, remuestrear, bandasDesvio, clasificarFirma, F_NORMALIZACION } = require('./lib/curvas');
 const { DIR_DATOS, REVIEWERS_AUTOEQ, CURVAS_OBJETIVO, FUENTES_DATOS } = require('./config');
+const { AURICULARES_AGREGADOS } = require('./agregados');
+const { dbMwaDbV } = require('../../utils/catalogo');
 
 // Lee un archivo de la carpeta de datos descargados
 const leer = (...partes) => fs.readFileSync(path.join(DIR_DATOS, ...partes), 'utf8');
 
 const reporte = {
     fecha: new Date().toISOString(),
-    auriculares: { total: 0, por_forma: {}, sensibilidad_basis: {}, inconsistencias_sensibilidad: [] },
+    auriculares: { total: 0, agregados_a_mano: 0, por_forma: {}, sensibilidad_basis: {}, inconsistencias_sensibilidad: [] },
     mediciones: { total: 0, por_reviewer: {}, auriculares_con_medicion: 0, sin_medicion: [] },
     firmas: { calculadas: 0, distribucion: {} },
     perfiles_dsp: { total: 0, por_autor: {}, bandas_descartadas: 0, auriculares_con_perfil: 0 },
@@ -233,14 +236,48 @@ async function main() {
             contar(reporte.auriculares.sensibilidad_basis, h.basis || 'sin_dato');
         }
 
-        // Auriculares que ya no están en el dataset: se borran salvo que algún usuario los use
+        // Auriculares agregados a mano (agregados.js): fuente 'fabricante'. Van después de The Phone
+        // Path, así sus datos quedan aunque el dataset sume el mismo modelo más adelante
+        for (const h of AURICULARES_AGREGADOS) {
+            const sensV = h.sensitivity_db_v ?? (h.sensitivity_db_mw != null ? dbMwaDbV(h.sensitivity_db_mw, h.impedance_ohms) : null);
+            const { rows: [fila] } = await client.query(
+                `INSERT INTO headphones (
+                    brand, model, impedance_ohms, sensitivity_db_mw, sensitivity_db_v, sensitivity_basis,
+                    impedance_published, sensitivity_published, form_factor, acoustic_design, driver_type,
+                    dac_integrado, technical_specs, fuente_datos_id, source_url
+                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'fabricante', $14)
+                 ON CONFLICT (brand, model) WHERE propietario_id IS NULL DO UPDATE SET
+                     impedance_ohms = EXCLUDED.impedance_ohms, sensitivity_db_mw = EXCLUDED.sensitivity_db_mw,
+                     sensitivity_db_v = EXCLUDED.sensitivity_db_v, sensitivity_basis = EXCLUDED.sensitivity_basis,
+                     impedance_published = EXCLUDED.impedance_published, sensitivity_published = EXCLUDED.sensitivity_published,
+                     form_factor = EXCLUDED.form_factor, acoustic_design = EXCLUDED.acoustic_design,
+                     driver_type = EXCLUDED.driver_type, dac_integrado = EXCLUDED.dac_integrado,
+                     technical_specs = (COALESCE(headphones.technical_specs, '{}'::jsonb) - 'firma_heuristica') || EXCLUDED.technical_specs,
+                     fuente_datos_id = EXCLUDED.fuente_datos_id, source_url = EXCLUDED.source_url,
+                     updated_at = CURRENT_TIMESTAMP
+                 RETURNING id`,
+                [
+                    h.brand, h.model, h.impedance_ohms, h.sensitivity_db_mw ?? null, sensV, h.sensitivity_basis || null,
+                    h.impedance_published || null, h.sensitivity_published || null, h.form_factor || null,
+                    h.acoustic_design || null, h.driver_type || null, Boolean(h.dac_integrado),
+                    JSON.stringify(h.technical_specs || {}), h.source_url || null
+                ]
+            );
+            auriculares.set(clave(`${h.brand} ${h.model}`), { id: fila.id, forma: h.form_factor || null, nombre: `${h.brand} ${h.model}`, mediciones: [], external: {} });
+            reporte.auriculares.total++;
+            reporte.auriculares.agregados_a_mano++;
+            contar(reporte.auriculares.por_forma, h.form_factor || 'sin_dato');
+            contar(reporte.auriculares.sensibilidad_basis, h.sensitivity_basis || 'sin_dato');
+        }
+
+        // Auriculares que ya no están en el dataset ni en agregados.js: se borran salvo que algún usuario los use
         const idsAuriculares = [...auriculares.values()].map(hp => hp.id);
         const auricularesObsoletos = await client.query(
             `SELECT h.id, h.brand || ' ' || h.model AS nombre,
                     EXISTS (SELECT 1 FROM usuario_setups s WHERE s.headphone_id = h.id)
                     OR EXISTS (SELECT 1 FROM usuario_custom_configs c WHERE c.headphone_id = h.id)
                     OR EXISTS (SELECT 1 FROM usuario_inventario i WHERE i.headphone_id = h.id) AS en_uso
-             FROM headphones h WHERE h.fuente_datos_id = 'thephonepath' AND NOT (h.id = ANY($1))`,
+             FROM headphones h WHERE h.fuente_datos_id IN ('thephonepath', 'fabricante') AND NOT (h.id = ANY($1))`,
             [idsAuriculares]
         );
         for (const o of auricularesObsoletos.rows) {

@@ -113,7 +113,7 @@ function SelectorDeTema() {
                 className={cn(
                   'flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold transition-colors text-left',
                   themeId === t.id
-                    ? 'bg-[var(--c-primary-light)] text-[var(--c-primary)]'
+                    ? 'bg-[var(--c-primary-light)] text-[var(--c-primary-dark)]'
                     : 'text-[var(--c-text)] hover:bg-[var(--c-card-bg-hover)]'
                 )}
               >

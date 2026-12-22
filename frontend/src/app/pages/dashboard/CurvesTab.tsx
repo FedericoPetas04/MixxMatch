@@ -15,6 +15,7 @@ import {
   suavizar, ajustarTarget, desvioRms, SIN_AJUSTES, type AjustesTarget
 } from './curvas';
 import { PanelAjustesTarget } from './ControlesCurvas';
+import { OpcionesEquipos } from './OpcionesEquipos';
 import { useGraficos } from '../../../configuracion/useApariencia';
 import { leerPreferencia } from '../../../configuracion/usePreferencias';
 
@@ -26,12 +27,14 @@ const SUAVIZADOS = [
 ];
 
 // Comparador: elegir auriculares y target y ver las curvas superpuestas
-export function CurvesTab({ catalog, selectedHpId }: { catalog: CatalogItem[]; selectedHpId: string }) {
+export function CurvesTab({ catalog, inventory = [], selectedHpId }: { catalog: CatalogItem[]; inventory?: string[]; selectedHpId: string }) {
   // Solo se pueden graficar los auriculares que tienen al menos una medición
   const headphones = useMemo(() => catalog.filter(c => c.type === 'headphone' && c.hasMeasurement), [catalog]);
   const inicialA = headphones.some(h => h.id === selectedHpId) ? selectedHpId : headphones[0]?.id || '';
 
-  const [hpAId, setHpAId] = useState<string>(inicialA);
+  // El auricular A es el de la cadena (que llega después que el catálogo) hasta que se elija otro acá
+  const [elegidoAId, setElegidoAId] = useState('');
+  const hpAId = elegidoAId || inicialA;
   const [hpBId, setHpBId] = useState<string>('');
   const [medAId, setMedAId] = useState('');
   const [medBId, setMedBId] = useState('');
@@ -49,10 +52,6 @@ export function CurvesTab({ catalog, selectedHpId }: { catalog: CatalogItem[]; s
   const hpB = catalog.find(c => c.id === hpBId);
   const { mediciones: medicionesA, cargando: cargandoA } = useMediciones(hpAId);
   const { mediciones: medicionesB } = useMediciones(hpBId);
-
-  useEffect(() => {
-    if (!hpAId && headphones.length > 0) setHpAId(headphones[0].id);
-  }, [headphones, hpAId]);
 
   useEffect(() => {
     targetCurvesService.getTargets()
@@ -156,10 +155,10 @@ export function CurvesTab({ catalog, selectedHpId }: { catalog: CatalogItem[]; s
           <select
             aria-label="Auricular A"
             value={hpAId}
-            onChange={(e) => setHpAId(e.target.value)}
+            onChange={(e) => setElegidoAId(e.target.value)}
             className="p-3 rounded-2xl bg-[var(--c-card-bg)] border border-[var(--c-primary)] text-xs font-bold text-[var(--c-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] cursor-pointer max-w-[16rem]"
           >
-            {headphones.map(hp => <option key={hp.id} value={hp.id}>A: {hp.name}</option>)}
+            <OpcionesEquipos items={headphones} inventario={inventory} texto={hp => `A: ${hp.name}`} />
           </select>
 
           <span className="text-xs font-extrabold text-[var(--c-text-muted)]">VS</span>
@@ -170,8 +169,8 @@ export function CurvesTab({ catalog, selectedHpId }: { catalog: CatalogItem[]; s
             onChange={(e) => setHpBId(e.target.value)}
             className="p-3 rounded-2xl bg-[var(--c-card-bg)] border border-[var(--c-secondary)] text-xs font-bold text-[var(--c-secondary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] cursor-pointer max-w-[16rem]"
           >
-            <option value="">Ninguno (Solo A)</option>
-            {headphones.filter(h => h.id !== hpAId).map(hp => <option key={hp.id} value={hp.id}>B: {hp.name}</option>)}
+            <option value="">Ninguno (solo A)</option>
+            <OpcionesEquipos items={headphones.filter(h => h.id !== hpAId)} inventario={inventory} texto={hp => `B: ${hp.name}`} />
           </select>
         </div>
       </div>
@@ -251,7 +250,7 @@ export function CurvesTab({ catalog, selectedHpId }: { catalog: CatalogItem[]; s
               {curvaTarget && !verDesvio && (
                 <Line
                   type="monotone" dataKey="target"
-                  name={targetActual ? `Target: ${targetActual.name}` : 'Curva de Referencia'}
+                  name={targetActual ? `Target: ${targetActual.name}` : 'Curva de referencia'}
                   stroke="var(--c-text-muted)" strokeWidth={2 * graficos.grosor} strokeDasharray="4 4" dot={false} isAnimationActive={false}
                 />
               )}
@@ -260,7 +259,7 @@ export function CurvesTab({ catalog, selectedHpId }: { catalog: CatalogItem[]; s
         </div>
 
         {advertenciasRig.length > 0 && (
-          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-medium flex gap-2">
+          <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-xs text-amber-800 dark:text-amber-200 font-medium flex gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>
               {advertenciasRig.join(' y ')} se midió con un rig distinto al del target ({targetActual?.rig}).

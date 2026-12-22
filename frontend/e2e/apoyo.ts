@@ -113,6 +113,18 @@ export function leerUsuario(): UsuarioPrueba {
   return JSON.parse(fs.readFileSync(ARCHIVO_ESTADO, 'utf8'));
 }
 
+// Programa de Electron de escritorio/ ('' si falta `npm install` ahí). El paquete no lo baja al
+// instalarse, sino la primera vez que se lo pide: por eso se le pregunta a él y no se arma la ruta
+// a mano, que en un clon nuevo saltearía los tests. Si la descarga falla, el error se ve.
+export function rutaDeElectron(): string {
+  try {
+    return createRequire(path.join(RAIZ, 'escritorio', 'package.json'))('electron');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'MODULE_NOT_FOUND') return '';
+    throw error;
+  }
+}
+
 // En WSL sin sudo, Chromium y Electron usan libnss3 y libasound2 desempaquetadas en esta carpeta (ver README)
 export function entornoConLibrerias(): NodeJS.ProcessEnv {
   const carpeta = process.env.MIXXMATCH_LIBS_EXTRA || path.join(os.homedir(), '.local/share/mixxmatch-libs/raiz/usr/lib/x86_64-linux-gnu');

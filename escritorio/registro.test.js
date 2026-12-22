@@ -48,7 +48,7 @@ test('oculta la carpeta del usuario, los emails y los tokens', () => {
   assert.equal(ocultarDatos('en file:///C:/Users/Federico/app/main.js:10', casa), 'en file:///~/app/main.js:10');
   assert.equal(ocultarDatos('C:\\Users\\Otra Persona\\x.txt', casa), 'C:\\Users\\[usuario]\\x.txt');
   assert.equal(ocultarDatos('/home/luz/code/x.js y /Users/ana/y.js', '/root'), '/home/[usuario]/code/x.js y /Users/[usuario]/y.js');
-  assert.equal(ocultarDatos('Falló el pedido de fede.petas+1@gmail.com', casa), 'Falló el pedido de [email]');
+  assert.equal(ocultarDatos('Falló el pedido de ana.perez+1@gmail.com', casa), 'Falló el pedido de [email]');
   assert.equal(ocultarDatos('Authorization: Bearer abc.DEF-123_x', casa), 'Authorization: Bearer [token]');
   assert.equal(ocultarDatos('token eyJhbGciOiJIUzI1NiJ9.eyJpZCI6MX0.s3cr3t-firma', casa), 'token [token]');
 

@@ -6,8 +6,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const {
-    validarEmail, validarUsername, validarPassword, validarBandasPEQ, validarNombre, validarBooleanoOpcional
+    validarEmail, validarUsername, validarPassword, validarBandasPEQ, validarNombre, validarBooleanoOpcional, validarFuenteDelSetup
 } = require('../utils/validaciones');
+const { AURICULARES_AGREGADOS } = require('../scripts/importarDatos/agregados');
 const { validarCampos, REGLAS_AURICULAR, REGLAS_FUENTE, dbVaDbMw, dbMwaDbV } = require('../utils/catalogo');
 
 test('validarEmail acepta formatos válidos y rechaza los demás', () => {
@@ -68,4 +69,29 @@ test('conversión de sensibilidad dB/V <-> dB/mW', () => {
     assert.equal(Number(dbMwaDbV(dbVaDbMw(103, 300), 300).toFixed(6)), 103);
     // A 1000 Ω las dos unidades coinciden
     assert.equal(dbVaDbMw(100, 1000), 100);
+});
+
+test('la fuente de un setup es obligatoria salvo con DAC integrado, y sin fuente no hay amplificador', () => {
+    const FUENTE = '11111111-1111-4111-8111-111111111111';
+    const AMP = '22222222-2222-4222-8222-222222222222';
+    assert.match(validarFuenteDelSetup({ dacIntegrado: false, sourceId: null, ampId: null }), /Elegí una fuente/);
+    assert.equal(validarFuenteDelSetup({ dacIntegrado: false, sourceId: FUENTE, ampId: AMP }), null);
+    assert.equal(validarFuenteDelSetup({ dacIntegrado: true, sourceId: null, ampId: null }), null);
+    assert.equal(validarFuenteDelSetup({ dacIntegrado: true, sourceId: FUENTE, ampId: null }), null);
+    assert.match(validarFuenteDelSetup({ dacIntegrado: true, sourceId: null, ampId: AMP }), /amplificador aparte/);
+});
+
+test('los auriculares agregados a mano cumplen las reglas del catálogo', () => {
+    assert.ok(AURICULARES_AGREGADOS.length > 0);
+    for (const h of AURICULARES_AGREGADOS) {
+        const nombre = `${h.brand} ${h.model}`;
+        assert.equal(validarCampos(h, REGLAS_AURICULAR), null, nombre);
+        assert.ok(h.brand && h.model && h.impedance_ohms > 0, `${nombre}: marca, modelo e impedancia`);
+        assert.equal(typeof h.dac_integrado, 'boolean', `${nombre}: dac_integrado`);
+        assert.match(h.source_url, /^https:\/\//, `${nombre}: documento del fabricante`);
+        assert.ok(!h.impedance_published || h.impedance_published.length <= 100, `${nombre}: impedance_published`);
+        assert.ok(!h.sensitivity_published || h.sensitivity_published.length <= 150, `${nombre}: sensitivity_published`);
+    }
+    const zeus = AURICULARES_AGREGADOS.find(h => h.brand === 'Redragon' && h.model === 'H510 Zeus-X');
+    assert.ok(zeus && zeus.dac_integrado, 'el Zeus-X por USB trae su propio DAC');
 });

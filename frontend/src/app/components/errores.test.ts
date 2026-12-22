@@ -5,7 +5,7 @@
 // =========================================================================
 
 import { describe, expect, it } from 'vitest';
-import { describirError, resumirError } from './errores';
+import { describirError, esRutaInexistente, resumirError } from './errores';
 
 describe('describirError', () => {
   it('reconoce cuando no se pudo descargar una sección', () => {
@@ -52,5 +52,12 @@ describe('resumirError', () => {
     expect(resumirError({ status: 404, statusText: 'Not Found' })).toEqual({ mensaje: 'Not Found' });
     expect(resumirError(undefined)).toEqual({ mensaje: 'Error desconocido' });
     expect(resumirError(new Error(''))).toMatchObject({ mensaje: 'Error desconocido' });
+  });
+});
+
+describe('esRutaInexistente', () => {
+  it('solo el aviso de ruta inexistente del router; ese no se informa como falla', () => {
+    expect(esRutaInexistente({ status: 404, statusText: 'Not Found' })).toBe(true);
+    for (const error of [new Error('falló'), { status: 500 }, 'texto', null, undefined]) expect(esRutaInexistente(error)).toBe(false);
   });
 });

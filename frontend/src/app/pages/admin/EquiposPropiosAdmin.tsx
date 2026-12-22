@@ -28,7 +28,7 @@ export function EquiposPropiosAdmin({ total }: { total: number }) {
       </p>
 
       {error ? (
-        <p className="text-xs font-bold text-rose-600">{error}</p>
+        <p className="text-xs font-bold text-rose-600 dark:text-rose-400">{error}</p>
       ) : lista === null ? (
         <p className="text-xs font-semibold text-[var(--c-text-muted)] flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Cargando…</p>
       ) : lista.length === 0 ? (

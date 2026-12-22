@@ -41,10 +41,10 @@ Todos los endpoints se pueden probar desde el panel de administración → **Exp
 
 | Método | Ruta | Qué hace |
 |---|---|---|
-| GET | `/` | Setups con `headphone`, `source`, `amp` (o null), `ambiente` y el perfil de EQ activo (`config_activa`) |
-| POST | `/` | `{ setup_name, headphone_id, source_id, amp_id?, ambiente?, is_active? }` |
+| GET | `/` | Setups con `headphone` (con `dac_integrado`), `source` (o null), `amp` (o null), `ambiente` y el perfil de EQ activo (`config_activa`) |
+| POST | `/` | `{ setup_name, headphone_id, source_id, amp_id?, ambiente?, is_active? }`. `source_id` puede faltar o ser `null` solo si el auricular tiene `dac_integrado`; sin fuente no se acepta `amp_id` (400) |
 | GET | `/:id` | Un setup |
-| PUT | `/:id` | Actualiza solo los campos enviados; `amp_id: null` o `ambiente: null` los borran. Amplificador igual al DAC → 400 |
+| PUT | `/:id` | Actualiza solo los campos enviados; `amp_id: null`, `ambiente: null` o `source_id: null` (con un auricular con DAC integrado) los borran. Se valida la cadena como queda: sin fuente con un auricular que la necesita → 400. Amplificador igual al DAC → 400 |
 | DELETE | `/:id` | Borra el setup |
 
 Solo puede haber un setup activo por usuario.
@@ -76,10 +76,10 @@ Solo un perfil activo por usuario y auricular.
 
 | Método | Ruta | Permiso | Qué hace |
 |---|---|---|---|
-| GET | `/headphones` | 🌐 | Lista del catálogo (filtros: `form_factor`, `acoustic_design`, `driver_type`, `signature`, `con_medicion`). Incluye `desvio_firma`, `tiene_medicion` y `perfiles_oficiales` |
+| GET | `/headphones` | 🌐 | Lista del catálogo (filtros: `form_factor`, `acoustic_design`, `driver_type`, `signature`, `con_medicion`). Incluye `dac_integrado`, `desvio_firma`, `tiene_medicion` y `perfiles_oficiales` |
 | GET | `/headphones/:id` | 🌐 | Ficha con procedencia y resumen de mediciones. Un equipo propio solo lo ven su dueño y los admins |
 | GET | `/headphones/:id/fr-measurements` | 🌐 | Mediciones de respuesta en frecuencia (la preferida primero; `?preferida=true` solo esa) |
-| POST / PUT / DELETE | `/headphones[/:id]` | 🛡️ | Alta, edición (recalcula la sensibilidad derivada) y baja |
+| POST / PUT / DELETE | `/headphones[/:id]` | 🛡️ | Alta, edición (recalcula la sensibilidad derivada) y baja. Acepta `dac_integrado` (booleano) |
 | GET | `/sources` | 🌐 | Lista de fuentes (filtros: `type`, `form_factor`) |
 | GET | `/sources/:id` | 🌐 | Ficha con procedencia |
 | POST / PUT / DELETE | `/sources[/:id]` | 🛡️ | Alta, edición y baja |

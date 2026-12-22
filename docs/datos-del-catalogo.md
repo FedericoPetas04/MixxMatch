@@ -8,6 +8,7 @@ El catálogo se arma con datos abiertos: specs de fabricante, mediciones indepen
 |---|---|---|---|
 | **The Phone Path** ([temirowski/headphone-amp-database](https://github.com/temirowski/headphone-amp-database)), `thephonepath` | Specs de fabricante de auriculares y fuentes, con el basis de cada número y el documento de origen | CC BY 4.0 | Atribución |
 | **OPRA** ([opra-project/OPRA](https://github.com/opra-project/OPRA)), `opra` | Perfiles de EQ paramétrico (AutoEQ, oratory1990, Rtings/AutoEQ) y la forma de cada producto | CC BY-SA 4.0 | Atribución y **compartir igual** si se redistribuye la base derivada |
+| **Hoja de datos del fabricante**, `fabricante` | Specs de los auriculares agregados a mano que no están en The Phone Path (`importarDatos/agregados.js`), con el enlace al documento de cada uno | Datos técnicos publicados por cada fabricante | El enlace al documento va en la ficha |
 | **AutoEq** ([jaakkopasanen/AutoEq](https://github.com/jaakkopasanen/AutoEq)), `autoeq` | Mediciones de respuesta en frecuencia (oratory1990, Super Review, Auriculares Argentina, Rtings) y curvas objetivo | MIT para el código; **las mediciones son de cada reviewer** | Atribución; pedir permiso a los reviewers para un uso comercial |
 
 - El catálogo muestra la atribución al pie, con los datos de `GET /fuentes-datos`.
@@ -37,6 +38,31 @@ npm run datos:importar    # actualiza el catálogo en una transacción
   - Nunca toca los equipos propios de los usuarios.
 - Omite perfiles incoherentes (target de IEM en auriculares over-ear) y duplicados.
 - Escribe `database/datos_fuente/reporte_importacion.json` y corre con el usuario de la app.
+
+### Auriculares agregados a mano (`agregados.js`)
+Algunos auriculares no están en The Phone Path, pero sí tienen perfiles de EQ en OPRA o mediciones en AutoEq. Se cargan a mano con la hoja de datos del fabricante y el importador los trata igual que al resto:
+
+- Se guardan en cada corrida con la fuente `fabricante`, **después** de The Phone Path: si el dataset suma el mismo modelo más adelante, quedan los datos de `agregados.js`.
+- Entran al índice de nombres, así reciben las mediciones de AutoEq y los perfiles de OPRA que tengan. Para eso, **marca y modelo se escriben igual que en OPRA** (la unión es exacta).
+- Si se sacan de la lista, se borran en la próxima importación, salvo que algún usuario los use.
+- Un test (`validaciones.test.js`) controla que cumplan las mismas reglas que una carga desde la administración.
+
+Hoy están dos, los dos con `dac_integrado` (traen su propio DAC y amplificador).
+
+El **Redragon H510 Zeus-X**, en su versión con cable USB:
+- 64 Ω ±15 % a 1 kHz y 110 dB ±3 dB (el fabricante no aclara si es por mW o por V).
+- Drivers de 53 mm, cerrado y dinámico.
+- `dac_integrado`: trae la placa de sonido en el control del cable y suena sin una fuente aparte.
+- Su EQ paramétrico sale de OPRA (AutoEQ, medido por Filk).
+- Todavía no tiene medición de respuesta en frecuencia en los reviewers que se importan, así que no aparece en Comparar curvas ni en Probá antes de comprar.
+
+El **Anker Soundcore Space One**, inalámbrico:
+- Bluetooth 5.3 (SBC, AAC y LDAC), drivers dinámicos de 40 mm y 20 Hz–40 kHz, según la ficha de Soundcore.
+- Soundcore no publica impedancia ni sensibilidad: 16 Ω y 95 dB ±2 dB son las que coinciden en los comercios, y quedan marcadas así.
+- También suena por cable con una fuente aparte: en la app se elige "Usarlo con una fuente aparte (por cable)".
+- Tiene mediciones de oratory1990 y Rtings en AutoEq y tres EQ en OPRA (dos de AutoEQ y uno de oratory1990), así que anda en Comparar curvas, Probá antes de comprar y la firma sonora.
+
+Para agregar otro auricular: sumarlo a `agregados.js` con el enlace al documento del fabricante y correr `npm run datos:importar`.
 
 ### Configuración (`config.js`)
 - **Reviewers**, en orden de preferencia: oratory1990, Super Review, Auriculares Argentina y Rtings.
@@ -95,4 +121,26 @@ Los desvíos quedan en `technical_specs.firma_heuristica` (la API los expone com
 5. **Rigs:** una medición en HMS II.3 o en B&K 5128 no se compara directamente con un target pensado para GRAS o IEC 711. La app lo avisa.
 6. **Electrostáticos:** no se calcula la sinergia, porque necesitan un energizador.
 7. **La firma sonora es una estimación**, no una reseña.
-8. El catálogo incluye auriculares con cable (over-ear e IEM); no incluye inalámbricos.
+8. El catálogo es de auriculares con cable (over-ear e IEM). La excepción son los agregados a mano con DAC integrado (ver arriba), como el Soundcore Space One, inalámbrico que también se usa por cable.
+
+## Servicios de streaming (Fuentes Hi-Res)
+
+La pestaña Fuentes Hi-Res (`frontend/src/app/pages/dashboard/SourcesTab.tsx`) no sale de la base: es una lista fija en el código, revisada en **diciembre de 2026**. Estos datos cambian seguido; al actualizarlos hay que cambiar también la fecha que muestra la pestaña.
+
+| Servicio | Formato | Calidad máxima | App de Windows |
+|---|---|---|---|
+| Qobuz | FLAC | 24 bit / 192 kHz | Modo exclusivo (bit-perfect), cambia la frecuencia del DAC por tema |
+| Tidal | FLAC (dejó MQA en julio de 2024) | 24 bit / 192 kHz | Modo exclusivo |
+| Spotify | FLAC, en Premium | 24 bit / 44,1 kHz | Modo exclusivo desde marzo de 2026 (en Mac todavía no) |
+| Apple Music | ALAC (Lossless y Hi-Res Lossless) | 24 bit / 192 kHz | Sin modo exclusivo: pasa por el mezclador con el formato de la salida |
+| Deezer | FLAC (calidad CD) | 16 bit / 44,1 kHz | Sin modo exclusivo |
+| YouTube Music | AAC / Opus (con pérdida) | 256 kbps | Sin app de escritorio propia: navegador o teléfono |
+
+Por qué importa el modo exclusivo: con él, el audio llega al DAC sin pasar por el mezclador de Windows, así que tampoco pasa por Equalizer APO (el EQ de todo el sistema no suena). La pestaña lo explica.
+
+Fuentes consultadas:
+- Apple Music en Windows, calidad de audio: [guía de Apple](https://support.apple.com/guide/music-windows/mus90b573cbb/windows) y la [discusión de Head-Fi sobre el modo exclusivo](https://www.head-fi.org/threads/apple-music-hifi.957784/page-6).
+- Spotify, modo exclusivo en Windows: [What Hi-Fi?](https://www.whathifi.com/streaming-entertainment/music-streaming/spotifys-new-exclusive-mode-gives-you-bit-perfect-playback-from-the-windows-app) y [Engadget](https://www.engadget.com/entertainment/music/spotify-rolls-out-bit-perfect-playback-in-windows-app-211036176.html).
+- Deezer: [pedido de WASAPI/ASIO en la comunidad de Deezer](https://en.deezercommunity.com/ideas/asio-wasapi-support-for-desktop-2708/index2.html) (sin modo exclusivo) y la [app de escritorio con calidad CD](https://www.whathifi.com/news/new-deezer-desktop-app-brings-cd-quality-streaming).
+- Qobuz, Tidal y YouTube Music: opciones de audio de sus apps y su ayuda oficial.
+- Amazon Music no está en la lista porque los datos sobre su modo exclusivo en Windows no coinciden entre fuentes.

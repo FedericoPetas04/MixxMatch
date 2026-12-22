@@ -65,6 +65,8 @@ export interface HeadphoneDB {
   acoustic_design?: DisenoAcustico | null;
   driver_type?: TipoTransductor | null;
   needs_energizer?: boolean;
+  // Trae su propio DAC y amplificador (USB o inalámbrico): suena sin fuente aparte (migración 008)
+  dac_integrado?: boolean;
   tiene_medicion?: boolean;
   perfiles_oficiales?: number;
   sensitivity_published?: string | null;
@@ -159,6 +161,8 @@ export interface CatalogItem {
   acousticDesign?: DisenoAcustico | null;
   driverType?: TipoTransductor | null;
   needsEnergizer?: boolean;
+  // Auricular con DAC y amplificador propios: la cadena no necesita fuente
+  dacIntegrado?: boolean;
   hasMeasurement?: boolean;
   officialProfiles?: number;
   power?: string;
@@ -305,6 +309,7 @@ export function mapearAuricular(h: HeadphoneDB): CatalogItem {
     acousticDesign: h.acoustic_design,
     driverType: h.driver_type,
     needsEnergizer: !!h.needs_energizer,
+    dacIntegrado: !!h.dac_integrado,
     hasMeasurement: !!h.tiene_medicion,
     officialProfiles: h.perfiles_oficiales ?? 0,
     rawHeadphone: h

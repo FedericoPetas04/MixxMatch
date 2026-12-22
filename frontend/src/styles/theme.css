@@ -135,8 +135,9 @@
   }
 
   /**
-  * Default typography styles for HTML elements (h1-h4, p, label, button, input).
-  * These are in @layer base, so Tailwind utility classes (like text-sm, text-lg) automatically override them.
+  * Tipografía por defecto de los títulos (h1-h4). Está en @layer base, así que las clases de
+  * Tailwind (text-sm, font-bold…) la reemplazan. Botones, etiquetas y campos heredan la letra del
+  * contenedor (como en el reset de Tailwind), así un botón sin tamaño propio no queda más grande.
   */
 
   html {
@@ -164,24 +165,6 @@
   h4 {
     font-size: var(--text-base);
     font-weight: var(--font-weight-medium);
-    line-height: 1.5;
-  }
-
-  label {
-    font-size: var(--text-base);
-    font-weight: var(--font-weight-medium);
-    line-height: 1.5;
-  }
-
-  button {
-    font-size: var(--text-base);
-    font-weight: var(--font-weight-medium);
-    line-height: 1.5;
-  }
-
-  input {
-    font-size: var(--text-base);
-    font-weight: var(--font-weight-normal);
     line-height: 1.5;
   }
 }

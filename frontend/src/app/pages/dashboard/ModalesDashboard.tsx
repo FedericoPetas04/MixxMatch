@@ -1,6 +1,6 @@
 // =========================================================================
 // MIXXMATCH FRONTEND - DASHBOARD: MODALES
-// Recomendador, Mis setups, equipo propio y Mi Cuenta. Se abren y cierran con el estado de
+// Recomendador, Mis setups, equipo propio y Mi cuenta. Se abren y cierran con el estado de
 // useDashboard y cada uno se descarga recién cuando se abre. También va acá la apertura de archivos
 // de EQ (arrastrar a la ventana) y, en la app de escritorio, de enlaces y archivos del sistema.
 // =========================================================================
@@ -41,7 +41,7 @@ export function ModalesDashboard({ d }: { d: DatosDashboard }) {
             <SetupsModal
               setups={d.setups}
               catalog={catalog}
-              cadenaActual={{ hpId: d.selectedHpId, srcId: d.selectedSrcId, ampId: d.selectedAmpId }}
+              cadenaActual={{ hpId: d.selectedHpId, srcId: d.selectedSrcId, ampId: d.selectedAmpId, sinFuente: d.cadenaSinFuente }}
               onClose={() => d.setIsSetupsOpen(false)}
               onCrear={d.crearSetupNombrado}
               onActivar={d.activarSetup}

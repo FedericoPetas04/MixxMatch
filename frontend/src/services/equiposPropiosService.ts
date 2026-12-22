@@ -19,6 +19,8 @@ export interface DatosAuricularPropio {
   form_factor: FormaAuricular;
   acoustic_design?: DisenoAcustico | null;
   driver_type?: TipoTransductor | null;
+  // Trae su propio DAC y amplificador (USB o inalámbrico)
+  dac_integrado?: boolean;
 }
 
 // Campos que el usuario puede cargar de una fuente propia

@@ -6,6 +6,7 @@
 
 import { useEffect } from 'react';
 import { puenteEscritorio } from '../plataforma/plataforma';
+import { almacen } from './almacen';
 import { usePreferencia } from './usePreferencias';
 
 // Tamaño base del texto (styles/theme.css) y espaciado del modo compacto (el normal es 0.25rem)
@@ -38,6 +39,15 @@ export function useApariencia(): 'user' | 'always' | 'never' {
   }, [movimiento]);
 
   return movimiento === 'reducir' ? 'always' : movimiento === 'completo' ? 'never' : 'user';
+}
+
+// Cómo desplazar la página al saltar a una sección: suave, salvo que se reduzcan las animaciones
+// (en los ajustes o, con "como el sistema", en el sistema)
+export function comoDesplazar(): ScrollBehavior {
+  const movimiento = almacen.valor('apariencia.movimiento');
+  if (movimiento === 'reducir') return 'auto';
+  if (movimiento === 'completo') return 'smooth';
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 }
 
 // Cómo dibujar los gráficos según los ajustes: si llevan rejilla y por cuánto multiplicar el grosor

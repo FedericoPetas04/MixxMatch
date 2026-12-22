@@ -1,7 +1,7 @@
 // =========================================================================
 // MIXXMATCH BACKEND - IMPORTADOR: CONFIGURACIÓN
 // Carpeta de datos, reviewers de AutoEq por prioridad, curvas objetivo y fuentes de datos con su
-// licencia. La usan descargar.js e importar.js.
+// licencia (también la de los auriculares agregados a mano, agregados.js). La usan descargar.js e importar.js.
 // =========================================================================
 
 const path = require('path');
@@ -79,6 +79,13 @@ const FUENTES_DATOS = {
         licencia: 'CC BY-SA 4.0',
         atribucion: 'Perfiles de EQ: OPRA (github.com/opra-project/OPRA), CC BY-SA 4.0. Los perfiles de autor "AutoEQ" se generaron con AutoEq a partir de mediciones de terceros.',
         notas: 'ShareAlike: si se redistribuye la base derivada, los datos de EQ deben mantener CC BY-SA 4.0.'
+    },
+    fabricante: {
+        nombre: 'Hoja de datos del fabricante (agregado a mano)',
+        url: '',
+        licencia: 'Datos técnicos publicados',
+        atribucion: 'Specs de los auriculares agregados a mano: hoja de datos de cada fabricante (el enlace está en la ficha de cada uno).',
+        notas: 'Auriculares que no están en The Phone Path (backend/scripts/importarDatos/agregados.js). Datos del fabricante, no mediciones independientes.'
     },
     autoeq: {
         nombre: 'AutoEq — mediciones y curvas objetivo',

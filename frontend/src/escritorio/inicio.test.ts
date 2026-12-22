@@ -43,11 +43,11 @@ function estado(cambios: Partial<EstadoAppEscritorio> = {}): EstadoAppEscritorio
 describe('chequeosApo', () => {
   const resumen = (e: EstadoAppEscritorio) => Object.fromEntries(chequeosApo(e).map(c => [c.id, c.ok]));
 
-  it('con todo en orden los tres están bien', () => {
-    expect(resumen(estado())).toEqual({ instalado: true, salida: true, incluido: true });
+  it('con todo en orden los cuatro están bien', () => {
+    expect(resumen(estado())).toEqual({ instalado: true, salida: true, incluido: true, solo: true });
   });
 
-  it('sin Equalizer APO los tres faltan', () => {
+  it('sin Equalizer APO faltan los tres primeros y no se revisa su configuración', () => {
     expect(resumen(estado({ apo: { disponible: false, motivo: 'No encontramos Equalizer APO.' } }))).toEqual({ instalado: false, salida: false, incluido: false });
   });
 
@@ -61,6 +61,21 @@ describe('chequeosApo', () => {
     expect(resumen(estado({ salidaActual: null }))).toMatchObject({ salida: null });
     expect(resumen(estado({ salidaActual: { ...AURICULARES, apo: null } }))).toMatchObject({ salida: null });
     expect(resumen(estado({ apo: { disponible: true, incluido: false } }))).toMatchObject({ incluido: null });
+  });
+
+  it('el ejemplo de fábrica queda pendiente hasta el primer EQ y después se da por resuelto', () => {
+    const solo = (apo: EstadoAppEscritorio['apo']) => chequeosApo(estado({ apo })).find(c => c.id === 'solo')!;
+    expect(solo({ disponible: true, incluido: false, ejemploDeFabrica: true, otrasLineas: [] })).toMatchObject({ ok: null });
+    expect(solo({ disponible: true, incluido: false, ejemploDeFabrica: true, otrasLineas: [] }).texto).toContain('lo desactiva al aplicar el primer EQ');
+    expect(solo({ disponible: true, incluido: true, ejemploDesactivado: true, otrasLineas: [] })).toMatchObject({ ok: true });
+    expect(solo({ disponible: true, incluido: true, ejemploDesactivado: true, otrasLineas: [] }).texto).toContain('quedó desactivado');
+  });
+
+  it('avisa cuando otras instrucciones de Equalizer APO se suman al perfil', () => {
+    const solo = (otrasLineas: string[]) => chequeosApo(estado({ apo: { disponible: true, incluido: true, otrasLineas } })).find(c => c.id === 'solo')!;
+    expect(solo(['Preamp: -3 dB'])).toMatchObject({ ok: false });
+    expect(solo(['Preamp: -3 dB']).texto).toContain('otra instrucción activa');
+    expect(solo(['Preamp: -3 dB', 'Include: mio.txt']).texto).toContain('2 instrucciones activas más');
   });
 });
 

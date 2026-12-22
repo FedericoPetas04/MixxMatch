@@ -87,7 +87,7 @@ export function ResultadoEqGraph({ hp, bandas, isBypass }: Props) {
           {antes !== null && despues !== null && (
             <p className="text-[11px] font-bold text-[var(--c-text-muted)]">
               Desvío respecto del target (20 Hz–10 kHz): {antes.toFixed(1)} dB sin EQ →{' '}
-              <span className={despues < antes ? 'text-emerald-600' : despues > antes ? 'text-rose-600' : ''}>{despues.toFixed(1)} dB con EQ</span>
+              <span className={despues < antes ? 'text-emerald-600 dark:text-emerald-400' : despues > antes ? 'text-rose-600 dark:text-rose-400' : ''}>{despues.toFixed(1)} dB con EQ</span>
               {' '}• Medición de {medicion.reviewer}{medicion.rig ? ` (${medicion.rig})` : ''}.
             </p>
           )}

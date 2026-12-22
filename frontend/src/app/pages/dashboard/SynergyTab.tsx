@@ -2,21 +2,25 @@
 // MIXXMATCH FRONTEND - PESTAÑA SINERGIA
 // Calcula si una fuente (y un amplificador opcional) alimenta bien a un auricular: potencia y volumen
 // alcanzables, relación de impedancias, ruido (hiss) y sugerencias de equipos que andarían mejor.
+// Un auricular que trae su propio DAC y amplificador suena solo, sin fuente que elegir; si además se
+// usa por cable con una fuente aparte, se calcula como uno común.
 // =========================================================================
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Headphones, Ampersand, Zap, Gauge, Volume2, SlidersHorizontal, TrendingUp, Cable } from 'lucide-react';
 import { ETIQUETA_FIRMA, type CatalogItem } from '../../../services/catalogService';
-import { peqService } from '../../../services/peqService';
-import { type Usuario } from '../../../services/authService';
 import { cn } from '../../components/ui/utils';
 import { calcularSinergia, SPL_OBJETIVOS, SPL_OBJETIVO_DB, type ResultadoSinergia } from './sinergia';
-import { calcularPreamp } from './peq';
+import { type EqActivo } from './useEqActivo';
+import { OpcionesEquipos } from './OpcionesEquipos';
 import { leerPreferencia } from '../../../configuracion/usePreferencias';
 
 interface SynergyTabProps {
-  usuario: Usuario | null;
   catalog: CatalogItem[];
+  // EQ activo de la cuenta para el auricular elegido: su preamp negativo pide más potencia
+  eqActivo?: EqActivo | null;
+  // Inventario del usuario: sus equipos van primero en los selectores
+  inventory?: string[];
   selectedHpId: string | '';
   setSelectedHpId: (id: string | '') => void;
   selectedSrcId: string | '';
@@ -24,6 +28,9 @@ interface SynergyTabProps {
   // Amplificador separado entre el DAC y el auricular ('' = la fuente maneja el auricular directo)
   selectedAmpId: string | '';
   setSelectedAmpId: (id: string | '') => void;
+  // Con un auricular con DAC integrado: si suena solo (sin fuente) y cómo pasar a usarlo por cable
+  sinFuente?: boolean;
+  usarFuenteAparte?: (usar: boolean) => void;
 }
 
 // Equipos que pueden hacer de amplificador de auriculares
@@ -34,7 +41,7 @@ function ChipsEtapa({ item }: { item: CatalogItem }) {
   return (
     <div className="flex flex-wrap gap-3 text-xs pt-1">
       <span className="px-3 py-1.5 rounded-xl bg-[var(--c-bg)] border border-[var(--c-border)] font-bold">Formato: {item.typeLabel}</span>
-      <span className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">{item.power}</span>
+      <span className="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 font-bold">{item.power}</span>
       <span className="px-3 py-1.5 rounded-xl bg-[var(--c-bg)] border border-[var(--c-border)] font-bold">
         Z salida: {item.outputImpedance !== null && item.outputImpedance !== undefined ? `${item.outputImpedance}Ω` : 's/d'}
       </span>
@@ -47,50 +54,44 @@ function ChipsEtapa({ item }: { item: CatalogItem }) {
 
 const ESTADO: Record<ResultadoSinergia['nivel'], { texto: (spl: number) => string; color: string }> = {
   sin_datos: { texto: () => '', color: 'text-[var(--c-text-muted)]' },
-  insuficiente: { texto: () => 'Insuficiente (Falta Voltaje / Distorsión en Picos)', color: 'text-rose-500' },
-  aceptable: { texto: () => 'Aceptable (Volumen Justo, Margen Dinámico Limitado)', color: 'text-amber-500' },
-  ideal: { texto: (spl) => `Sinergia Ideal (${spl} dB SPL Limpios sin Distorsión)`, color: 'text-emerald-500' },
-  sobrada: { texto: () => 'Potencia Sobrada (Extrema Reserva Dinámica)', color: 'text-cyan-600' }
+  insuficiente: { texto: () => 'Insuficiente: le falta voltaje y distorsiona en los picos', color: 'text-rose-500' },
+  aceptable: { texto: () => 'Aceptable: volumen justo, con poco margen dinámico', color: 'text-amber-500' },
+  ideal: { texto: (spl) => `Sinergia ideal: ${spl} dB SPL limpios, sin distorsión`, color: 'text-emerald-500' },
+  sobrada: { texto: () => 'Potencia de sobra: mucha reserva dinámica', color: 'text-cyan-600' }
 };
 
 const PUNTAJE: Record<ResultadoSinergia['nivel'], number> = { ideal: 3, sobrada: 2, aceptable: 1, insuficiente: 0, sin_datos: -1 };
 
 // Selectores de la cadena y resultado del cálculo
-export function SynergyTab({ usuario, catalog, selectedHpId, setSelectedHpId, selectedSrcId, setSelectedSrcId, selectedAmpId, setSelectedAmpId }: SynergyTabProps) {
+export function SynergyTab({ catalog, eqActivo = null, inventory = [], selectedHpId, setSelectedHpId, selectedSrcId, setSelectedSrcId, selectedAmpId, setSelectedAmpId, sinFuente = true, usarFuenteAparte }: SynergyTabProps) {
   const hpActual = catalog.find(c => c.id === selectedHpId);
   const srcActual = catalog.find(c => c.id === selectedSrcId);
   const ampActual = selectedAmpId ? catalog.find(c => c.id === selectedAmpId) : undefined;
+  // Auricular con DAC y amplificador propios (USB o inalámbrico): suena solo (no hay cadena que
+  // calcular) o, si se eligió, por cable con una fuente aparte
+  const conDac = Boolean(hpActual?.dacIntegrado);
+  const integrado = conDac && sinFuente;
+  const porCable = conDac && !sinFuente;
   const amplificadores = useMemo(
     () => catalog.filter(c => c.type === 'source' && c.id !== selectedSrcId && TIPOS_AMPLIFICADOR.includes(c.rawSource?.type || '')),
     [catalog, selectedSrcId]
   );
   const [splObjetivo, setSplObjetivo] = useState<number>(() => leerPreferencia<number>('audio.splObjetivo') ?? SPL_OBJETIVO_DB);
   const [usarEq, setUsarEq] = useState(true);
-  const [eqActivo, setEqActivo] = useState<{ nombre: string; preampDb: number } | null>(null);
 
-  // EQ activo del usuario para este auricular: su preamp negativo pide más potencia
-  useEffect(() => {
-    setEqActivo(null);
-    if (!usuario?.id || !selectedHpId) return;
-    peqService.getCustomConfigs(String(usuario.id))
-      .then(configs => {
-        const activa = configs.find(c => c.is_active && c.headphone_id === selectedHpId);
-        if (activa) setEqActivo({ nombre: activa.config_name, preampDb: calcularPreamp(activa.peq_settings) });
-      })
-      .catch(() => { /* sin EQ: se calcula sin preamp */ });
-  }, [usuario?.id, selectedHpId]);
-
-  const opciones = { splObjetivo, preampDb: usarEq && eqActivo ? eqActivo.preampDb : 0 };
+  const opciones = { splObjetivo, preampDb: usarEq && eqActivo ? eqActivo.preampDb : 0, porCable };
   const r = useMemo(
-    () => (hpActual && srcActual ? calcularSinergia(hpActual, srcActual, { ...opciones, amplificador: ampActual }) : null),
-    [hpActual, srcActual, ampActual, splObjetivo, usarEq, eqActivo]
+    () => (hpActual && (srcActual || integrado)
+      ? calcularSinergia(hpActual, srcActual ?? null, { ...opciones, amplificador: ampActual })
+      : null),
+    [hpActual, srcActual, ampActual, splObjetivo, usarEq, eqActivo, integrado, porCable]
   );
   // Lo que se puede cambiar para mejorar: el amplificador si hay uno separado, si no la fuente
   const etapaActual = ampActual || srcActual;
 
   // Ruta de mejora: los equipos del catálogo que mejor alimentan a este auricular con las mismas condiciones
   const mejoresFuentes = useMemo(() => {
-    if (!hpActual) return [];
+    if (!hpActual || integrado) return [];
     return (ampActual ? amplificadores.filter(a => a.id !== selectedAmpId) : catalog.filter(c => c.type === 'source' && c.id !== selectedSrcId))
       .map(s => ({ s, r: calcularSinergia(hpActual, s, opciones) }))
       .filter(x => x.r.nivel === 'ideal' || x.r.nivel === 'sobrada')
@@ -102,12 +103,14 @@ export function SynergyTab({ usuario, catalog, selectedHpId, setSelectedHpId, se
       }))
       .sort((a, b) => b.puntaje - a.puntaje)
       .slice(0, 3);
-  }, [catalog, amplificadores, hpActual, etapaActual, ampActual, selectedSrcId, selectedAmpId, splObjetivo, usarEq, eqActivo]);
+  }, [catalog, amplificadores, hpActual, etapaActual, ampActual, selectedSrcId, selectedAmpId, splObjetivo, usarEq, eqActivo, integrado, porCable]);
 
   const status = !r
-    ? 'Selecciona ambos equipos...'
+    ? 'Elegí los dos equipos...'
     : r.nivel === 'sin_datos'
-      ? r.motivo === 'energizador'
+      ? r.motivo === 'dac_integrado'
+        ? 'DAC y amplificador integrados: no necesita fuente'
+        : r.motivo === 'energizador'
         ? 'Auricular electrostático: necesita un energizador dedicado'
         : r.motivo === 'sin_sensibilidad'
           ? 'El fabricante no publica la sensibilidad de este auricular'
@@ -120,10 +123,10 @@ export function SynergyTab({ usuario, catalog, selectedHpId, setSelectedHpId, se
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl md:text-3xl font-extrabold text-[var(--c-text)] mb-2 flex items-center gap-2">
-          <Zap className="w-7 h-7 text-[var(--c-primary)]" /> Calculadora de Sinergia Acústica
+          <Zap className="w-7 h-7 text-[var(--c-primary)]" aria-hidden="true" /> Calculadora de sinergia
         </h1>
         <p className="text-[var(--c-text-muted)]">
-          Evalúa la reserva dinámica de tu amplificador, el ruido de fondo y la impedancia de salida para el volumen que buscás.
+          Calculá si tu fuente alcanza para el volumen que buscás: reserva de potencia, ruido de fondo e impedancia de salida.
         </p>
       </div>
 
@@ -139,10 +142,12 @@ export function SynergyTab({ usuario, catalog, selectedHpId, setSelectedHpId, se
               onChange={(e) => setSelectedHpId(e.target.value)}
               className="w-full p-4 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] text-sm font-bold text-[var(--c-text)] outline-none focus:border-[var(--c-primary)] transition-colors cursor-pointer"
             >
-              <option value="">Selecciona un auricular...</option>
-              {catalog.filter(c => c.type === 'headphone').map(hp => (
-                <option key={hp.id} value={hp.id}>{hp.name} ({hp.impedance}Ω • {hp.sensitivity ?? 's/d'} dB/mW)</option>
-              ))}
+              <option value="">Elegí un auricular...</option>
+              <OpcionesEquipos
+                items={catalog.filter(c => c.type === 'headphone')}
+                inventario={inventory}
+                texto={hp => `${hp.name} (${hp.dacIntegrado ? 'DAC integrado' : `${hp.impedance}Ω • ${hp.sensitivity ?? 's/d'} dB/mW`})`}
+              />
             </select>
 
             {hpActual && (
@@ -156,6 +161,26 @@ export function SynergyTab({ usuario, catalog, selectedHpId, setSelectedHpId, se
             )}
           </div>
 
+          {conDac && (
+            <label className="flex items-start gap-2 text-xs font-bold text-[var(--c-text)] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={porCable}
+                onChange={(e) => usarFuenteAparte?.(e.target.checked)}
+                className="accent-[var(--c-primary)] w-4 h-4 mt-0.5"
+                data-testid="usar-fuente-aparte"
+              />
+              <span>
+                Usarlo con una fuente aparte (por cable)
+                <span className="block font-semibold text-[var(--c-text-muted)]">Para los que también se pueden conectar por cable a un DAC o un amplificador. Así se calcula como un auricular común, con su impedancia y su sensibilidad.</span>
+              </span>
+            </label>
+          )}
+          {integrado ? (
+            <p className="p-4 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] text-xs font-semibold text-[var(--c-text-muted)] leading-relaxed" data-testid="sinergia-dac-integrado">
+              Este auricular trae su propio DAC y amplificador: se conecta directo a la PC o al teléfono (por USB o inalámbrico), así que no hace falta elegir una fuente ni un amplificador.
+            </p>
+          ) : (<>
           <div className="space-y-3">
             <label htmlFor="sinergia-src" className="flex items-center gap-2 text-xs font-bold text-[var(--c-text-muted)] uppercase tracking-wider">
               <Ampersand className="w-4 h-4 text-[var(--c-accent)]" /> {ampActual ? 'Fuente / DAC' : 'Amplificador / Fuente'}
@@ -166,10 +191,8 @@ export function SynergyTab({ usuario, catalog, selectedHpId, setSelectedHpId, se
               onChange={(e) => setSelectedSrcId(e.target.value)}
               className="w-full p-4 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] text-sm font-bold text-[var(--c-text)] outline-none focus:border-[var(--c-primary)] transition-colors cursor-pointer"
             >
-              <option value="">Selecciona una fuente...</option>
-              {catalog.filter(c => c.type === 'source').map(src => (
-                <option key={src.id} value={src.id}>{src.name} ({src.typeLabel})</option>
-              ))}
+              <option value="">Elegí una fuente...</option>
+              <OpcionesEquipos items={catalog.filter(c => c.type === 'source')} inventario={inventory} texto={src => `${src.name} (${src.typeLabel})`} />
             </select>
 
             {srcActual && !ampActual && <ChipsEtapa item={srcActual} />}
@@ -202,6 +225,7 @@ export function SynergyTab({ usuario, catalog, selectedHpId, setSelectedHpId, se
               </>
             ) : null}
           </div>
+          </>)}
 
           <div className="space-y-3 pt-2 border-t border-[var(--c-border)]">
             <span className="flex items-center gap-2 text-xs font-bold text-[var(--c-text-muted)] uppercase tracking-wider pt-3">
@@ -216,7 +240,7 @@ export function SynergyTab({ usuario, catalog, selectedHpId, setSelectedHpId, se
                   onClick={() => setSplObjetivo(spl)}
                   className={cn(
                     "px-3 py-1.5 rounded-full text-xs font-bold border transition-all",
-                    splObjetivo === spl ? "bg-[var(--c-primary)] text-white border-[var(--c-primary)] shadow-md" : "bg-[var(--c-bg)] border-[var(--c-border)] text-[var(--c-text-muted)]"
+                    splObjetivo === spl ? "bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] border-[var(--c-primary-solid)] shadow-md" : "bg-[var(--c-bg)] border-[var(--c-border)] text-[var(--c-text-muted)]"
                   )}
                 >
                   {spl} dB{spl === SPL_OBJETIVO_DB ? ' (referencia)' : ''}
@@ -233,12 +257,14 @@ export function SynergyTab({ usuario, catalog, selectedHpId, setSelectedHpId, se
           </div>
         </div>
 
-        <div className="p-6 md:p-8 rounded-[2rem] bg-[var(--c-card-bg)] border border-[var(--c-border)] shadow-sm flex flex-col justify-center items-center relative overflow-hidden">
+        {/* En pantallas anchas el resultado queda a la vista mientras se cambian los equipos */}
+        <div className="p-6 md:p-8 rounded-[2rem] bg-[var(--c-card-bg)] border border-[var(--c-border)] shadow-sm flex flex-col justify-center items-center relative overflow-hidden lg:sticky lg:top-6 lg:self-start">
           <h2 className="text-lg font-black mb-6 text-[var(--c-text)] flex items-center gap-2">
-            <Gauge className="w-5 h-5 text-[var(--c-primary)]" /> Capacidad de Entrega Dinámica
+            <Gauge className="w-5 h-5 text-[var(--c-primary)]" aria-hidden="true" /> Capacidad de entrega dinámica
           </h2>
 
           <div className="w-full max-w-md space-y-6">
+            {!integrado && (
             <div>
               <div
                 className="h-6 w-full bg-[var(--c-bg)] rounded-full overflow-hidden border border-[var(--c-border)] p-1 relative"
@@ -248,16 +274,19 @@ export function SynergyTab({ usuario, catalog, selectedHpId, setSelectedHpId, se
                   className="h-full bg-linear-to-r from-[var(--c-secondary)] via-[var(--c-primary)] to-emerald-500 rounded-full transition-all duration-700 ease-out"
                   style={{ width: `${Math.min(100, ((r?.pct ?? 0) / 200) * 100)}%` }}
                 />
+                {/* Marca del 100 %: la potencia justa para el volumen elegido */}
+                <div className="absolute top-0 bottom-0 left-1/2 w-0.5 -translate-x-1/2 bg-[var(--c-text)] opacity-40" aria-hidden="true" />
               </div>
-              <div className="flex justify-between text-[10px] font-black text-[var(--c-text-muted)] mt-2">
-                <span>0% (Insuficiente)</span>
-                <span>100% ({splObjetivo}dB SPL Objetivo)</span>
-                <span>200% (Reserva Plena)</span>
+              <div className="grid grid-cols-3 text-[10px] font-black text-[var(--c-text-muted)] mt-2">
+                <span>0%</span>
+                <span className="text-center">100% ({splObjetivo} dB SPL)</span>
+                <span className="text-right">200% (reserva plena)</span>
               </div>
             </div>
+            )}
 
             <div className="text-center p-4 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] space-y-1">
-              <p className="text-[10px] font-black uppercase tracking-widest text-[var(--c-text-muted)]">Diagnóstico de Sinergia</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-[var(--c-text-muted)]">Diagnóstico de sinergia</p>
               <p className={cn("text-base font-extrabold", color)}>{status}</p>
               {r && r.reqMw > 0 && r.maxMw !== null && (
                 <p className="text-xs text-[var(--c-text-muted)] font-medium pt-1">
@@ -270,23 +299,23 @@ export function SynergyTab({ usuario, catalog, selectedHpId, setSelectedHpId, se
                 <p className="text-[11px] text-[var(--c-text-muted)] font-semibold pt-1">La potencia está limitada por la tensión máxima {r.etapa === 'amplificador' ? 'del amplificador' : 'de la fuente'} (P = V²/Z).</p>
               )}
               {r?.impedanciaSalidaAlta && (
-                <p className="text-[11px] text-amber-600 font-semibold pt-1">
+                <p className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold pt-1">
                   ⚠ Impedancia de salida alta para este auricular: relación {r.relacionImpedancia?.toFixed(1)}:1 (conviene 8:1 o más). Puede alterar la respuesta en frecuencia.
                 </p>
               )}
               {r?.nivelHiss && (
-                <p className={cn("text-[11px] font-semibold pt-1", r.nivelHiss === 'audible' ? 'text-amber-600' : 'text-[var(--c-text-muted)]')}>
+                <p className={cn("text-[11px] font-semibold pt-1", r.nivelHiss === 'audible' ? 'text-amber-600 dark:text-amber-400' : 'text-[var(--c-text-muted)]')}>
                   {r.nivelHiss === 'audible' ? '⚠ ' : ''}Ruido de fondo estimado: {r.hissDb?.toFixed(0)} dB SPL
                   {r.nivelHiss === 'inaudible' ? ' (inaudible).' : r.nivelHiss === 'leve' ? ' (solo en silencio total).' : ' (se oye en una pieza silenciosa: típico con IEMs sensibles).'}
                 </p>
               )}
               {r?.volumenIncomodo && (
-                <p className="text-[11px] text-amber-600 font-semibold pt-1">
+                <p className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold pt-1">
                   ⚠ Sobra mucha potencia: el volumen útil queda al principio de la perilla, donde los canales pueden desbalancearse. Usá la ganancia baja.
                 </p>
               )}
               {r?.sensibilidadDudosa && (
-                <p className="text-[11px] text-amber-600 font-semibold pt-1">
+                <p className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold pt-1">
                   ⚠ El fabricante no aclara si la sensibilidad es por mW o por V: el resultado puede variar 10-15 dB.
                 </p>
               )}
@@ -312,7 +341,7 @@ export function SynergyTab({ usuario, catalog, selectedHpId, setSelectedHpId, se
               >
                 <p className="text-sm font-extrabold truncate">{s.name}</p>
                 <p className="text-[11px] font-semibold text-[var(--c-text-muted)]">{s.typeLabel}</p>
-                <p className="text-[11px] font-bold text-emerald-600">
+                <p className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
                   {rs.pct >= 200 ? '200%+' : `${rs.pct}%`} de potencia{rs.nivelHiss === 'inaudible' ? ' • sin hiss' : ''}
                 </p>
               </button>

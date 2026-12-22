@@ -7,6 +7,7 @@
 // =========================================================================
 
 import React, { useEffect } from 'react';
+import { anotarPanel } from '../app/components/teclado';
 import { ListMusic, PanelRightClose } from 'lucide-react';
 import { cn } from '../app/components/ui/utils';
 import { CadenaActiva, ListaInventario } from '../app/pages/dashboard/InventorySidebar';
@@ -37,12 +38,20 @@ function Franja({ abierto, onAbrir }: { abierto: boolean; onAbrir: () => void })
 export function PanelCadena({ d, abierto, onAbrir, flotante }: Props) {
   const { usuario } = d;
 
-  // Flotando, Escape lo cierra
+  // Flotando, Escape lo cierra (si no hay un diálogo abierto encima)
   useEffect(() => {
     if (!flotante || !abierto) return;
-    const alTeclear = (e: KeyboardEvent) => { if (e.key === 'Escape') onAbrir(false); };
+    const panel = anotarPanel();
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || !panel.arriba()) return;
+      e.preventDefault();
+      onAbrir(false);
+    };
     document.addEventListener('keydown', alTeclear);
-    return () => document.removeEventListener('keydown', alTeclear);
+    return () => {
+      document.removeEventListener('keydown', alTeclear);
+      panel.cerrar();
+    };
   }, [flotante, abierto, onAbrir]);
 
   const panel = abierto && (
@@ -67,16 +76,31 @@ export function PanelCadena({ d, abierto, onAbrir, flotante }: Props) {
           selectedHpId={d.selectedHpId}
           selectedSrcId={d.selectedSrcId}
           selectedAmpId={d.selectedAmpId}
+          sinFuente={d.cadenaSinFuente}
+          eqActivo={d.eqActivo}
           setups={d.setups}
           activeSetupId={d.activeSetup?.id}
           onCambiarSetup={usuario ? id => { const s = d.setups.find(x => x.id === id); if (s) d.activarSetup(s).catch(() => {}); } : undefined}
           onGestionarSetups={usuario ? () => d.setIsSetupsOpen(true) : undefined}
+          sinGuardar={d.cadenaSinGuardar}
+          onGuardarCadena={d.guardarCadenaActiva}
+          deEjemplo={d.cadenaDeEjemplo}
         />
         {usuario
-          ? <ListaInventario catalog={d.catalog} inventory={d.inventory} />
+          ? (
+            <ListaInventario
+              catalog={d.catalog}
+              inventory={d.inventory}
+              enCadena={d.enCadena}
+              cargando={!d.inventarioCargado}
+              onUsar={d.usarEnCadena}
+              onIrAlCatalogo={() => d.setActiveTab('catalog')}
+              onAbrirRecomendador={() => d.setIsWizardOpen(true)}
+            />
+          )
           : (
             <p className="p-3 rounded-xl bg-[var(--c-bg)] border border-[var(--c-border)] text-xs font-medium text-[var(--c-text-muted)] leading-relaxed">
-              Iniciá sesión para guardar tu inventario y tus setups. La cadena de arriba la podés cambiar desde Sinergia.
+              Elegí tus equipos en Sinergia: la cadena queda guardada en esta PC. Con una cuenta sumás tu inventario y tus setups.
             </p>
           )}
       </div>

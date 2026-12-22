@@ -9,9 +9,11 @@ MixxMatch/
 │   └── e2e/            Tests de punta a punta (Playwright)
 ├── escritorio/         App de escritorio (Electron) con el mismo frontend
 ├── database/           Esquema, migraciones y creación del usuario de la app
-├── docs/               Esta documentación
-└── .github/workflows/  Integración continua
+├── docs/               Esta documentación (y las capturas del README en capturas/)
+└── .github/            Integración continua, Dependabot y plantillas de issues y pull requests
 ```
+
+`backend/`, `frontend/`, `escritorio/` y `database/` tienen cada una su `README.md`, con los comandos y qué hay adentro. En la raíz están también `LICENSE` (MIT), `SECURITY.md` (cómo avisar una vulnerabilidad) y `.gitattributes` (fin de línea LF también en Windows).
 
 ## backend/
 
@@ -64,6 +66,7 @@ Cada recurso tiene un archivo de rutas (qué URL, qué middlewares) y un control
 | `importarDatos/descargar.js` | Baja los datasets abiertos a `database/datos_fuente/` |
 | `importarDatos/importar.js` | Actualiza el catálogo en una transacción, sin tocar los datos de los usuarios |
 | `importarDatos/config.js` | Reviewers por prioridad, curvas objetivo y fuentes de datos con su licencia |
+| `importarDatos/agregados.js` | Auriculares agregados a mano con la hoja de datos del fabricante (no están en The Phone Path), por ejemplo el Redragon H510 Zeus-X por USB |
 | `importarDatos/lib/csv.js` | Lector de CSV (RFC 4180) |
 | `importarDatos/lib/normalizar.js` | Claves de comparación, marca y modelo, sensibilidad, potencia, voltaje y distorsión |
 | `importarDatos/lib/curvas.js` | Remuestreo de curvas a la grilla común y estimación de la firma sonora |
@@ -75,24 +78,25 @@ Cada recurso tiene un archivo de rutas (qué URL, qué middlewares) y un control
 
 | Archivo o carpeta | Qué es |
 |---|---|
-| `index.html` | Página base donde se monta React |
-| `vite.config.ts` | Configuración de Vite: plugins de React y Tailwind, alias `@` → `src/`. En el build de escritorio deja `config-escritorio.json` con la URL de la API |
+| `index.html` | Página base donde se monta React, con la descripción, el color del tema y el ícono |
+| `vite.config.ts` | Configuración de Vite: plugins de React y Tailwind, alias `@` → `src/`, librerías base (React y motion) en archivos aparte y `e2e/.resultados/` fuera de lo que vigila el servidor de desarrollo. En el build de escritorio deja `config-escritorio.json` con la URL de la API |
+| `ATTRIBUTIONS.md` | Atribuciones: foto de la portada, íconos y el ayudante `cn` |
 | `playwright.config.ts` | Configuración de los tests de punta a punta |
 | `src/main.tsx` | Punto de entrada: monta la app y carga los estilos |
 | `src/app/App.tsx` | Componente raíz: el router |
-| `src/app/routes.tsx` | Rutas `/`, `/auth`, `/restablecer`, `/dashboard` y `/admin` |
+| `src/app/routes.tsx` | Rutas `/`, `/auth`, `/restablecer`, `/dashboard` y `/admin` (todas menos la landing se cargan aparte) y el título de la pestaña del navegador |
 | `src/app/pages/` | Páginas y pestañas. Ver [Componentes del frontend](componentes-del-frontend.md) |
 | `src/app/pages/dashboard/` | Datos y acciones del dashboard (`useDashboard.ts`), registro de secciones (`secciones.ts`), pestañas, modales y módulos de cálculo |
 | `src/app/pages/admin/` | Secciones del panel de administración |
-| `src/app/components/` | `ProtectedRoute`, `AdminRoute`, `ThemeProvider`, `ImageWithFallback`, el aviso ante errores de pantalla (`ErrorPantalla.tsx` y `errores.ts`), los estados vacíos y de carga (`Estados.tsx`), el diálogo de confirmación (`Confirmar.tsx`), el interruptor, la ballena en pixel art de la landing (`BallenaPixel.tsx`), las pestañas accesibles (`Pestanas.tsx`) y el teclado de menús y paneles (`teclado.ts`) |
-| `src/app/components/ui/` | Componentes base generados (shadcn/ui, licencia MIT). No se editan a mano |
+| `src/app/components/` | `ProtectedRoute`, `AdminRoute`, `ThemeProvider`, el aviso ante errores de pantalla (`ErrorPantalla.tsx` y `errores.ts`), los estados vacíos y de carga (`Estados.tsx`), el diálogo modal común (`Dialogo.tsx`), el diálogo de confirmación (`Confirmar.tsx`), el interruptor, la ballena en pixel art de la landing (`BallenaPixel.tsx`), las pestañas accesibles (`Pestanas.tsx`) y el teclado de menús y paneles (`teclado.ts`) |
+| `src/app/components/ui/utils.ts` | `cn()`, para unir clases de Tailwind sin choques |
 | `src/services/` | Un servicio por recurso de la API, más el cliente HTTP (`api.ts`) y el monitor de conexión con el servidor (`conexion.ts`) |
 | `src/plataforma/` | Detección web/escritorio, registro de funciones por plataforma, `<SoloEn>`, el estado del EQ del sistema (`useEstadoApp`) y lo común de las salidas de audio (`salidas.ts`) |
 | `src/comandos/` | Paleta de comandos (`Ctrl+K`) y atajos de teclado dentro de la app |
 | `src/configuracion/` | Ajustes de la app: definición, almacén (navegador o app de escritorio), hooks y la pantalla de Configuración |
 | `src/escritorio/` | Disposición propia de la app de escritorio: marco de la ventana, barra de título, barra lateral, Inicio y panel Mi cadena. Se carga aparte; la web no la descarga |
 | `src/styles/` | Estilos globales, Tailwind y variables base del tema |
-| `public/img/` | Imágenes que se sirven tal cual (portada de la landing) |
+| `public/` | Lo que se sirve tal cual: la portada de la landing (`img/`), el ícono (`favicon.png`) y `robots.txt` (las pantallas con sesión no se indexan) |
 | `e2e/` | Tests de punta a punta: `web/`, `sesion/` y `escritorio/`, con `apoyo.ts`, `global-setup.ts` y `global-teardown.ts` |
 
 ### Módulos de cálculo (`src/app/pages/dashboard/`)
@@ -154,8 +158,17 @@ Ver [App de escritorio](app-de-escritorio.md).
 | Archivo | Qué es |
 |---|---|
 | `schema.sql` | Esquema completo (generado con `pg_dump --schema-only`) |
-| `migrations/001…007` | Cambios de esquema, en orden. Ver [Base de datos](base-de-datos.md#migraciones) |
+| `migrations/001…008` | Cambios de esquema, en orden. Ver [Base de datos](base-de-datos.md#migraciones) |
 | `crear_usuario_app.sh` | Crea o rota el rol `mixxmatch_app` que usa el backend |
+
+## .github/
+
+| Archivo | Qué es |
+|---|---|
+| `workflows/ci.yml` | Integración continua. Ver [Tests](tests.md#integración-continua) |
+| `dependabot.yml` | Un pull request por mes y por carpeta con las versiones menores y los parches de las dependencias; las mayores se hacen a mano |
+| `release.yml` | Cómo se agrupan las notas automáticas de cada versión |
+| `ISSUE_TEMPLATE/`, `pull_request_template.md` | Formularios para errores y mejoras, y lista de control de los pull requests |
 
 ## Convenciones
 

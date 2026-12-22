@@ -9,6 +9,7 @@ import { Link } from 'react-router';
 import { ChevronUp, LogOut, PanelLeftClose, PanelLeftOpen, Shield, SlidersHorizontal, User, Wand2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../app/components/ui/utils';
+import { useMenuDesplegable } from '../app/components/teclado';
 import { type DatosDashboard } from '../app/pages/dashboard/useDashboard';
 import { funcionDisponible } from '../plataforma/funciones';
 import { GRUPOS, destinoDe, itemActivo, type ItemNavegacion } from './navegacion';
@@ -26,25 +27,24 @@ interface Props {
 const CLASE_ITEM = 'w-full flex items-center gap-3 rounded-xl text-xs font-bold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)]';
 const CLASE_OPCION = 'w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-[var(--c-text)] hover:bg-[var(--c-card-bg-hover)] transition-colors text-left';
 
-// La cuenta, al pie de la barra: menú con Mi Cuenta y Cerrar sesión, o el acceso si no hay sesión
+// La cuenta, al pie de la barra: menú con Mi cuenta y Cerrar sesión, o el acceso si no hay sesión.
+// El menú se maneja con flechas, Escape lo cierra y devuelve el foco al botón.
 function Cuenta({ d, plegada }: { d: DatosDashboard; plegada: boolean }) {
   const { usuario } = d;
   const [abierto, setAbierto] = useState(false);
   const contenedor = useRef<HTMLDivElement>(null);
+  const boton = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  useMenuDesplegable(abierto, () => setAbierto(false), boton, menu);
 
-  // El menú se cierra al hacer clic afuera o con Escape
+  // El menú se cierra al hacer clic afuera
   useEffect(() => {
     if (!abierto) return;
     const alClic = (e: MouseEvent) => {
       if (contenedor.current && !contenedor.current.contains(e.target as Node)) setAbierto(false);
     };
-    const alTeclear = (e: KeyboardEvent) => { if (e.key === 'Escape') setAbierto(false); };
     document.addEventListener('mousedown', alClic);
-    document.addEventListener('keydown', alTeclear);
-    return () => {
-      document.removeEventListener('mousedown', alClic);
-      document.removeEventListener('keydown', alTeclear);
-    };
+    return () => document.removeEventListener('mousedown', alClic);
   }, [abierto]);
 
   if (!usuario) {
@@ -54,7 +54,7 @@ function Cuenta({ d, plegada }: { d: DatosDashboard; plegada: boolean }) {
         aria-label="Iniciar sesión"
         title="Sin cuenta, el EQ del sistema funciona igual. Tu inventario y tus perfiles propios se guardan con una cuenta."
         className={cn(
-          'flex items-center justify-center gap-2 rounded-full text-xs font-extrabold bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] hover:bg-[var(--c-primary)] hover:text-white transition-all shadow-sm',
+          'flex items-center justify-center gap-2 rounded-full text-xs font-extrabold bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] hover:bg-[var(--c-primary-solid)] hover:text-[var(--c-on-primary)] transition-all shadow-sm',
           plegada ? 'w-10 h-10 mx-auto' : 'px-4 py-2.5'
         )}
       >
@@ -66,6 +66,7 @@ function Cuenta({ d, plegada }: { d: DatosDashboard; plegada: boolean }) {
   return (
     <div className="relative" ref={contenedor}>
       <button
+        ref={boton}
         type="button"
         onClick={() => setAbierto(v => !v)}
         aria-haspopup="menu"
@@ -77,7 +78,7 @@ function Cuenta({ d, plegada }: { d: DatosDashboard; plegada: boolean }) {
           plegada ? 'p-1.5 justify-center' : 'p-2 pr-3'
         )}
       >
-        <span className="w-7 h-7 rounded-full bg-linear-to-br from-[var(--c-secondary)] to-[var(--c-primary)] flex items-center justify-center text-white text-xs font-black shadow-inner shrink-0">
+        <span className="w-7 h-7 rounded-full bg-linear-to-br from-[var(--c-secondary-solid)] to-[var(--c-primary-solid)] flex items-center justify-center text-[var(--c-on-primary)] text-xs font-black shadow-inner shrink-0">
           {usuario.username.charAt(0).toUpperCase()}
         </span>
         {!plegada && (
@@ -91,7 +92,9 @@ function Cuenta({ d, plegada }: { d: DatosDashboard; plegada: boolean }) {
       <AnimatePresence>
         {abierto && (
           <motion.div
+            ref={menu}
             role="menu"
+            aria-label="Cuenta"
             initial={{ opacity: 0, y: 8, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.95 }}
@@ -101,19 +104,20 @@ function Cuenta({ d, plegada }: { d: DatosDashboard; plegada: boolean }) {
               <p className="text-xs font-black text-[var(--c-text)] truncate">{usuario.username}</p>
               <p className="text-[10px] text-[var(--c-text-muted)] truncate">{usuario.email}</p>
             </div>
-            <button role="menuitem" onClick={() => { setAbierto(false); d.setIsProfileModalOpen(true); }} className={CLASE_OPCION}>
+            {/* El foco pasa al botón de la cuenta: al cerrar Mi cuenta vuelve ahí */}
+            <button role="menuitem" tabIndex={-1} onClick={() => { setAbierto(false); boton.current?.focus(); d.setIsProfileModalOpen(true); }} className={CLASE_OPCION}>
               <User className="w-4 h-4 text-[var(--c-primary)]" aria-hidden="true" />
-              <span>Mi Cuenta</span>
+              <span>Mi cuenta</span>
             </button>
             {usuario.role === 'admin' && (
-              <Link role="menuitem" to="/admin" className={CLASE_OPCION}>
+              <Link role="menuitem" tabIndex={-1} to="/admin" className={CLASE_OPCION}>
                 <Shield className="w-4 h-4 text-[var(--c-secondary)]" aria-hidden="true" />
                 <span>Administración</span>
               </Link>
             )}
-            <button role="menuitem" onClick={d.handleLogout} className={cn(CLASE_OPCION, 'text-rose-600 hover:bg-rose-50')}>
+            <button role="menuitem" tabIndex={-1} onClick={d.handleLogout} className={cn(CLASE_OPCION, 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10')}>
               <LogOut className="w-4 h-4 text-rose-500" aria-hidden="true" />
-              <span>Cerrar Sesión</span>
+              <span>Cerrar sesión</span>
             </button>
           </motion.div>
         )}
@@ -159,7 +163,7 @@ export function BarraLateral({ d, items, enConfiguracion = false, plegada, onPle
                       CLASE_ITEM,
                       plegada ? 'h-9 justify-center' : 'px-3 py-2 text-left',
                       esActivo
-                        ? 'bg-[var(--c-primary)] text-white shadow-md'
+                        ? 'bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-md'
                         : 'text-[var(--c-text-muted)] hover:bg-[var(--c-card-bg-hover)] hover:text-[var(--c-text)]'
                     )}
                   >
@@ -181,7 +185,7 @@ export function BarraLateral({ d, items, enConfiguracion = false, plegada, onPle
             aria-label="Recomendador"
             title={plegada ? 'Recomendador' : undefined}
             className={cn(
-              'flex items-center justify-center gap-2 rounded-full text-xs font-black uppercase tracking-wider bg-linear-to-r from-[var(--c-secondary)] to-[var(--c-primary)] text-white shadow-md hover:opacity-90 transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--c-bg)]',
+              'flex items-center justify-center gap-2 rounded-full text-xs font-black uppercase tracking-wider bg-linear-to-r from-[var(--c-secondary-solid)] to-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-md hover:opacity-90 transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--c-bg)]',
               plegada ? 'w-10 h-10 mx-auto' : 'w-full px-4 py-2.5'
             )}
           >
@@ -198,7 +202,7 @@ export function BarraLateral({ d, items, enConfiguracion = false, plegada, onPle
           className={cn(
             CLASE_ITEM,
             plegada ? 'h-9 justify-center' : 'px-3 py-2',
-            enConfiguracion ? 'bg-[var(--c-primary)] text-white shadow-md' : 'text-[var(--c-text-muted)] hover:bg-[var(--c-card-bg-hover)] hover:text-[var(--c-text)]'
+            enConfiguracion ? 'bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-md' : 'text-[var(--c-text-muted)] hover:bg-[var(--c-card-bg-hover)] hover:text-[var(--c-text)]'
           )}
         >
           <SlidersHorizontal className="w-4 h-4 shrink-0" aria-hidden="true" />

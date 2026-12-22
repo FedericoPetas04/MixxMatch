@@ -7,6 +7,8 @@
 //  - Perfiles guardados en la app (se guardan al aplicarlos; con sesión se pueden subir a la cuenta)
 //    y el perfil de cada salida de audio,
 //    con su tipo y si tiene Equalizer APO (cuando las detecta el audio de Windows).
+//  - Avisos: sin Equalizer APO, el último error, otras instrucciones de config.txt que se suman al
+//    perfil y, si MixxMatch desactivó el ejemplo de fábrica de Equalizer APO, dónde quedó la copia.
 // Todo pasa por el puente nativo; el estado llega con useEstadoApp y se actualiza solo, también
 // cuando el cambio viene del ícono de la bandeja, del atajo o de un cambio de salida.
 // =========================================================================
@@ -104,6 +106,9 @@ export function EqSistemaTab({ onIrAEcualizar, usuario = null, catalog = [], inv
   const actual = estado.salidaActual;
   // Aviso por salida solo si Equalizer APO está instalado en la PC (si no, ya lo dice el aviso general)
   const sinApo = (s: SalidaAudio) => apoListo && s.apo === false;
+  // Instrucciones de config.txt que no son de MixxMatch (se muestran las primeras)
+  const otrasLineas = apoListo ? estado.apo.otrasLineas ?? [] : [];
+  const OTRAS_A_LA_VISTA = 5;
 
   return (
     <div className="space-y-8">
@@ -117,12 +122,33 @@ export function EqSistemaTab({ onIrAEcualizar, usuario = null, catalog = [], inv
       </div>
 
       {!apoListo && (
-        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold leading-relaxed flex items-start gap-2">
+        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs font-semibold leading-relaxed flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" /> {estado.apo.motivo}
         </div>
       )}
+      {otrasLineas.length > 0 && (
+        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs font-semibold leading-relaxed flex items-start gap-2" data-testid="eq-sistema-otras-lineas">
+          <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <div className="min-w-0 space-y-2">
+            <p>La configuración de Equalizer APO tiene otras instrucciones activas además de MixxMatch. Si cambian el sonido, se suman a tu perfil y no vas a escuchar lo que calculó la app:</p>
+            <ul className="space-y-1 font-mono font-medium break-all">
+              {otrasLineas.slice(0, OTRAS_A_LA_VISTA).map((linea, i) => <li key={i}>{linea}</li>)}
+            </ul>
+            {otrasLineas.length > OTRAS_A_LA_VISTA && <p>Y {otrasLineas.length - OTRAS_A_LA_VISTA} más.</p>}
+            <p>
+              Si no las usás, desactivalas poniendo un # al principio de cada una en config.txt{estado.apo.ruta ? ` (en ${estado.apo.ruta})` : ''} o desde el Editor de Equalizer APO.
+            </p>
+          </div>
+        </div>
+      )}
+      {apoListo && estado.apo.ejemploDesactivado && otrasLineas.length === 0 && (
+        <p className="text-xs font-medium text-[var(--c-text-muted)] leading-relaxed" data-testid="eq-sistema-ejemplo-desactivado">
+          MixxMatch desactivó el ejemplo con el que se instala Equalizer APO, que bajaba 6 dB y realzaba los graves, para que suene solo tu perfil.
+          {estado.apo.copiaOriginal ? ` Tu configuración anterior quedó copiada en «${estado.apo.copiaOriginal}», en la misma carpeta.` : ''}
+        </p>
+      )}
       {estado.ultimoError && (
-        <div role="alert" className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-semibold leading-relaxed flex items-start gap-2">
+        <div role="alert" className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-900 dark:text-rose-200 text-xs font-semibold leading-relaxed flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" /> {estado.ultimoError}
         </div>
       )}
@@ -140,7 +166,7 @@ export function EqSistemaTab({ onIrAEcualizar, usuario = null, catalog = [], inv
                 {activo && (
                   <span className={cn(CLASE_INSIGNIA, estado.encendido
                     ? 'bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] border-transparent'
-                    : 'bg-amber-50 text-amber-700 border-amber-200')}
+                    : 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30')}
                   >
                     {estado.encendido ? 'Encendido' : 'Apagado'}
                   </span>
@@ -163,7 +189,7 @@ export function EqSistemaTab({ onIrAEcualizar, usuario = null, catalog = [], inv
                 {actual ? actual.nombre : 'Sin identificar'}
               </p>
               {actual && sinApo(actual) && (
-                <p className="text-xs font-semibold text-amber-700 mt-1" data-testid="salida-sin-apo">
+                <p className="text-xs font-semibold text-amber-700 dark:text-amber-300 mt-1" data-testid="salida-sin-apo">
                   Equalizer APO no está instalado en esta salida: el EQ no se escucha. Agregala en su Configurator.
                 </p>
               )}
@@ -262,7 +288,7 @@ export function EqSistemaTab({ onIrAEcualizar, usuario = null, catalog = [], inv
               <p className="text-sm font-medium text-[var(--c-text-muted)]">Todavía no aplicaste ningún EQ al sistema.</p>
               <button
                 onClick={onIrAEcualizar}
-                className="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-[var(--c-primary)] text-white shadow-md hover:opacity-90 transition-opacity"
+                className="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-md hover:opacity-90 transition-opacity"
               >
                 Ir a Ecualizar
               </button>
@@ -342,7 +368,7 @@ export function EqSistemaTab({ onIrAEcualizar, usuario = null, catalog = [], inv
                       )}
                       {sinApo(salida) && (
                         <span
-                          className={cn(CLASE_INSIGNIA, 'bg-amber-50 text-amber-700 border-amber-200')}
+                          className={cn(CLASE_INSIGNIA, 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30')}
                           title="Equalizer APO no está instalado en esta salida: el EQ no se escucha. Agregala en su Configurator."
                         >
                           Sin Equalizer APO

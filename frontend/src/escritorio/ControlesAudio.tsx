@@ -83,7 +83,7 @@ export function ControlVolumen({ salida, deshabilitado = false }: ControlVolumen
         className={cn(
           'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border transition-colors disabled:opacity-50',
           silencio
-            ? 'bg-[var(--c-primary)] text-white border-transparent'
+            ? 'bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] border-transparent'
             : 'bg-[var(--c-card-bg)] text-[var(--c-text)] border-[var(--c-border)] hover:border-[var(--c-primary)]'
         )}
       >
@@ -172,7 +172,7 @@ export function AvisoFormatoPendiente() {
           type="button"
           disabled={ocupado}
           onClick={() => responder(() => puente.audio.confirmarFormato())}
-          className="px-4 py-2 rounded-xl text-xs font-extrabold bg-[var(--c-primary)] text-white shadow-md hover:opacity-90 transition-opacity disabled:opacity-50"
+          className="px-4 py-2 rounded-xl text-xs font-extrabold bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-md hover:opacity-90 transition-opacity disabled:opacity-50"
         >
           Sí, dejarlo
         </button>

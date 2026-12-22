@@ -164,7 +164,7 @@ export function AutoEqPanel({ hp, catalog, nombrePerfil, onAplicar, onCrear }: P
           </p>
 
           {rigsDistintos && (
-            <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 font-semibold flex gap-2">
+            <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-[11px] text-amber-800 dark:text-amber-200 font-semibold flex gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               La medición ({medicion?.rig || 'rig s/d'}) y la referencia ({rigReferencia}) son de equipos de medición distintos: la corrección de agudos puede no ser fiable.
             </div>
@@ -173,7 +173,7 @@ export function AutoEqPanel({ hp, catalog, nombrePerfil, onAplicar, onCrear }: P
           <button
             onClick={generar}
             disabled={!original || !curvaReferencia || cargando}
-            className="w-full py-3 rounded-2xl font-extrabold text-sm text-white bg-[var(--c-primary)] shadow-md hover:opacity-90 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-2xl font-extrabold text-sm text-[var(--c-on-primary)] bg-[var(--c-primary-solid)] shadow-md hover:opacity-90 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {cargando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
             {resultado ? 'Generar de nuevo' : 'Generar EQ'}
@@ -182,7 +182,7 @@ export function AutoEqPanel({ hp, catalog, nombrePerfil, onAplicar, onCrear }: P
           {resultado && (
             <div className="space-y-4">
               {desactualizado && (
-                <p className="text-[11px] font-bold text-amber-600">Cambiaste las opciones: generá de nuevo para actualizar el resultado.</p>
+                <p className="text-[11px] font-bold text-amber-600 dark:text-amber-400">Cambiaste las opciones: generá de nuevo para actualizar el resultado.</p>
               )}
               <GraficoResultado
                 original={original}
@@ -193,7 +193,7 @@ export function AutoEqPanel({ hp, catalog, nombrePerfil, onAplicar, onCrear }: P
               />
               {antes !== null && despues !== null && (
                 <p className="text-[11px] font-bold text-[var(--c-text-muted)]">
-                  Desvío (20 Hz–10 kHz): {antes.toFixed(1)} dB sin EQ → <span className="text-emerald-600">{despues.toFixed(1)} dB con el EQ generado</span>
+                  Desvío (20 Hz–10 kHz): {antes.toFixed(1)} dB sin EQ → <span className="text-emerald-600 dark:text-emerald-400">{despues.toFixed(1)} dB con el EQ generado</span>
                   {' '}• {resultado.bandas.length} filtros • preamp {calcularPreamp(resultado.bandas).toFixed(1)} dB.
                 </p>
               )}

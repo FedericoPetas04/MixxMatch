@@ -1,11 +1,12 @@
 // =========================================================================
 // MIXXMATCH BACKEND - SETUPS DEL USUARIO (/usuarios/:usuarioId/setups)
 // Cadenas de sonido con nombre: auricular + fuente (DAC) + amplificador opcional, con ambiente.
-// Cada usuario puede tener varias y una sola activa.
+// Cada usuario puede tener varias y una sola activa. Con un auricular que trae su propio DAC
+// (dac_integrado, migración 008) la fuente es opcional; sin fuente no hay amplificador aparte.
 // =========================================================================
 
 const db = require('../db');
-const { validarNombre, validarBooleanoOpcional } = require('../utils/validaciones');
+const { validarNombre, validarBooleanoOpcional, validarFuenteDelSetup } = require('../utils/validaciones');
 const { equiposAccesibles } = require('../utils/acceso');
 
 // Ambientes de un setup (enum ambiente_tipos, el mismo de usuarios.environment)
@@ -26,14 +27,15 @@ const COLUMNAS_SETUP = `
         'form_factor', h.form_factor,
         'acoustic_design', h.acoustic_design,
         'impedance_ohms', h.impedance_ohms,
-        'sensitivity_db_mw', h.sensitivity_db_mw
+        'sensitivity_db_mw', h.sensitivity_db_mw,
+        'dac_integrado', h.dac_integrado
     ) as headphone,
-    json_build_object(
+    CASE WHEN src.id IS NULL THEN NULL ELSE json_build_object(
         'id', src.id,
         'brand', src.brand,
         'model', src.model,
         'type', src.type
-    ) as source,
+    ) END as source,
     CASE WHEN amp.id IS NULL THEN NULL ELSE json_build_object(
         'id', amp.id,
         'brand', amp.brand,
@@ -44,9 +46,15 @@ const COLUMNAS_SETUP = `
 const JOINS_SETUP = `
     FROM usuario_setups s
     JOIN headphones h ON s.headphone_id = h.id
-    JOIN sources src ON s.source_id = src.id
+    LEFT JOIN sources src ON s.source_id = src.id
     LEFT JOIN sources amp ON s.amp_id = amp.id
 `;
+
+// La fuente del setup según el auricular: sin DAC integrado es obligatoria (devuelve el error o null)
+async function revisarFuente(client, { headphoneId, sourceId, ampId }) {
+    const { rows: [hp] } = await client.query('SELECT dac_integrado FROM headphones WHERE id = $1', [headphoneId]);
+    return validarFuenteDelSetup({ dacIntegrado: Boolean(hp && hp.dac_integrado), sourceId, ampId });
+}
 
 // Valida amp_id y ambiente cuando vienen en el body (null los borra)
 const validarExtras = ({ amp_id, ambiente }) => {
@@ -138,9 +146,9 @@ const crearSetupUsuario = async (req, res, next) => {
     const { usuarioId } = req.params;
     const { headphone_id, source_id, amp_id, ambiente, setup_name, is_active } = req.body;
 
-    if (!headphone_id || !source_id || !setup_name) {
+    if (!headphone_id || !setup_name) {
         return res.status(400).json({
-            error: "Faltan campos obligatorios: 'headphone_id', 'source_id' y 'setup_name' son requeridos."
+            error: "Faltan campos obligatorios: 'headphone_id' y 'setup_name' son requeridos ('source_id' también, salvo que el auricular tenga DAC integrado)."
         });
     }
 
@@ -162,6 +170,11 @@ const crearSetupUsuario = async (req, res, next) => {
             await client.query('ROLLBACK');
             return res.status(400).json({ error: 'El auricular, la fuente o el amplificador especificados no existen en el catálogo.' });
         }
+        const errorFuente = await revisarFuente(client, { headphoneId: headphone_id, sourceId: source_id || null, ampId: amp_id || null });
+        if (errorFuente) {
+            await client.query('ROLLBACK');
+            return res.status(400).json({ error: errorFuente });
+        }
 
         if (activo === true) {
             await client.query('UPDATE usuario_setups SET is_active = false WHERE usuario_id = $1', [usuarioId]);
@@ -171,7 +184,7 @@ const crearSetupUsuario = async (req, res, next) => {
             `INSERT INTO usuario_setups (usuario_id, headphone_id, source_id, amp_id, ambiente, setup_name, is_active)
              VALUES ($1, $2, $3, $4, $5, $6, $7)
              RETURNING id`,
-            [usuarioId, headphone_id, source_id, amp_id || null, ambiente || null, setup_name.trim(), activo]
+            [usuarioId, headphone_id, source_id || null, amp_id || null, ambiente || null, setup_name.trim(), activo]
         );
         const creado = await client.query(`SELECT ${COLUMNAS_SETUP} ${JOINS_SETUP} WHERE s.id = $1`, [resultado.rows[0].id]);
 
@@ -191,7 +204,7 @@ const crearSetupUsuario = async (req, res, next) => {
     }
 };
 
-//Modificar un setup existente (solo los campos que llegan; amp_id y ambiente aceptan null para borrarlos)
+//Modificar un setup existente (solo los campos que llegan; amp_id, ambiente y source_id aceptan null para borrarlos)
 const actualizarSetupUsuario = async (req, res, next) => {
     const { usuarioId, id } = req.params;
     const { setup_name, headphone_id, source_id, amp_id, is_active } = req.body;
@@ -203,14 +216,14 @@ const actualizarSetupUsuario = async (req, res, next) => {
     if (errorValidacion) {
         return res.status(400).json({ error: errorValidacion });
     }
-    if ((headphone_id !== undefined && !headphone_id) || (source_id !== undefined && !source_id)) {
-        return res.status(400).json({ error: 'El setup necesita un auricular y una fuente.' });
+    if (headphone_id !== undefined && !headphone_id) {
+        return res.status(400).json({ error: 'El setup necesita un auricular.' });
     }
 
     const cambios = {};
     if (setup_name !== undefined) cambios.setup_name = setup_name.trim();
     for (const campo of ['headphone_id', 'source_id', 'amp_id', 'ambiente', 'is_active']) {
-        if (req.body[campo] !== undefined) cambios[campo] = req.body[campo];
+        if (req.body[campo] !== undefined) cambios[campo] = req.body[campo] === '' ? null : req.body[campo];
     }
     if (Object.keys(cambios).length === 0) {
         return res.status(400).json({ error: 'No hay campos para actualizar.' });
@@ -225,6 +238,22 @@ const actualizarSetupUsuario = async (req, res, next) => {
         if (!(await equiposAccesibles(usuarioId, { headphones: [headphone_id], sources: [source_id, amp_id] }, client))) {
             await client.query('ROLLBACK');
             return res.status(400).json({ error: 'El auricular, la fuente o el amplificador especificados no existen en el catálogo.' });
+        }
+
+        // La cadena como va a quedar (lo que llega más lo guardado) tiene que tener fuente si el auricular la necesita
+        if (['headphone_id', 'source_id', 'amp_id'].some(c => cambios[c] !== undefined)) {
+            const { rows: [actual] } = await client.query(
+                'SELECT headphone_id, source_id, amp_id FROM usuario_setups WHERE id = $1 AND usuario_id = $2 FOR UPDATE', [id, usuarioId]
+            );
+            if (actual) {
+                const final = { ...actual };
+                for (const c of ['headphone_id', 'source_id', 'amp_id']) if (cambios[c] !== undefined) final[c] = cambios[c];
+                const errorFuente = await revisarFuente(client, { headphoneId: final.headphone_id, sourceId: final.source_id, ampId: final.amp_id });
+                if (errorFuente) {
+                    await client.query('ROLLBACK');
+                    return res.status(400).json({ error: errorFuente });
+                }
+            }
         }
 
         if (is_active === true) {

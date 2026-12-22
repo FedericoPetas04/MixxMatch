@@ -5,8 +5,7 @@
 // =========================================================================
 
 import React, { useEffect, useState } from 'react';
-import { motion } from 'motion/react';
-import { X, Headphones, Zap, ExternalLink, Loader2, LineChart, Scale } from 'lucide-react';
+import { Headphones, Zap, ExternalLink, Loader2, LineChart, Scale } from 'lucide-react';
 import {
   catalogService,
   ETIQUETA_DISENO,
@@ -20,40 +19,12 @@ import {
 } from '../../../services/catalogService';
 import { enlaceApp } from '../../../plataforma/enlaces';
 import { AbrirEnLaApp } from '../../components/AbrirEnLaApp';
+import { Dialogo } from '../../components/Dialogo';
 
 // Valor numérico o null si no hay dato
 const n = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v));
 // Valor con su unidad, o "s/d" (sin dato)
 const sd = (v: unknown, sufijo = '') => (v === null || v === undefined || v === '' ? 's/d' : `${v}${sufijo}`);
-
-// Ventana modal genérica de esta pantalla
-function Modal({ titulo, onClose, children, ancho = 'max-w-2xl' }: { titulo: string; onClose: () => void; children: React.ReactNode; ancho?: string }) {
-  useEffect(() => {
-    const alPresionar = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', alPresionar);
-    return () => document.removeEventListener('keydown', alPresionar);
-  }, [onClose]);
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={onClose}>
-      <motion.div
-        role="dialog"
-        aria-modal="true"
-        aria-label={titulo}
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        onClick={(e) => e.stopPropagation()}
-        className={`w-full ${ancho} max-h-[90vh] overflow-y-auto p-6 md:p-8 rounded-[2.5rem] bg-[var(--c-card-bg)] border border-[var(--c-border)] shadow-2xl relative space-y-6`}
-      >
-        <button onClick={onClose} aria-label="Cerrar" className="absolute top-6 right-6 p-2 rounded-full bg-[var(--c-bg)] border border-[var(--c-border)]">
-          <X className="w-4 h-4" />
-        </button>
-        {children}
-      </motion.div>
-    </div>
-  );
-}
 
 // Fila "dato: valor" de la ficha
 function Fila({ label, valor }: { label: string; valor: React.ReactNode }) {
@@ -72,6 +43,7 @@ export function filasEquipo(item: CatalogItem): [string, string][] {
       ['Forma', item.headphoneForm ? ETIQUETA_FORMA[item.headphoneForm] : 's/d'],
       ['Diseño acústico', item.acousticDesign ? ETIQUETA_DISENO[item.acousticDesign] : 's/d'],
       ['Transductor', item.driverType ? ETIQUETA_TRANSDUCTOR[item.driverType] : 's/d'],
+      ['DAC y amplificador', item.dacIntegrado ? 'Integrados (suena sin fuente aparte)' : 'Necesita una fuente'],
       ['Impedancia', sd(item.impedance, ' Ω')],
       ['Sensibilidad', item.needsEnergizer ? 'por 100 V (electrostático)' : sd(item.sensitivity, ' dB/mW')],
       ['Firma sonora', ETIQUETA_FIRMA[item.signature || ''] || 's/d'],
@@ -110,7 +82,7 @@ export function FichaEquipo({ item, onClose }: { item: CatalogItem; onClose: () 
   const basis = (detalle?.power_output_basis || {}) as Record<string, string>;
 
   return (
-    <Modal titulo={`Ficha de ${item.name}`} onClose={onClose}>
+    <Dialogo etiqueta={`Ficha de ${item.name}`} onCerrar={onClose} ancho="max-w-2xl">
       <div className="flex items-center gap-4 pr-10">
         <div className="w-12 h-12 rounded-2xl bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] flex items-center justify-center shrink-0">
           {isHp ? <Headphones className="w-6 h-6" /> : <Zap className="w-6 h-6" />}
@@ -149,7 +121,7 @@ export function FichaEquipo({ item, onClose }: { item: CatalogItem; onClose: () 
       {!detalle && !error && (
         <p className="text-xs font-semibold text-[var(--c-text-muted)] flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Cargando procedencia…</p>
       )}
-      {error && <p className="text-xs font-semibold text-rose-600">{error}</p>}
+      {error && <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">{error}</p>}
 
       {detalle && (
         <div className="space-y-3">
@@ -184,7 +156,7 @@ export function FichaEquipo({ item, onClose }: { item: CatalogItem; onClose: () 
           </div>
         </div>
       )}
-    </Modal>
+    </Dialogo>
   );
 }
 
@@ -194,7 +166,7 @@ export function ComparadorEquipos({ items, onClose }: { items: CatalogItem[]; on
   const etiquetas = filas[0]?.map(([label]) => label) ?? [];
 
   return (
-    <Modal titulo="Comparar equipos" onClose={onClose} ancho="max-w-4xl">
+    <Dialogo etiqueta="Comparar equipos" onCerrar={onClose} ancho="max-w-4xl">
       <h2 className="text-xl font-black flex items-center gap-2 pr-10"><Scale className="w-5 h-5 text-[var(--c-primary)]" /> Comparar equipos</h2>
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
@@ -221,6 +193,6 @@ export function ComparadorEquipos({ items, onClose }: { items: CatalogItem[]; on
         </table>
       </div>
       <p className="text-[10px] font-semibold text-[var(--c-text-muted)]">Los valores que cambian entre equipos se resaltan.</p>
-    </Modal>
+    </Dialogo>
   );
 }

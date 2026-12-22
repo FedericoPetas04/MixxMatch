@@ -4,6 +4,7 @@
 |---|---|
 | **Fuente** | Equipo que entrega la señal al auricular: DAC, amplificador, DAC/Amp, dongle, DAP, interfaz de audio o receptor Bluetooth |
 | **DAC** | Convierte el audio digital en señal analógica |
+| **DAC integrado** | El auricular trae su propio DAC y amplificador (los que van por USB o los inalámbricos): suena conectado directo a la PC o al teléfono, sin una fuente aparte. Los que además se pueden conectar por cable se pueden usar con una fuente, eligiéndolo en Sinergia. En la base, `headphones.dac_integrado` |
 | **Amplificador** | Da la potencia y la tensión que necesita el auricular. Puede estar separado del DAC |
 | **DAP** | Reproductor portátil dedicado (*digital audio player*) |
 | **Dongle** | DAC/amplificador del tamaño de un adaptador USB |

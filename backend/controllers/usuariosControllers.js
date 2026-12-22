@@ -274,10 +274,10 @@ const obtenerSetupUsuario = async (req, res, next) => {
                 s.setup_name,
                 s.is_active,
                 json_build_object('id', h.id, 'brand', h.brand, 'model', h.model, 'form_factor', h.form_factor, 'acoustic_design', h.acoustic_design) as headphones,
-                json_build_object('id', src.id, 'brand', src.brand, 'model', src.model, 'type', src.type) as source
+                CASE WHEN src.id IS NULL THEN NULL ELSE json_build_object('id', src.id, 'brand', src.brand, 'model', src.model, 'type', src.type) END as source
             FROM usuario_setups s
             JOIN headphones h ON s.headphone_id = h.id
-            JOIN sources src ON s.source_id = src.id
+            LEFT JOIN sources src ON s.source_id = src.id
             WHERE s.usuario_id = $1 AND s.is_active = true;
         `;
 

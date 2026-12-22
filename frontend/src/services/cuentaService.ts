@@ -35,7 +35,7 @@ export interface PerfilUsuario {
   created_at: string;
 }
 
-// Llamadas de "Mi Cuenta"
+// Llamadas de "Mi cuenta"
 export const cuentaService = {
   async obtenerPerfil(usuarioId: string): Promise<PerfilUsuario> {
     return apiFetch<PerfilUsuario>(`/usuarios/profile/${usuarioId}`, {

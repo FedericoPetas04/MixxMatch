@@ -24,7 +24,7 @@ import { leerPreferencia } from '../../../configuracion/usePreferencias';
 export interface DynamicPEQGraphProps {
   peqSettings: PEQBand[];
   isBypass: boolean;
-  // Sin la pastilla "EQ Aplicada" / "Bypass" (por ejemplo, en una vista previa, donde nada se aplicó)
+  // Sin la pastilla "EQ aplicado" / "Bypass" (por ejemplo, en una vista previa, donde nada se aplicó)
   sinEstado?: boolean;
 }
 // Curva de respuesta del EQ (plana si está en bypass)
@@ -49,8 +49,8 @@ export function DynamicPEQGraph({ peqSettings, isBypass, sinEstado = false }: Dy
           <BarChart2 className="w-5 h-5 text-[var(--c-primary)]" /> Curva Resultante del Filtro (dB)
         </h3>
         {!sinEstado && (
-          <span className={cn("text-xs font-extrabold px-3 py-1 rounded-full border", isBypass ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-emerald-50 text-emerald-700 border-emerald-200")}>
-            {isBypass ? "Bypass Activo (Plana)" : "EQ Aplicada"}
+          <span className={cn("text-xs font-extrabold px-3 py-1 rounded-full border", isBypass ? "bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30" : "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30")}>
+            {isBypass ? "Bypass activo (plano)" : "EQ aplicado"}
           </span>
         )}
       </div>
@@ -95,37 +95,43 @@ export function ProfileList({ configs, catalog, selectedId, onSelect, onActivate
             )}
           >
             <div className="flex items-start justify-between mb-4 gap-2">
-              <div className="min-w-0">
-                <h4 className="font-extrabold text-sm truncate group-hover:text-[var(--c-primary)] transition-colors">
+              {/* El nombre es el botón que elige el perfil (con el mouse sirve toda la tarjeta) */}
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onSelect(cfg); }}
+                aria-pressed={selectedId === cfg.id}
+                className="min-w-0 text-left rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)]"
+              >
+                <span className="block font-extrabold text-sm truncate group-hover:text-[var(--c-primary)] transition-colors">
                   {cfg.config_name}
-                </h4>
-                <p className="text-xs font-semibold text-[var(--c-text-muted)] mt-0.5 truncate">
+                </span>
+                <span className="block text-xs font-semibold text-[var(--c-text-muted)] mt-0.5 truncate">
                   {hpNombre}
-                </p>
-              </div>
+                </span>
+              </button>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   onClick={(e) => { e.stopPropagation(); onActivate(cfg.id); }}
                   className={cn(
                     "p-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5",
-                    cfg.is_active ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-[var(--c-bg)] text-[var(--c-text-muted)] border-[var(--c-border)]"
+                    cfg.is_active ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30" : "bg-[var(--c-bg)] text-[var(--c-text-muted)] border-[var(--c-border)]"
                   )}
                 >
                   {cfg.is_active ? <><Check className="w-3.5 h-3.5" /> Activo</> : "Aplicar"}
                 </button>
                 <button
                   onClick={(e) => onDelete(cfg.id, e)}
-                  title="Eliminar Perfil"
+                  title="Eliminar perfil"
                   aria-label={`Eliminar el perfil ${cfg.config_name}`}
-                  className="p-2 rounded-xl text-xs font-bold text-rose-500 border border-transparent hover:border-rose-200 hover:bg-rose-50 transition-colors"
+                  className="p-2 rounded-xl text-xs font-bold text-rose-500 border border-transparent hover:border-rose-200 dark:hover:border-rose-500/30 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
             <div className="flex items-center justify-between text-[11px] font-bold text-[var(--c-text-muted)] border-t border-[var(--c-border)] pt-3 mt-1">
-              <span>{cfg.peq_settings.length} Bandas PEQ</span>
-              <span className="opacity-70">{new Date(cfg.created_at).toLocaleDateString()}</span>
+              <span>{cfg.peq_settings.length} bandas PEQ</span>
+              <span>{new Date(cfg.created_at).toLocaleDateString('es-AR')}</span>
             </div>
           </div>
         );
@@ -153,14 +159,14 @@ export function LiveDpsMonitor({ activeConfig, onBandChange, onSave, hayCambios,
         </h3>
         <div className="flex items-center gap-2">
           {hayCambios && (
-            <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+            <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">
               Cambios sin guardar
             </span>
           )}
           {onSave && (
             <button
               onClick={onSave}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold text-xs bg-[var(--c-primary)] text-white hover:opacity-90 shadow-sm transition-all"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold text-xs bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] hover:opacity-90 shadow-sm transition-all"
             >
               <Save className="w-3.5 h-3.5" />
               <span>Guardar</span>
@@ -174,10 +180,10 @@ export function LiveDpsMonitor({ activeConfig, onBandChange, onSave, hayCambios,
             }}
             className={cn(
               "flex items-center gap-2 px-3 py-2 rounded-xl font-extrabold text-xs transition-all border shadow-sm",
-              isBypass ? "bg-amber-50 text-amber-800 border-amber-300" : "bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] border-[var(--c-primary-light)]"
+              isBypass ? "bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-500/40" : "bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] border-[var(--c-primary-light)]"
             )}
           >
-            <span>{isBypass ? "Bypass (Flat)" : "EQ Aplicada"}</span>
+            <span>{isBypass ? "Bypass (plano)" : "EQ aplicado"}</span>
           </button>
         </div>
       </div>
@@ -314,7 +320,7 @@ export function ExportPeqPanel({ nombre, bandas, auricular = null, perfilId }: E
             onClick={() => setDestino(d)}
             className={cn(
               "px-3 py-1.5 rounded-full text-xs font-bold border transition-all",
-              destino === d ? "bg-[var(--c-primary)] text-white border-[var(--c-primary)] shadow-md" : "bg-[var(--c-bg)] border-[var(--c-border)] text-[var(--c-text-muted)]"
+              destino === d ? "bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] border-[var(--c-primary-solid)] shadow-md" : "bg-[var(--c-bg)] border-[var(--c-border)] text-[var(--c-text-muted)]"
             )}
           >
             {DESTINOS_EXPORTACION[d].label}

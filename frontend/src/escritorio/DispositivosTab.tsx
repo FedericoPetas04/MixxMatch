@@ -123,7 +123,7 @@ function TarjetaSalida({ estado, salida }: { estado: EstadoAppEscritorio; salida
           </div>
         </div>
         {esActual ? (
-          <span className={cn(CLASE_INSIGNIA, 'bg-[var(--c-primary)] text-white border-transparent inline-flex items-center gap-1')} data-testid="salida-predeterminada">
+          <span className={cn(CLASE_INSIGNIA, 'bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] border-transparent inline-flex items-center gap-1')} data-testid="salida-predeterminada">
             <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> Predeterminada
           </span>
         ) : estado.audio.control && (

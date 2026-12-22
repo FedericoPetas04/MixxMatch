@@ -12,7 +12,7 @@ const { FILTRO_FICHA, parametrosFicha } = require('../utils/acceso');
 const COLUMNAS_LISTADO = `
     h.id, h.brand, h.model, h.impedance_ohms, h.sensitivity_db_mw, h.sensitivity_db_v, h.sensitivity_basis,
     h.sound_signature, h.sound_signature_origin, h.form_factor, h.acoustic_design, h.driver_type,
-    h.needs_energizer, h.sensitivity_published,
+    h.needs_energizer, h.dac_integrado, h.sensitivity_published,
     h.technical_specs->'firma_heuristica'->'relativo_a_mediana_db' AS desvio_firma,
     EXISTS (SELECT 1 FROM fr_measurements m WHERE m.headphone_id = h.id) AS tiene_medicion,
     (SELECT count(*)::int FROM dsp_profiles d WHERE d.headphone_id = h.id AND d.is_official) AS perfiles_oficiales
@@ -22,7 +22,7 @@ const COLUMNAS_LISTADO = `
 const CAMPOS_EDITABLES = [
     'brand', 'model', 'impedance_ohms', 'sensitivity_db_mw', 'sensitivity_db_v', 'sensitivity_basis',
     'sound_signature', 'form_factor', 'acoustic_design', 'driver_type',
-    'needs_energizer', 'source_url'
+    'needs_energizer', 'dac_integrado', 'source_url'
 ];
 // sound_signature_origin no se recibe: lo fija completarSensibilidad() en 'manual' cuando un admin carga la firma
 

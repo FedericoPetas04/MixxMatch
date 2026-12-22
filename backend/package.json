@@ -1,6 +1,13 @@
 {
   "name": "mixxmatch-backend",
   "version": "1.0.0",
+  "private": true,
+  "description": "API de MixxMatch: catálogo de auriculares y fuentes, cuentas, setups y perfiles de EQ",
+  "author": "Federico Petas",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
@@ -10,12 +17,8 @@
     "email:probar": "node scripts/probarEmail.js",
     "datos:descargar": "node scripts/importarDatos/descargar.js",
     "datos:importar": "node scripts/importarDatos/importar.js",
-    "test": "node --test test/"
+    "test": "node --test"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "API de MixxMatch: asesor Hi-Fi para ecualización personalizada",
   "dependencies": {
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",

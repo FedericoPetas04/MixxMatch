@@ -6,12 +6,14 @@
 //  - <AnfitrionConfirmar /> se monta una sola vez, dentro del proveedor de temas (routes.tsx), y es
 //    quien dibuja el diálogo.
 // El foco arranca en "Cancelar" (Enter no borra nada por accidente), no sale del diálogo mientras
-// está abierto y al cerrar vuelve a donde estaba.
+// está abierto y al cerrar vuelve a donde estaba. Abierto encima de un modal, se queda con el
+// teclado: Escape cierra solo la confirmación.
 // =========================================================================
 
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { cn } from './ui/utils';
+import { anotarPanel } from './teclado';
 
 // Qué se pregunta
 export interface PedidoConfirmar {
@@ -48,11 +50,14 @@ function Dialogo({ pedido, alResponder }: { pedido: PedidoConfirmar; alResponder
   const idDetalle = useId();
 
   useEffect(() => {
+    const panel = anotarPanel();
     const anterior = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     botonCancelar.current?.focus();
 
     const alTeclear = (e: KeyboardEvent) => {
+      if (!panel.arriba()) return;
       if (e.key === 'Escape') {
+        e.preventDefault();
         e.stopPropagation();
         alResponder(false);
         return;
@@ -70,7 +75,8 @@ function Dialogo({ pedido, alResponder }: { pedido: PedidoConfirmar; alResponder
     document.addEventListener('keydown', alTeclear, true);
     return () => {
       document.removeEventListener('keydown', alTeclear, true);
-      anterior?.focus();
+      panel.cerrar();
+      if (anterior?.isConnected) anterior.focus();
     };
   }, [alResponder]);
 
@@ -88,7 +94,7 @@ function Dialogo({ pedido, alResponder }: { pedido: PedidoConfirmar; alResponder
         <div className="flex items-start gap-4">
           <div className={cn(
             'w-11 h-11 rounded-2xl flex items-center justify-center shrink-0',
-            pedido.peligro ? 'bg-rose-100 text-rose-600' : 'bg-[var(--c-primary-light)] text-[var(--c-primary)]'
+            pedido.peligro ? 'bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400' : 'bg-[var(--c-primary-light)] text-[var(--c-primary)]'
           )}>
             <AlertTriangle className="w-5 h-5" aria-hidden="true" />
           </div>
@@ -101,7 +107,7 @@ function Dialogo({ pedido, alResponder }: { pedido: PedidoConfirmar; alResponder
           <button ref={botonCancelar} type="button" onClick={() => alResponder(false)} className={cn(CLASE_BOTON, 'border border-[var(--c-border)] bg-[var(--c-card-bg)] text-[var(--c-text)]')}>
             {pedido.cancelar ?? 'Cancelar'}
           </button>
-          <button type="button" onClick={() => alResponder(true)} className={cn(CLASE_BOTON, 'text-white shadow-md', pedido.peligro ? 'bg-rose-600' : 'bg-[var(--c-primary)]')}>
+          <button type="button" onClick={() => alResponder(true)} className={cn(CLASE_BOTON, 'shadow-md', pedido.peligro ? 'bg-rose-600 text-white' : 'bg-[var(--c-primary-solid)] text-[var(--c-on-primary)]')}>
             {pedido.confirmar ?? 'Aceptar'}
           </button>
         </div>

@@ -59,13 +59,14 @@ Si la cadena tiene un amplificador entre el DAC y el auricular, el **amplificado
 ### Casos sin cálculo
 | Motivo | Mensaje |
 |---|---|
+| `dac_integrado` | El auricular trae su propio DAC y amplificador (USB o inalámbrico): suena conectado directo a la PC o al teléfono, sin fuente; no hay potencia que evaluar. Es el único caso que se calcula también sin fuente. Si se usa por cable con una fuente aparte (`porCable`), se calcula como un auricular común, con su impedancia y su sensibilidad |
 | `energizador` | Auricular electrostático: necesita un energizador dedicado |
 | `sin_sensibilidad` | El fabricante no publica la sensibilidad |
 | `sin_potencia` | La fuente no publica su potencia |
 
 Si la sensibilidad es dudosa, el resultado puede variar ±10–15 dB y se marca.
 
-La pestaña Sinergia propone las 3 fuentes (o amplificadores) con mejor puntaje para ese auricular. `resumirSinergia` da la frase de la barra lateral.
+La pestaña Sinergia propone las 3 fuentes (o amplificadores) con mejor puntaje para ese auricular. `resumirSinergia` da la frase de la barra lateral, calculada con las mismas condiciones con las que arranca la calculadora: el volumen objetivo de Configuración y el preamp del EQ activo (`useEqActivo.ts`), que la frase aclara.
 
 ## Curvas de respuesta en frecuencia (`curvas.ts`)
 

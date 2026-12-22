@@ -1,7 +1,8 @@
 // =========================================================================
 // MIXXMATCH E2E - WEB SIN SESIÓN
-// Landing (degradados, versión y ballena del desarrollador), menú de temas con teclado, login,
-// etiquetas del acceso, contraseña equivocada y recuperación de contraseña completa.
+// Landing (degradados, versión y ballena del desarrollador), menú de temas con teclado, menú del
+// celular, login, etiquetas del acceso, contraseña equivocada, recuperación de contraseña completa,
+// ícono, descripción, robots.txt y títulos de la pestaña.
 // =========================================================================
 
 import { test, expect } from '@playwright/test';
@@ -37,8 +38,8 @@ test('la landing compara web y app con lo que existe y lleva a la descarga', asy
   // Nada de funciones que la app no tiene
   await expect(page.getByText(/Bit-Perfect|Control nativo de DAC|Windows\/Mac/)).toHaveCount(0);
   await expect(page.getByText('EQ en todo Windows con Equalizer APO')).toHaveCount(2);
-  // "App Desktop" lleva a la tarjeta de la app; sin dirección de descarga configurada, avisa que llega pronto
-  await page.getByRole('button', { name: 'App Desktop' }).click();
+  // "App de escritorio" lleva a la tarjeta de la app; sin dirección de descarga configurada, avisa que llega pronto
+  await page.getByRole('button', { name: 'App de escritorio' }).click();
   await expect(page.getByTestId('descarga-pronto')).toBeInViewport();
   await expect(page.getByTestId('descarga-pronto')).toHaveText('Muy pronto para Windows 10 y 11');
   // Un link a /#descargar (el de "Abrir en la app") llega a la misma tarjeta
@@ -51,7 +52,7 @@ test('iniciar sesión desde el formulario lleva al dashboard', async ({ page }) 
   await page.goto('/auth');
   await page.getByPlaceholder('usuario@ejemplo.com').fill(usuario.email);
   await page.locator('input[type="password"]').fill(usuario.password);
-  await page.getByRole('button', { name: 'Entrar al Dashboard' }).click();
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole('tablist', { name: 'Secciones del dashboard' })).toBeVisible();
 });
@@ -61,7 +62,7 @@ test('una contraseña equivocada no entra', async ({ page }) => {
   await page.goto('/auth');
   await page.getByPlaceholder('usuario@ejemplo.com').fill(usuario.email);
   await page.locator('input[type="password"]').fill('no-es-la-clave');
-  await page.getByRole('button', { name: 'Entrar al Dashboard' }).click();
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.getByText(/incorrect|inválid/i).first()).toBeVisible();
   await expect(page).toHaveURL(/\/auth/);
 });
@@ -120,7 +121,7 @@ test('el acceso nombra cada campo por su etiqueta y no deja texto de relleno', a
   await expect(page.getByLabel('Correo electrónico')).toHaveAttribute('type', 'email');
   await expect(page.getByLabel('Contraseña', { exact: true })).toHaveAttribute('type', 'password');
   await expect(page.getByText('Texto que todavía no voy a usar')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Crear Cuenta' }).click();
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page.getByLabel('Nombre de usuario')).toHaveAttribute('autocomplete', 'username');
 });
 
@@ -131,7 +132,7 @@ test('el menú de temas de la landing se maneja con teclado', async ({ page }) =
   await boton.focus();
   await page.keyboard.press('Enter');
   await expect(boton).toHaveAttribute('aria-expanded', 'true');
-  const menu = page.getByRole('menu', { name: 'Temas Oficiales' });
+  const menu = page.getByRole('menu', { name: 'Temas', exact: true });
   const temas = menu.getByRole('menuitemradio');
   // El foco arranca en el tema puesto; las flechas dan la vuelta y Fin va al último
   await expect(menu.getByRole('menuitemradio', { checked: true })).toBeFocused();
@@ -144,4 +145,38 @@ test('el menú de temas de la landing se maneja con teclado', async ({ page }) =
   await expect(menu).toHaveCount(0);
   await expect(boton).toBeFocused();
   await expect(boton).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('en el celular la landing tiene su menú: se abre, Escape lo cierra y cada sección lo cierra al ir', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  // Nada se sale a lo ancho
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await expect(page.getByRole('link', { name: 'Entrar', exact: true })).toBeVisible();
+  const boton = page.getByRole('button', { name: 'Abrir el menú' });
+  await boton.click();
+  const menu = page.locator('#menu-movil');
+  await expect(menu).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cerrar el menú' })).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(boton).toBeFocused();
+  await boton.click();
+  await menu.getByRole('button', { name: 'El programa' }).click();
+  await expect(menu).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+});
+
+test('la web tiene ícono, descripción, robots.txt y el título de cada pantalla', async ({ page, request }) => {
+  await page.goto('/auth');
+  await expect(page).toHaveTitle('Acceso · MixxMatch');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /auriculares/);
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/favicon.png');
+  const icono = await request.get('/favicon.png');
+  expect(icono.status()).toBe(200);
+  expect(icono.headers()['content-type']).toContain('image/png');
+  const robots = await request.get('/robots.txt');
+  expect(await robots.text()).toContain('Disallow: /dashboard');
+  await page.goto('/');
+  await expect(page).toHaveTitle('MixxMatch');
 });

@@ -103,7 +103,7 @@ export function Admin() {
           className="flex gap-2 overflow-x-auto hide-scrollbar py-1"
           clase={elegida => cn(
             "flex items-center gap-2 px-4 py-2 rounded-full font-bold text-xs transition-all whitespace-nowrap",
-            elegida ? "bg-[var(--c-primary)] text-white shadow-md" : "bg-[var(--c-card-bg)] border border-[var(--c-border)] text-[var(--c-text-muted)] hover:text-[var(--c-text)]"
+            elegida ? "bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-md" : "bg-[var(--c-card-bg)] border border-[var(--c-border)] text-[var(--c-text-muted)] hover:text-[var(--c-text)]"
           )}
         />
 

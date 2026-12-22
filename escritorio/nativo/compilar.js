@@ -38,4 +38,6 @@ if (!csc || !fs.existsSync(csc)) {
 fs.mkdirSync(CARPETA_SALIDA, { recursive: true });
 const salida = `${rutaParaWindows(CARPETA_SALIDA)}\\${EJECUTABLE}`;
 execFileSync(csc, ['/nologo', '/target:exe', '/platform:x64', '/optimize+', `/out:${salida}`, rutaParaWindows(FUENTE)], { stdio: 'inherit' });
+// Desde WSL, el archivo que crea Windows queda sin permiso de ejecución y nativo:probar no lo podría correr
+if (process.platform !== 'win32') fs.chmodSync(path.join(CARPETA_SALIDA, EJECUTABLE), 0o755);
 console.log(`Ayudante de audio compilado: ${path.join(CARPETA_SALIDA, EJECUTABLE)}`);

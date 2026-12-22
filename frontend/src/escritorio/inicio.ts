@@ -10,13 +10,26 @@ import { type EstadoConexion } from '../services/conexion';
 
 // Un chequeo de Equalizer APO: bien (true), falta (false) o no se sabe (null)
 export interface ChequeoApo {
-  id: 'instalado' | 'salida' | 'incluido';
+  id: 'instalado' | 'salida' | 'incluido' | 'solo';
   texto: string;
   ok: boolean | null;
 }
 
-// Los tres chequeos de Equalizer APO: instalado en la PC, puesto en la salida actual e incluido en
-// su configuración
+// Si en la configuración de Equalizer APO hay algo más que se sume al perfil de MixxMatch
+function chequeoSolo(apo: EstadoAppEscritorio['apo']): ChequeoApo {
+  const otras = apo.otrasLineas?.length ?? 0;
+  if (otras > 0) {
+    return { id: 'solo', ok: false, texto: `Su configuración tiene ${otras === 1 ? 'otra instrucción activa que se suma' : `${otras} instrucciones activas más que se suman`} a tu perfil: revisalas en EQ del sistema` };
+  }
+  if (apo.ejemploDeFabrica) {
+    return { id: 'solo', ok: null, texto: 'Trae un ejemplo activo que baja 6 dB y realza los graves: MixxMatch lo desactiva al aplicar el primer EQ' };
+  }
+  if (apo.ejemploDesactivado) return { id: 'solo', ok: true, texto: 'El ejemplo que trae quedó desactivado: suena solo tu perfil' };
+  return { id: 'solo', ok: true, texto: 'No tiene otros filtros que se sumen a tu perfil' };
+}
+
+// Los chequeos de Equalizer APO: instalado en la PC, puesto en la salida actual, incluido en su
+// configuración y, si está instalado, que nada más se sume al perfil
 export function chequeosApo(estado: EstadoAppEscritorio): ChequeoApo[] {
   const instalado = estado.apo.disponible;
   const salida = estado.salidaActual;
@@ -36,7 +49,8 @@ export function chequeosApo(estado: EstadoAppEscritorio): ChequeoApo[] {
   return [
     { id: 'instalado', ok: instalado, texto: instalado ? 'Instalado en esta PC' : 'No está instalado en esta PC' },
     enSalida,
-    incluido
+    incluido,
+    ...(instalado ? [chequeoSolo(estado.apo)] : [])
   ];
 }
 

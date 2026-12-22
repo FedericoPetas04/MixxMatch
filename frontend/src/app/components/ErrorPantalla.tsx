@@ -12,7 +12,7 @@ import { Link, useRouteError } from 'react-router';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { ThemeProvider } from './ThemeProvider';
 import { esEscritorio, puenteEscritorio } from '../../plataforma/plataforma';
-import { describirError, resumirError } from './errores';
+import { describirError, esRutaInexistente, resumirError } from './errores';
 
 // Deja el error en la consola y, en la app de escritorio, en el registro local
 function informarError(origen: 'pantalla' | 'ruta', error: unknown) {
@@ -46,7 +46,7 @@ function AvisoDeError({ error, onReintentar, conInicio }: { error: unknown; onRe
       <h2 className="text-lg font-extrabold text-[var(--c-text)]">{aviso.titulo}</h2>
       <p className="text-sm font-medium text-[var(--c-text-muted)]">{aviso.detalle}</p>
       <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-        <button type="button" onClick={onReintentar} className={`${CLASE_BOTON} bg-[var(--c-primary)] text-white shadow-md`}>
+        <button type="button" onClick={onReintentar} className={`${CLASE_BOTON} bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-md`}>
           <RotateCcw className="w-4 h-4" aria-hidden="true" /> Probar de nuevo
         </button>
         {conInicio && (
@@ -92,7 +92,8 @@ export class LimiteDeError extends React.Component<LimiteProps, { error: unknown
 // Aviso del router cuando una ruta falla o no existe (ocupa toda la pantalla, con el tema aplicado)
 export function ErrorDeRuta() {
   const error = useRouteError();
-  React.useEffect(() => { informarError('ruta', error); }, [error]);
+  // Una ruta que no existe no es una falla: se avisa en pantalla pero no se informa
+  React.useEffect(() => { if (!esRutaInexistente(error)) informarError('ruta', error); }, [error]);
 
   return (
     <ThemeProvider>

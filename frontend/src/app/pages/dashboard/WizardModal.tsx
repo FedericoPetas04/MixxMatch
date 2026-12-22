@@ -5,12 +5,12 @@
 // =========================================================================
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Wand2, X } from 'lucide-react';
-import { motion } from 'motion/react';
+import { Wand2 } from 'lucide-react';
 import { type CatalogItem, type DesvioFirma } from '../../../services/catalogService';
 import { type Usuario } from '../../../services/authService';
 import { cuentaService, ETIQUETA_AMBIENTE, type Ambiente } from '../../../services/cuentaService';
 import { cn } from '../../components/ui/utils';
+import { Dialogo } from '../../components/Dialogo';
 import { calcularSinergia } from './sinergia';
 
 interface WizardModalProps {
@@ -24,7 +24,7 @@ interface WizardModalProps {
 const GENEROS = [
   { label: 'K-Pop 🎧', firma: 'brillante' },
   { label: 'Rock / Metal 🎸', firma: 'V' },
-  { label: 'Música Clásica 🎻', firma: 'neutro' },
+  { label: 'Música clásica 🎻', firma: 'neutro' },
   { label: 'Electrónica / EDM 🔊', firma: 'V' },
   { label: 'Hip-Hop / Trap 🎤', firma: 'calido' },
   { label: 'Jazz / Acústico 🎷', firma: 'neutro' }
@@ -177,176 +177,162 @@ export function WizardModal({ usuario, catalog, onClose, onApply }: WizardModalP
   const coincideFirma = mejorHp?.signature === signature;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <motion.div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Asesor de recomendación"
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="w-full max-w-xl max-h-[92vh] overflow-y-auto p-6 md:p-8 rounded-[2.5rem] bg-[var(--c-card-bg)] border border-[var(--c-border)] shadow-2xl relative space-y-6"
-      >
-        <button onClick={onClose} aria-label="Cerrar" className="absolute top-6 right-6 p-2 rounded-full bg-[var(--c-bg)] border border-[var(--c-border)]">
-          <X className="w-4 h-4" />
-        </button>
+    <Dialogo etiqueta="Asesor de recomendación" onCerrar={onClose} cerrarAlTocarFondo={false}>
+      <div className="flex items-center gap-3">
+        <div className="w-10 h-10 rounded-2xl bg-[var(--c-primary-light)] flex items-center justify-center text-[var(--c-primary-dark)]">
+          <Wand2 className="w-5 h-5" />
+        </div>
+        <div>
+          <h2 className="text-xl font-black">Asesor de recomendación</h2>
+          <p className="text-xs font-medium text-[var(--c-text-muted)]">
+            Paso {step} de 3 • Inteligencia Acústica{recordado ? ' • Con tus respuestas anteriores' : ''}
+          </p>
+        </div>
+      </div>
 
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-[var(--c-primary-light)] flex items-center justify-center text-[var(--c-primary-dark)]">
-            <Wand2 className="w-5 h-5" />
+      {step === 1 && (
+        <div className="space-y-4">
+          <label className="block text-sm font-bold text-[var(--c-text-muted)] uppercase tracking-wider">
+            1. ¿Qué género musical escuchás principalmente?
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            {GENEROS.map(g => (
+              <button
+                key={g.label}
+                onClick={() => { setGenre(g.label); setSignature(g.firma); }}
+                className={cn(
+                  "p-4 rounded-2xl font-bold text-sm border text-left transition-all",
+                  genre === g.label
+                    ? "bg-[var(--c-primary-light)] border-[var(--c-primary)] text-[var(--c-primary-dark)]"
+                    : "bg-[var(--c-bg)] border-[var(--c-border)] text-[var(--c-text-muted)]"
+                )}
+              >
+                {g.label}
+              </button>
+            ))}
           </div>
-          <div>
-            <h2 className="text-xl font-black">Asesor de Recomendación</h2>
-            <p className="text-xs font-medium text-[var(--c-text-muted)]">
-              Paso {step} de 3 • Inteligencia Acústica{recordado ? ' • Con tus respuestas anteriores' : ''}
+        </div>
+      )}
+
+      {step === 2 && (
+        <div className="space-y-4">
+          <label className="block text-sm font-bold text-[var(--c-text-muted)] uppercase tracking-wider">
+            2. ¿Qué firma de sonido preferís?
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            {FIRMAS.map(s => (
+              <button
+                key={s.value}
+                onClick={() => setSignature(s.value)}
+                className={cn(
+                  "p-4 rounded-2xl font-bold text-sm border text-left transition-all",
+                  signature === s.value
+                    ? "bg-[var(--c-secondary-light)] border-[var(--c-secondary)] text-[var(--c-secondary-dark)]"
+                    : "bg-[var(--c-bg)] border-[var(--c-border)] text-[var(--c-text-muted)]"
+                )}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          <label className="block text-sm font-bold text-[var(--c-text-muted)] uppercase tracking-wider pt-2">
+            ¿Qué tipo de auricular?
+          </label>
+          <div className="grid grid-cols-3 gap-3">
+            {FORMAS.map(f => (
+              <button
+                key={f.value}
+                onClick={() => setForma(f.value)}
+                className={cn(
+                  "p-3 rounded-2xl font-bold text-xs border text-left transition-all",
+                  forma === f.value
+                    ? "bg-[var(--c-secondary-light)] border-[var(--c-secondary)] text-[var(--c-secondary-dark)]"
+                    : "bg-[var(--c-bg)] border-[var(--c-border)] text-[var(--c-text-muted)]"
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {step === 3 && (
+        <div className="space-y-6">
+          <label className="block text-sm font-bold text-[var(--c-text-muted)] uppercase tracking-wider">
+            3. ¿Dónde vas a escuchar?
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            {(Object.keys(ETIQUETA_AMBIENTE) as Ambiente[]).map(a => (
+              <button
+                key={a}
+                onClick={() => setAmbiente(a)}
+                aria-pressed={ambiente === a}
+                className={cn(
+                  "p-3 rounded-2xl font-bold text-xs border text-left transition-all",
+                  ambiente === a
+                    ? "bg-[var(--c-primary-light)] border-[var(--c-primary)] text-[var(--c-primary-dark)]"
+                    : "bg-[var(--c-bg)] border-[var(--c-border)] text-[var(--c-text-muted)]"
+                )}
+              >
+                {ETIQUETA_AMBIENTE[a]}
+              </button>
+            ))}
+          </div>
+
+          <div className="p-5 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-900 dark:text-emerald-200 space-y-2">
+            <p className="text-xs font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300">🏆 Tu recomendación óptima</p>
+            <p className="font-extrabold text-base">
+              {mejorHp ? mejorHp.name : 'Auricular'} + {mejorSrc ? mejorSrc.name : 'DAC'}
+            </p>
+            <p className="text-xs font-medium leading-relaxed">
+              {!mejorHp
+                ? 'No hay auriculares medidos con esa forma en el catálogo.'
+                : coincideFirma
+                  ? `Su medición responde a la firma ${firmaLabel} para ${genre}`
+                  : `Es el auricular medido más cercano a la firma ${firmaLabel} para ${genre}`}
+              {mejorHp && mejorSrc ? `, con la fuente que mejor alimenta sus ${mejorHp.impedance}Ω (sinergia ${nivelSinergia}).` : '.'}
+            </p>
+            {desvio && (
+              <p className="text-[11px] font-medium">
+                Por qué: desvío medido graves {desvio.graves > 0 ? '+' : ''}{desvio.graves.toFixed(1)} dB (buscado {ideal.graves > 0 ? '+' : ''}{ideal.graves}),
+                presencia {desvio.presencia > 0 ? '+' : ''}{desvio.presencia.toFixed(1)} ({ideal.presencia > 0 ? '+' : ''}{ideal.presencia}),
+                agudos {desvio.agudos > 0 ? '+' : ''}{desvio.agudos.toFixed(1)} ({ideal.agudos > 0 ? '+' : ''}{ideal.agudos}).
+              </p>
+            )}
+            {alternativas.length > 0 && (
+              <p className="text-[11px] font-medium">Alternativas: {alternativas.map(a => a.name).join(' • ')}</p>
+            )}
+            <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+              {sinFuenteParaAmbiente
+                ? 'No hay fuentes del tipo ideal para ese lugar: se muestra la que mejor alimenta al auricular.'
+                : `Fuentes consideradas para "${ETIQUETA_AMBIENTE[ambiente]}": ${FORMAS_FUENTE_POR_AMBIENTE[ambiente].map(f => f === 'desktop' ? 'de escritorio' : f === 'portable' ? 'portátiles' : 'dongles').join(', ')}.`}
             </p>
           </div>
         </div>
+      )}
 
-        {step === 1 && (
-          <div className="space-y-4">
-            <label className="block text-sm font-bold text-[var(--c-text-muted)] uppercase tracking-wider">
-              1. ¿Qué género musical escuchás principalmente?
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              {GENEROS.map(g => (
-                <button
-                  key={g.label}
-                  onClick={() => { setGenre(g.label); setSignature(g.firma); }}
-                  className={cn(
-                    "p-4 rounded-2xl font-bold text-sm border text-left transition-all",
-                    genre === g.label
-                      ? "bg-[var(--c-primary-light)] border-[var(--c-primary)] text-[var(--c-primary-dark)]"
-                      : "bg-[var(--c-bg)] border-[var(--c-border)] text-[var(--c-text-muted)]"
-                  )}
-                >
-                  {g.label}
-                </button>
-              ))}
-            </div>
-          </div>
+      <div className="flex justify-between pt-4 border-t border-[var(--c-border)]">
+        {step > 1 ? (
+          <button onClick={() => setStep(step - 1)} className="px-5 py-2.5 rounded-xl font-bold text-xs bg-[var(--c-bg)] text-[var(--c-text-muted)] border border-[var(--c-border)]">
+            Atrás
+          </button>
+        ) : <div />}
+        
+        {step < 3 ? (
+          <button onClick={() => setStep(step + 1)} className="px-5 py-2.5 rounded-xl font-bold text-xs bg-[var(--c-primary-light)] text-[var(--c-primary-dark)]">
+            Siguiente
+          </button>
+        ) : (
+          <button
+            onClick={aplicar}
+            className="px-6 py-2.5 rounded-xl font-extrabold text-xs bg-linear-to-r from-[var(--c-secondary-solid)] to-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-md hover:scale-105 transition-all"
+          >
+            Aplicar al setup
+          </button>
         )}
-
-        {step === 2 && (
-          <div className="space-y-4">
-            <label className="block text-sm font-bold text-[var(--c-text-muted)] uppercase tracking-wider">
-              2. ¿Qué firma de sonido preferís?
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              {FIRMAS.map(s => (
-                <button
-                  key={s.value}
-                  onClick={() => setSignature(s.value)}
-                  className={cn(
-                    "p-4 rounded-2xl font-bold text-sm border text-left transition-all",
-                    signature === s.value
-                      ? "bg-[var(--c-secondary-light)] border-[var(--c-secondary)] text-[var(--c-secondary-dark)]"
-                      : "bg-[var(--c-bg)] border-[var(--c-border)] text-[var(--c-text-muted)]"
-                  )}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-
-            <label className="block text-sm font-bold text-[var(--c-text-muted)] uppercase tracking-wider pt-2">
-              ¿Qué tipo de auricular?
-            </label>
-            <div className="grid grid-cols-3 gap-3">
-              {FORMAS.map(f => (
-                <button
-                  key={f.value}
-                  onClick={() => setForma(f.value)}
-                  className={cn(
-                    "p-3 rounded-2xl font-bold text-xs border text-left transition-all",
-                    forma === f.value
-                      ? "bg-[var(--c-secondary-light)] border-[var(--c-secondary)] text-[var(--c-secondary-dark)]"
-                      : "bg-[var(--c-bg)] border-[var(--c-border)] text-[var(--c-text-muted)]"
-                  )}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {step === 3 && (
-          <div className="space-y-6">
-            <label className="block text-sm font-bold text-[var(--c-text-muted)] uppercase tracking-wider">
-              3. ¿Dónde vas a escuchar?
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              {(Object.keys(ETIQUETA_AMBIENTE) as Ambiente[]).map(a => (
-                <button
-                  key={a}
-                  onClick={() => setAmbiente(a)}
-                  aria-pressed={ambiente === a}
-                  className={cn(
-                    "p-3 rounded-2xl font-bold text-xs border text-left transition-all",
-                    ambiente === a
-                      ? "bg-[var(--c-primary-light)] border-[var(--c-primary)] text-[var(--c-primary-dark)]"
-                      : "bg-[var(--c-bg)] border-[var(--c-border)] text-[var(--c-text-muted)]"
-                  )}
-                >
-                  {ETIQUETA_AMBIENTE[a]}
-                </button>
-              ))}
-            </div>
-
-            <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 space-y-2">
-              <p className="text-xs font-black uppercase tracking-wider text-emerald-700">🏆 Tu Recomendación Óptima</p>
-              <p className="font-extrabold text-base">
-                {mejorHp ? mejorHp.name : 'Auricular'} + {mejorSrc ? mejorSrc.name : 'DAC'}
-              </p>
-              <p className="text-xs font-medium leading-relaxed">
-                {!mejorHp
-                  ? 'No hay auriculares medidos con esa forma en el catálogo.'
-                  : coincideFirma
-                    ? `Su medición responde a la firma ${firmaLabel} para ${genre}`
-                    : `Es el auricular medido más cercano a la firma ${firmaLabel} para ${genre}`}
-                {mejorHp && mejorSrc ? `, con la fuente que mejor alimenta sus ${mejorHp.impedance}Ω (sinergia ${nivelSinergia}).` : '.'}
-              </p>
-              {desvio && (
-                <p className="text-[11px] font-medium">
-                  Por qué: desvío medido graves {desvio.graves > 0 ? '+' : ''}{desvio.graves.toFixed(1)} dB (buscado {ideal.graves > 0 ? '+' : ''}{ideal.graves}),
-                  presencia {desvio.presencia > 0 ? '+' : ''}{desvio.presencia.toFixed(1)} ({ideal.presencia > 0 ? '+' : ''}{ideal.presencia}),
-                  agudos {desvio.agudos > 0 ? '+' : ''}{desvio.agudos.toFixed(1)} ({ideal.agudos > 0 ? '+' : ''}{ideal.agudos}).
-                </p>
-              )}
-              {alternativas.length > 0 && (
-                <p className="text-[11px] font-medium">Alternativas: {alternativas.map(a => a.name).join(' • ')}</p>
-              )}
-              <p className="text-[10px] font-semibold text-emerald-700">
-                {sinFuenteParaAmbiente
-                  ? 'No hay fuentes del tipo ideal para ese lugar: se muestra la que mejor alimenta al auricular.'
-                  : `Fuentes consideradas para "${ETIQUETA_AMBIENTE[ambiente]}": ${FORMAS_FUENTE_POR_AMBIENTE[ambiente].map(f => f === 'desktop' ? 'de escritorio' : f === 'portable' ? 'portátiles' : 'dongles').join(', ')}.`}
-              </p>
-            </div>
-          </div>
-        )}
-
-        <div className="flex justify-between pt-4 border-t border-[var(--c-border)]">
-          {step > 1 ? (
-            <button onClick={() => setStep(step - 1)} className="px-5 py-2.5 rounded-xl font-bold text-xs bg-[var(--c-bg)] text-[var(--c-text-muted)] border border-[var(--c-border)]">
-              Atrás
-            </button>
-          ) : <div />}
-          
-          {step < 3 ? (
-            <button onClick={() => setStep(step + 1)} className="px-5 py-2.5 rounded-xl font-bold text-xs bg-[var(--c-primary-light)] text-[var(--c-primary-dark)]">
-              Siguiente
-            </button>
-          ) : (
-            <button
-              onClick={aplicar}
-              className="px-6 py-2.5 rounded-xl font-extrabold text-xs bg-linear-to-r from-[var(--c-secondary)] to-[var(--c-primary)] text-white shadow-md hover:scale-105 transition-all"
-            >
-              Aplicar al Setup
-            </button>
-          )}
-        </div>
-      </motion.div>
-    </div>
+      </div>
+    </Dialogo>
   );
 }

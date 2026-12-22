@@ -34,7 +34,7 @@ import { usePreferencia } from './usePreferencias';
 
 interface Props {
   usuario: Usuario | null;
-  // Abre "Mi Cuenta" (contraseña, sesiones, borrar la cuenta)
+  // Abre "Mi cuenta" (contraseña, sesiones, borrar la cuenta)
   onAbrirCuenta?: () => void;
 }
 
@@ -199,7 +199,7 @@ function Cuenta({ usuario, onAbrirCuenta }: Props) {
         testId="cuenta-sesion"
       >
         {usuario
-          ? onAbrirCuenta && <button type="button" onClick={onAbrirCuenta} className={CLASE_BOTON}><User className="w-3.5 h-3.5" aria-hidden="true" /> Abrir Mi Cuenta</button>
+          ? onAbrirCuenta && <button type="button" onClick={onAbrirCuenta} className={CLASE_BOTON}><User className="w-3.5 h-3.5" aria-hidden="true" /> Abrir Mi cuenta</button>
           : <Link to="/auth" className={CLASE_BOTON_PRIMARIO}>Iniciar sesión</Link>}
       </FilaAjuste>
       <FilaAjuste
@@ -225,7 +225,7 @@ function Cuenta({ usuario, onAbrirCuenta }: Props) {
         </div>
       </FilaAjuste>
       <FilaAjuste nombre="Restablecer todos los ajustes" ayuda="Vuelve todo a los valores iniciales. Tus perfiles y tu cuenta no se tocan." testId="restablecer-todo">
-        <button type="button" onClick={() => { restablecer(); }} className={cn(CLASE_BOTON, 'text-rose-600 hover:border-rose-400')}><RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Restablecer todo</button>
+        <button type="button" onClick={() => { restablecer(); }} className={cn(CLASE_BOTON, 'text-rose-600 dark:text-rose-400 hover:border-rose-400')}><RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Restablecer todo</button>
       </FilaAjuste>
     </>
   );
@@ -522,7 +522,7 @@ export function Configuracion(props: Props) {
                 aria-current={esActiva ? 'page' : undefined}
                 className={cn(
                   'flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)]',
-                  esActiva ? 'bg-[var(--c-primary)] text-white shadow-md' : 'text-[var(--c-text-muted)] hover:bg-[var(--c-card-bg-hover)] hover:text-[var(--c-text)]'
+                  esActiva ? 'bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-md' : 'text-[var(--c-text-muted)] hover:bg-[var(--c-card-bg-hover)] hover:text-[var(--c-text)]'
                 )}
               >
                 <s.icono className="w-4 h-4 shrink-0" aria-hidden="true" /> {s.nombre}

@@ -132,7 +132,7 @@ export function SubirPerfilACuenta({ perfil, usuario, catalogo, inventario, cade
       <button
         type="submit"
         disabled={!auricular || !nombre.trim() || subiendo}
-        className="px-3 py-2 rounded-xl text-xs font-extrabold bg-[var(--c-primary)] text-white shadow-md hover:opacity-90 transition-opacity disabled:opacity-50 inline-flex items-center gap-1.5"
+        className="px-3 py-2 rounded-xl text-xs font-extrabold bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-md hover:opacity-90 transition-opacity disabled:opacity-50 inline-flex items-center gap-1.5"
       >
         {subiendo ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <CloudUpload className="w-3.5 h-3.5" aria-hidden="true" />} Subir
       </button>

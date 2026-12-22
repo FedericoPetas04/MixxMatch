@@ -4,7 +4,11 @@
   "version": "1.0.0",
   "description": "App de escritorio de MixxMatch: el mismo frontend, con acceso nativo (EQ a todo el sistema con Equalizer APO, EQ automático por salida, bandeja y atajo).",
   "author": "MixxMatch",
+  "license": "MIT",
   "private": true,
+  "engines": {
+    "node": ">=20"
+  },
   "main": "main.js",
   "scripts": {
     "frontend": "npm --prefix ../frontend run build:escritorio",
@@ -91,5 +95,8 @@
   },
   "dependencies": {
     "electron-updater": "6.8.12"
+  },
+  "overrides": {
+    "semver@7": "^7.8.6"
   }
 }

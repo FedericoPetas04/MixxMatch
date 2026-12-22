@@ -4,7 +4,7 @@
 // del dashboard (pages/dashboard/secciones.ts): cada pestaña es un ítem y las vistas de Ajustar
 // sonido van sueltas, cada una como un ítem más. La sección sigue en la URL (?tab= y ?vista=), así
 // los links son los mismos que en la web. También da el título de cada pantalla para la barra de
-// título y la ventana.
+// título y la ventana (y, en la web, para la pestaña del navegador).
 // =========================================================================
 
 import { type LucideIcon } from 'lucide-react';
@@ -76,7 +76,8 @@ const TITULOS_DE_RUTA: Record<string, string> = {
   '/admin': 'Administración'
 };
 
-// Título de la pantalla actual, para la barra de título ('' si no tiene uno propio)
+// Título de la pantalla actual, para la barra de título y, en la web, la pestaña del navegador
+// ('' si no tiene uno propio)
 export function tituloDePantalla(ruta: string, tab: TabId, vista: VistaAjuste, items: ItemNavegacion[]): string {
   const limpia = ruta.replace(/\/+$/, '') || '/';
   if (limpia === '/dashboard') return itemActivo(items, tab, vista)?.label ?? '';

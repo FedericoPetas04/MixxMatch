@@ -1,6 +1,6 @@
 --
--- Esquema de "Asesor Hi-Fi 2" (MixxMatch) después de la migración 007_recuperar_password.
--- Generado con: pg_dump --schema-only --no-owner --no-privileges (12/11/2026)
+-- Esquema de "Asesor Hi-Fi 2" (MixxMatch) después de la migración 008_dac_integrado.
+-- Generado con: pg_dump --schema-only --no-owner --no-privileges (02/12/2026)
 --
 
 --
@@ -217,11 +217,19 @@ CREATE TABLE public.headphones (
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     propietario_id uuid,
+    dac_integrado boolean DEFAULT false NOT NULL,
     CONSTRAINT chk_headphones_external_ids CHECK ((jsonb_typeof(external_ids) = 'object'::text)),
     CONSTRAINT chk_headphones_impedancia CHECK ((impedance_ohms > (0)::numeric)),
     CONSTRAINT chk_headphones_sensibilidad CHECK (((sensitivity_db_mw IS NULL) OR ((sensitivity_db_mw >= (60)::numeric) AND (sensitivity_db_mw <= (140)::numeric)))),
     CONSTRAINT chk_headphones_sensibilidad_v CHECK (((sensitivity_db_v IS NULL) OR ((sensitivity_db_v >= (60)::numeric) AND (sensitivity_db_v <= (160)::numeric))))
 );
+
+
+--
+-- Name: COLUMN headphones.dac_integrado; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.headphones.dac_integrado IS 'Trae su propio DAC y amplificador (por USB o inalámbrico): suena conectado directo a la PC o al teléfono, sin fuente aparte.';
 
 
 --
@@ -365,14 +373,22 @@ CREATE TABLE public.usuario_setups (
     id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
     usuario_id uuid NOT NULL,
     headphone_id uuid NOT NULL,
-    source_id uuid NOT NULL,
+    source_id uuid,
     setup_name character varying(100),
     is_active boolean DEFAULT true,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
     amp_id uuid,
     ambiente public.ambiente_tipos,
+    CONSTRAINT chk_setups_amp_con_fuente CHECK (((source_id IS NOT NULL) OR (amp_id IS NULL))),
     CONSTRAINT chk_setups_amp_distinto CHECK (((amp_id IS NULL) OR (amp_id <> source_id)))
 );
+
+
+--
+-- Name: COLUMN usuario_setups.source_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.usuario_setups.source_id IS 'Fuente (DAC, DAC/Amp, DAP…). Vacía solo si el auricular tiene DAC integrado.';
 
 
 --

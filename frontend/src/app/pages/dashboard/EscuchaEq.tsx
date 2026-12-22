@@ -131,7 +131,7 @@ export function EscuchaEq({ bandas, titulo = 'Escuchar antes de guardar', descri
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] hover:bg-[var(--c-primary)] hover:text-white transition-all shadow-sm cursor-pointer focus-within:ring-2 focus-within:ring-[var(--c-primary)]">
+            <label className="flex items-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] hover:bg-[var(--c-primary-solid)] hover:text-[var(--c-on-primary)] transition-all shadow-sm cursor-pointer focus-within:ring-2 focus-within:ring-[var(--c-primary)]">
               <Upload className="w-4 h-4" /> {archivo ? 'Cambiar archivo' : 'Elegir un archivo de audio'}
               <input type="file" accept="audio/*" onChange={elegirArchivo} className="sr-only" />
             </label>
@@ -152,7 +152,7 @@ export function EscuchaEq({ bandas, titulo = 'Escuchar antes de guardar', descri
                       onClick={() => setConEq(o.v)}
                       className={cn(
                         'px-4 py-1.5 rounded-xl text-xs font-bold transition-all',
-                        conEq === o.v ? 'bg-[var(--c-primary)] text-white shadow-sm' : 'text-[var(--c-text-muted)] hover:text-[var(--c-text)]'
+                        conEq === o.v ? 'bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-sm' : 'text-[var(--c-text-muted)] hover:text-[var(--c-text)]'
                       )}
                     >
                       {o.label}
@@ -166,7 +166,7 @@ export function EscuchaEq({ bandas, titulo = 'Escuchar antes de guardar', descri
               </div>
             </>
           )}
-          {error && <p className="text-[11px] font-bold text-rose-600">{error}</p>}
+          {error && <p className="text-[11px] font-bold text-rose-600 dark:text-rose-400">{error}</p>}
         </>
       )}
     </div>

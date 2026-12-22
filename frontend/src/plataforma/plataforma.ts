@@ -18,6 +18,14 @@ export interface EstadoEqSistema {
   // Si config.txt ya incluye MixxMatch.txt y si hay un EQ de MixxMatch sonando
   incluido?: boolean;
   activo?: boolean;
+  // config.txt tiene activo el ejemplo con el que se instala Equalizer APO (baja 6 dB y realza los
+  // graves); MixxMatch lo desactiva al aplicar el primer EQ
+  ejemploDeFabrica?: boolean;
+  // MixxMatch ya lo desactivó; copiaOriginal es el archivo con la configuración de antes (si está)
+  ejemploDesactivado?: boolean;
+  copiaOriginal?: string | null;
+  // Otras instrucciones activas de config.txt: se suman al EQ de MixxMatch
+  otrasLineas?: string[];
 }
 
 // Un perfil de EQ guardado en la app de escritorio (queda guardado al aplicarlo al sistema)

@@ -29,10 +29,10 @@ erDiagram
 | Tabla | Contenido |
 |---|---|
 | `usuarios` | Cuenta: `username`, `email`, `password_hash` (bcrypt), `role` (user/admin), `token_version` (versión de sesión), `musical_preferences` (JSON) y `environment` |
-| `usuario_setups` | Cadenas con nombre: auricular + fuente (DAC) + amplificador opcional (`amp_id`) y `ambiente`. Varias por usuario, una sola activa |
+| `usuario_setups` | Cadenas con nombre: auricular + fuente (DAC) + amplificador opcional (`amp_id`) y `ambiente`. Varias por usuario, una sola activa. La fuente (`source_id`) puede quedar vacía solo si el auricular tiene DAC integrado (lo controla el backend); sin fuente no hay amplificador (`chk_setups_amp_con_fuente`) |
 | `usuario_inventario` | Equipos de cada usuario: un auricular **o** una fuente por fila, con notas. Sin repetidos |
 | `usuario_custom_configs` | Perfiles de EQ propios (`peq_settings`), con `parent_profile_id` si se clonaron de uno oficial. Nombre único por usuario; uno activo por usuario y auricular |
-| `headphones` | Auriculares. `propietario_id` NULL = catálogo; con valor = equipo propio y privado. Marca, modelo, impedancia, sensibilidad (dB/mW y dB/V con su basis), forma, diseño, transductor, firma sonora y su origen, `technical_specs` (JSON) y procedencia |
+| `headphones` | Auriculares. `propietario_id` NULL = catálogo; con valor = equipo propio y privado. Marca, modelo, impedancia, sensibilidad (dB/mW y dB/V con su basis), forma, diseño, transductor, firma sonora y su origen, `dac_integrado` (trae su propio DAC y amplificador: USB o inalámbrico), `technical_specs` (JSON) y procedencia |
 | `sources` | Fuentes (DAC, amplificador, DAP, dongle…). `propietario_id` como en `headphones`. Tipo, formato, potencia por carga (`power_output_mw`) con su basis, impedancia de salida, tensión máxima, ruido, SNR/SINAD y formatos PCM/DSD |
 | `fr_measurements` | Curvas de respuesta en frecuencia remuestreadas (`data: { freq[], db[] }`), reviewer, rig y `is_preferred` (una por auricular) |
 | `target_curves` | Curvas objetivo con `applies_to` (forma) y rig |
@@ -79,6 +79,7 @@ psql -h <host> -p <puerto> -U postgres -d "Asesor Hi-Fi 2" -f database/migration
 | `005_setups_equipos_propios_amplificador.sql` | `propietario_id` (equipos propios), unicidad separada para catálogo y usuarios, `amp_id` y `ambiente` en los setups |
 | `006_sin_gama_ni_conectores.sql` | Quita la gama (`tier`) y las columnas de conectores y puertos |
 | `007_recuperar_password.sql` | Crea `recuperaciones_password` |
+| `008_dac_integrado.sql` | `headphones.dac_integrado` y la fuente opcional en `usuario_setups` (con el `CHECK` de que sin fuente no hay amplificador) |
 
 Cada migración corre en una transacción. Después de aplicar una, se regenera el esquema:
 

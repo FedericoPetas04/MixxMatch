@@ -61,16 +61,35 @@ export function Dashboard() {
       selectedHpId={d.selectedHpId}
       selectedSrcId={d.selectedSrcId}
       selectedAmpId={d.selectedAmpId}
+      sinFuente={d.cadenaSinFuente}
+      eqActivo={d.eqActivo}
       setups={d.setups}
       activeSetupId={d.activeSetup?.id}
       onCambiarSetup={usuario ? (id) => { const s = d.setups.find(x => x.id === id); if (s) d.activarSetup(s).catch(() => {}); } : undefined}
       onGestionarSetups={usuario ? () => { setIsSidebarOpen(false); d.setIsSetupsOpen(true); } : undefined}
+      sinGuardar={d.cadenaSinGuardar}
+      onGuardarCadena={d.guardarCadenaActiva}
+      deEjemplo={d.cadenaDeEjemplo}
+      enCadena={d.enCadena}
+      cargando={!d.inventarioCargado}
+      onUsar={d.usarEnCadena}
+      onIrAlCatalogo={() => { setIsSidebarOpen(false); setActiveTab('catalog'); }}
+      onAbrirRecomendador={() => { setIsSidebarOpen(false); d.setIsWizardOpen(true); }}
     />
   );
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[var(--c-bg)] relative">
       <Toaster position="bottom-right" richColors />
+
+      {/* Con teclado, el primer Tab ofrece saltar la barra lateral y el encabezado (solo se ve con el foco) */}
+      <a
+        href="#contenido"
+        onClick={e => { e.preventDefault(); document.getElementById('contenido')?.focus(); }}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2.5 focus:rounded-full focus:bg-[var(--c-primary-solid)] focus:text-[var(--c-on-primary)] focus:text-xs focus:font-extrabold focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-[var(--c-primary-dark)]"
+      >
+        Saltar al contenido
+      </a>
 
       {/* Escritorio y tablet: barra lateral fija. Celular: panel desplegable con el botón "Mi cadena" */}
       <div className="hidden md:flex">{sidebar}</div>
@@ -94,8 +113,8 @@ export function Dashboard() {
       </AnimatePresence>
 
       <main className="flex-1 flex flex-col h-screen overflow-hidden min-w-0">
-        <header className="px-4 md:px-8 py-3 md:py-4 border-b border-[var(--c-border)] bg-[var(--c-header-bg)] backdrop-blur-md sticky top-0 z-20 flex flex-wrap xl:flex-nowrap items-center justify-between gap-3 xl:gap-4">
-          {/* Hasta 1280 px las pestañas van en su propia fila, para que se vean todas */}
+        <header className="px-4 md:px-8 py-3 md:py-4 border-b border-[var(--c-border)] bg-[var(--c-header-bg)] backdrop-blur-md sticky top-0 z-20 flex flex-wrap 2xl:flex-nowrap items-center justify-between gap-3 2xl:gap-4">
+          {/* Hasta 1536 px las pestañas van en su propia fila, para que se vean todas */}
           <Pestanas
             como="nav"
             prefijo="dashboard"
@@ -103,16 +122,16 @@ export function Dashboard() {
             pestanas={PESTANAS_VISIBLES}
             activa={activeTab}
             alElegir={setActiveTab}
-            className="order-2 xl:order-1 w-full xl:w-auto flex gap-2 overflow-x-auto hide-scrollbar py-1"
+            className="order-2 2xl:order-1 w-full 2xl:w-auto flex gap-2 overflow-x-auto hide-scrollbar py-1"
             clase={elegida => cn(
               "flex items-center gap-2 px-4 py-2 rounded-full font-bold text-xs transition-all whitespace-nowrap",
               elegida
-                ? "bg-[var(--c-primary)] text-white shadow-md"
+                ? "bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-md"
                 : "bg-transparent text-[var(--c-text-muted)] hover:bg-[var(--c-card-bg-hover)] hover:text-[var(--c-text)]"
             )}
           />
 
-          <div className="order-1 xl:order-2 w-full xl:w-auto flex items-center justify-between md:justify-end gap-3 shrink-0">
+          <div className="order-1 2xl:order-2 w-full 2xl:w-auto flex items-center justify-between md:justify-end gap-3 shrink-0">
             <button
               onClick={() => setIsSidebarOpen(true)}
               className="md:hidden flex items-center gap-2 px-3 py-2 rounded-full text-xs font-bold bg-[var(--c-card-bg)] border border-[var(--c-border)] shadow-sm"
@@ -125,7 +144,7 @@ export function Dashboard() {
                 <button
                   onClick={() => d.setIsWizardOpen(true)}
                   aria-label="Recomendador"
-                  className="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider bg-linear-to-r from-[var(--c-secondary)] to-[var(--c-primary)] text-white shadow-md hover:scale-105 transition-all"
+                  className="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider bg-linear-to-r from-[var(--c-secondary-solid)] to-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-md hover:scale-105 transition-all"
                 >
                   <Wand2 className="w-4 h-4" aria-hidden="true" /> <span className="hidden sm:inline">Recomendador</span>
                 </button>
@@ -138,9 +157,10 @@ export function Dashboard() {
                     onClick={() => setIsUserMenuOpen(prev => !prev)}
                     aria-haspopup="menu"
                     aria-expanded={isUserMenuOpen}
+                    aria-label={`Menú de ${usuario.username}`}
                     className="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-full bg-[var(--c-card-bg)] border border-[var(--c-border)] hover:border-[var(--c-primary)] shadow-sm transition-all text-xs font-bold"
                   >
-                    <div className="w-7 h-7 rounded-full bg-linear-to-br from-[var(--c-secondary)] to-[var(--c-primary)] flex items-center justify-center text-white text-xs font-black shadow-inner">
+                    <div className="w-7 h-7 rounded-full bg-linear-to-br from-[var(--c-secondary-solid)] to-[var(--c-primary-solid)] flex items-center justify-center text-[var(--c-on-primary)] text-xs font-black shadow-inner">
                       {usuario.username.charAt(0).toUpperCase()}
                     </div>
                     <span className="hidden sm:inline max-w-[100px] truncate text-[var(--c-text)]">{usuario.username}</span>
@@ -164,11 +184,12 @@ export function Dashboard() {
                           <button
                             role="menuitem"
                             tabIndex={-1}
-                            onClick={() => { setIsUserMenuOpen(false); d.setIsProfileModalOpen(true); }}
+                            // El foco pasa al botón del menú: al cerrar Mi cuenta vuelve ahí
+                            onClick={() => { setIsUserMenuOpen(false); botonMenuUsuario.current?.focus(); d.setIsProfileModalOpen(true); }}
                             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-[var(--c-text)] hover:bg-[var(--c-card-bg-hover)] transition-colors text-left"
                           >
                             <User className="w-4 h-4 text-[var(--c-primary)]" />
-                            <span>Mi Cuenta</span>
+                            <span>Mi cuenta</span>
                           </button>
 
                           <Link
@@ -197,10 +218,10 @@ export function Dashboard() {
                             role="menuitem"
                             tabIndex={-1}
                             onClick={d.handleLogout}
-                            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors text-left"
+                            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors text-left"
                           >
                             <LogOut className="w-4 h-4 text-rose-500" />
-                            <span>Cerrar Sesión</span>
+                            <span>Cerrar sesión</span>
                           </button>
                         </div>
                       </motion.div>
@@ -210,16 +231,16 @@ export function Dashboard() {
               ) : (
                 <Link
                   to="/auth"
-                  className="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-extrabold bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] hover:bg-[var(--c-primary)] hover:text-white transition-all shadow-sm"
+                  className="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-extrabold bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] hover:bg-[var(--c-primary-solid)] hover:text-[var(--c-on-primary)] transition-all shadow-sm"
                 >
-                  <User className="w-4 h-4" /> Iniciar Sesión
+                  <User className="w-4 h-4" /> Iniciar sesión
                 </Link>
               )}
             </div>
           </div>
         </header>
 
-        <div className="p-4 md:p-8 overflow-y-auto flex-1">
+        <div id="contenido" tabIndex={-1} className="p-4 md:p-8 overflow-y-auto flex-1 outline-none">
           <motion.div
             key={activeTab}
             initial={{ opacity: 0, y: 10 }}

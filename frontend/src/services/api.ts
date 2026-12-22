@@ -93,7 +93,7 @@ export async function apiFetch<T = unknown>(path: string, options: ApiFetchOptio
 
   if (res.status === 401 && auth) {
     handleSessionExpired();
-    throw new Error('Sesión expirada. Por favor ingresa nuevamente.');
+    throw new Error('La sesión venció. Volvé a iniciar sesión.');
   }
 
   if (!res.ok) {

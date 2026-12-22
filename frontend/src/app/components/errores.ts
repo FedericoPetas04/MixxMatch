@@ -25,9 +25,14 @@ function mensajeDe(error: unknown): string {
   return 'Error desconocido';
 }
 
+// true si es el aviso del router de una ruta que no existe (no es una falla de la app)
+export function esRutaInexistente(error: unknown): boolean {
+  return Boolean(error && typeof error === 'object' && (error as { status?: unknown }).status === 404);
+}
+
 // Aviso para el usuario según el tipo de error
 export function describirError(error: unknown): AvisoError {
-  if (error && typeof error === 'object' && (error as { status?: unknown }).status === 404) {
+  if (esRutaInexistente(error)) {
     return { titulo: 'Esa página no existe', detalle: 'El enlace puede estar mal escrito o ser de una versión anterior.', esDeCarga: false };
   }
   if (FALLA_DE_CARGA.test(mensajeDe(error))) {

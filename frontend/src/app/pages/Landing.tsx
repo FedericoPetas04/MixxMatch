@@ -2,27 +2,22 @@
 // MIXXMATCH FRONTEND - LANDING (PÁGINA DE INICIO)
 // Presentación pública: portada, funciones del programa, comparación web/escritorio con la descarga
 // de la app (VITE_DESCARGA_URL), sección "Sobre mí" y accesos a crear cuenta o entrar. Incluye el
-// selector de tema.
+// selector de tema y, en pantallas chicas, un menú con las secciones, el tema y el acceso.
 // =========================================================================
 
 import React, { useRef, useEffect, useState } from 'react';
-import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
 import { 
   Download, Activity, SlidersHorizontal, Library, Monitor, Globe, Check, X, 
-  Code, Terminal, Sparkles, Palette, ArrowRight, AudioLines, FishSymbol, Headphones
+  Code, Terminal, Sparkles, Palette, ArrowRight, AudioLines, FishSymbol, Headphones, Menu
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Link } from 'react-router';
 import { useTheme, THEMES } from '../components/ThemeProvider';
 import { authService, type Usuario } from '../../services/authService';
-import { useMenuDesplegable } from '../components/teclado';
+import { anotarPanel, useMenuDesplegable } from '../components/teclado';
+import { comoDesplazar } from '../../configuracion/useApariencia';
 import { BallenaPixel } from '../components/BallenaPixel';
-
-// Une clases de Tailwind resolviendo conflictos
-function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
+import { cn } from '../components/ui/utils';
 
 // Las imágenes se sirven desde frontend/public/img para no avisarle a sitios de terceros cada visita.
 // landing-auriculares.jpg: foto de Unsplash (licencia Unsplash: uso libre, sin atribución obligatoria),
@@ -46,6 +41,14 @@ export function urlDeDescarga(valor: string | undefined): string | null {
 }
 const DESCARGA_URL = urlDeDescarga(import.meta.env.VITE_DESCARGA_URL);
 
+// Secciones de la página para el menú (id del bloque y texto)
+const SECCIONES: [string, string][] = [
+  ['hero', 'Inicio'],
+  ['features', 'El programa'],
+  ['comparison', 'Web y escritorio'],
+  ['about', 'Sobre mí']
+];
+
 // Qué tiene cada versión, para la comparación (texto, en la web, en la app de escritorio)
 const COMPARACION: [string, boolean, boolean][] = [
   ['Catálogo, Sinergia, EQ y AutoEQ', true, true],
@@ -68,6 +71,9 @@ export function Landing() {
   // Teclado del menú de temas: flechas para recorrerlo y Escape para cerrarlo
   useMenuDesplegable(isThemeMenuOpen, () => setIsThemeMenuOpen(false), botonTemas, itemsTemas);
   const [usuario, setUsuario] = useState<Usuario | null>(null);
+  // Menú de las pantallas chicas (secciones, tema y acceso)
+  const [menuMovil, setMenuMovil] = useState(false);
+  const botonMenuMovil = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setUsuario(authService.getUsuarioActual());
@@ -84,11 +90,29 @@ export function Landing() {
   }, []);
 
   const scrollTo = (id: string) => {
+    setMenuMovil(false);
     const el = document.getElementById(id);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+      el.scrollIntoView({ behavior: comoDesplazar() });
     }
   };
+
+  // Escape cierra el menú de las pantallas chicas y devuelve el foco a su botón
+  useEffect(() => {
+    if (!menuMovil) return;
+    const panel = anotarPanel();
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || !panel.arriba()) return;
+      e.preventDefault();
+      setMenuMovil(false);
+      botonMenuMovil.current?.focus();
+    };
+    document.addEventListener('keydown', alTeclear);
+    return () => {
+      document.removeEventListener('keydown', alTeclear);
+      panel.cerrar();
+    };
+  }, [menuMovil]);
 
   // Un link a /#descargar (por ejemplo, desde "Abrir en la app") lleva a la sección de descarga
   useEffect(() => {
@@ -124,13 +148,18 @@ export function Landing() {
       )}>
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
           
-          {/* Logo y Nombre */}
-          <div className="flex items-center gap-3 cursor-pointer group" onClick={() => scrollTo('hero')}>
+          {/* Logo y nombre: vuelve al principio */}
+          <a
+            href="/"
+            onClick={e => { e.preventDefault(); scrollTo('hero'); }}
+            aria-label="MixxMatch, ir al principio"
+            className="flex items-center gap-3 group rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)]"
+          >
             <div className={cn(
               "w-10 h-10 rounded-[14px] flex items-center justify-center bg-linear-to-br shadow-md transition-transform group-hover:scale-105 group-hover:rotate-3",
-              "from-[var(--c-secondary)] to-[var(--c-primary)]"
+              "from-[var(--c-secondary-solid)] to-[var(--c-primary-solid)]"
             )}>
-              <Activity className="w-6 h-6 text-white" />
+              <Activity className="w-6 h-6 text-[var(--c-on-primary)]" />
             </div>
             <span className={cn(
               "font-extrabold text-2xl tracking-tight bg-clip-text text-transparent bg-linear-to-r",
@@ -138,14 +167,32 @@ export function Landing() {
             )}>
               MixxMatch
             </span>
+          </a>
+
+          {/* Pantallas chicas: acceso directo y botón del menú */}
+          <div className="flex md:hidden items-center gap-2">
+            <Link
+              to={usuario ? '/dashboard' : '/auth'}
+              className="px-3.5 py-2.5 rounded-xl font-extrabold text-sm whitespace-nowrap bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] hover:opacity-90 transition-opacity"
+            >
+              {usuario ? 'Abrir la app' : 'Entrar'}
+            </Link>
+            <button
+              ref={botonMenuMovil}
+              type="button"
+              onClick={() => setMenuMovil(v => !v)}
+              aria-expanded={menuMovil}
+              aria-controls="menu-movil"
+              aria-label={menuMovil ? 'Cerrar el menú' : 'Abrir el menú'}
+              className="p-2.5 rounded-full bg-[var(--c-card-bg)] border border-[var(--c-border)] text-[var(--c-primary)] shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)]"
+            >
+              {menuMovil ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
+            </button>
           </div>
 
-          {/* Menú de Navegación Principal */}
-          <nav className="hidden md:flex items-center gap-4">
-            <NavLink onClick={() => scrollTo('hero')} label="Inicio" />
-            <NavLink onClick={() => scrollTo('features')} label="El Programa" />
-            <NavLink onClick={() => scrollTo('comparison')} label="Desktop vs Web" />
-            <NavLink onClick={() => scrollTo('about')} label="Sobre Mí" />
+          {/* Menú de navegación principal */}
+          <nav className="hidden md:flex items-center gap-4" aria-label="Secciones">
+            {SECCIONES.map(([id, texto]) => <NavLink key={id} onClick={() => scrollTo(id)} label={texto} />)}
             
             <div className="w-px h-6 mx-2 bg-[var(--c-border)]" />
             
@@ -172,7 +219,7 @@ export function Landing() {
                   className="absolute right-0 top-full mt-3 p-2 bg-[var(--c-card-bg)] border border-[var(--c-border)] shadow-xl rounded-2xl w-56 z-50 flex flex-col gap-1"
                 >
                   <p id="titulo-temas" className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-[var(--c-text-muted)] border-b border-[var(--c-border)] mb-1">
-                    Temas Oficiales
+                    Temas
                   </p>
                   <div ref={itemsTemas} role="menu" aria-labelledby="titulo-temas" className="flex flex-col gap-1">
                     {THEMES.map(t => (
@@ -185,7 +232,7 @@ export function Landing() {
                         className={cn(
                           "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors",
                           themeId === t.id 
-                            ? "bg-[var(--c-primary-light)] text-[var(--c-primary)]" 
+                            ? "bg-[var(--c-primary-light)] text-[var(--c-primary-dark)]" 
                             : "hover:bg-[var(--c-card-bg-hover)] text-[var(--c-text)] hover:text-[var(--c-primary)]"
                         )}
                       >
@@ -208,7 +255,7 @@ export function Landing() {
                 "bg-[var(--c-card-bg)] hover:border-[var(--c-primary)] text-[var(--c-text)] shadow-sm hover:scale-[1.02]"
               )}
             >
-              <div className="w-6 h-6 rounded-lg bg-linear-to-br from-[var(--c-secondary)] to-[var(--c-primary)] flex items-center justify-center text-white text-xs font-black shadow-inner">
+              <div className="w-6 h-6 rounded-lg bg-linear-to-br from-[var(--c-secondary-solid)] to-[var(--c-primary-solid)] flex items-center justify-center text-[var(--c-on-primary)] text-xs font-black shadow-inner">
                 {usuario.username.charAt(0).toUpperCase()}
               </div>
               <span className="max-w-[120px] truncate">{usuario.username}</span>
@@ -218,10 +265,10 @@ export function Landing() {
               to="/auth"
               className={cn(
                 "flex items-center justify-center px-5 py-2.5 rounded-xl font-extrabold text-sm transition-all duration-200",
-                "bg-[var(--c-card-bg)] hover:bg-[var(--c-primary-light)] text-[var(--c-text)] hover:text-[var(--c-primary)]"
+                "bg-[var(--c-card-bg)] hover:bg-[var(--c-primary-light)] text-[var(--c-text)] hover:text-[var(--c-primary-dark)]"
               )}
             >
-              Iniciar Sesión
+              Iniciar sesión
             </Link>
           )}
 
@@ -233,10 +280,56 @@ export function Landing() {
                 "bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] hover:opacity-90 hover:scale-105"
               )}
             >
-              Abrir App Web <ArrowRight className="w-4 h-4" />
+              Abrir la app web <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </nav>
         </div>
+
+        {/* Menú de las pantallas chicas */}
+        {menuMovil && (
+          <div id="menu-movil" className="md:hidden max-h-[calc(100vh-5rem)] overflow-y-auto border-t border-[var(--c-border)] bg-[var(--c-bg)] px-6 py-5 space-y-5 shadow-xl">
+            <nav aria-label="Secciones" className="grid grid-cols-2 gap-2">
+              {SECCIONES.map(([id, texto]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => scrollTo(id)}
+                  className="px-4 py-3 rounded-2xl text-sm font-bold text-left bg-[var(--c-card-bg)] border border-[var(--c-border)] text-[var(--c-text)] hover:border-[var(--c-primary)] hover:text-[var(--c-primary)] transition-colors"
+                >
+                  {texto}
+                </button>
+              ))}
+            </nav>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[var(--c-text-muted)] mb-2">Tema</p>
+              <div className="flex flex-wrap gap-2">
+                {THEMES.map(t => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    aria-pressed={themeId === t.id}
+                    onClick={() => setThemeId(t.id)}
+                    className={cn(
+                      "flex items-center gap-2 px-3 py-2 rounded-full text-xs font-bold border transition-colors",
+                      themeId === t.id
+                        ? "border-[var(--c-primary)] bg-[var(--c-primary-light)] text-[var(--c-primary-dark)]"
+                        : "border-[var(--c-border)] bg-[var(--c-card-bg)] text-[var(--c-text)]"
+                    )}
+                  >
+                    <span className="w-3.5 h-3.5 rounded-full border border-black/10 shadow-inner" style={{ backgroundColor: t.hex }} aria-hidden="true" />
+                    {t.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Link
+              to="/dashboard"
+              className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl font-extrabold text-sm text-[var(--c-on-primary)] bg-linear-to-r from-[var(--c-secondary-solid)] to-[var(--c-primary-solid)] shadow-md"
+            >
+              Abrir la app web <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </div>
+        )}
       </header>
 
       <main className="relative z-10 pt-20">
@@ -270,22 +363,22 @@ export function Landing() {
                 </span>
               </h1>
               <p className="text-lg md:text-xl mb-10 max-w-lg leading-relaxed font-medium text-[var(--c-text-muted)]">
-                Descubre la aplicación más amigable y potente para audiófilos. Ajusta el sonido de tus auriculares y organiza tu equipo con una sonrisa.
+                Descubrí la aplicación más amigable y potente para audiófilos. Ajustá el sonido de tus auriculares y organizá tu equipo con una sonrisa.
               </p>
               
               <div className="flex flex-col sm:flex-row gap-4">
                 <Link to="/dashboard" className={cn(
-                  "flex items-center justify-center gap-3 px-8 py-4 rounded-2xl font-bold text-white shadow-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl active:translate-y-0",
-                  "bg-linear-to-r from-[var(--c-secondary)] to-[var(--c-primary)]"
+                  "flex items-center justify-center gap-3 px-8 py-4 rounded-2xl font-bold text-[var(--c-on-primary)] shadow-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl active:translate-y-0",
+                  "bg-linear-to-r from-[var(--c-secondary-solid)] to-[var(--c-primary-solid)]"
                 )}>
-                  Explorar App Web
+                  Explorar la app web
                 </Link>
                 <button type="button" onClick={() => scrollTo('descargar')} className={cn(
                   "flex items-center justify-center gap-2 px-8 py-4 rounded-2xl font-bold transition-all duration-300 hover:-translate-y-1",
                   "bg-[var(--c-card-bg)] hover:bg-[var(--c-card-bg-hover)] text-[var(--c-text)] shadow-sm border border-[var(--c-border)] hover:shadow-md"
                 )}>
-                  <Download className="w-5 h-5" />
-                  App Desktop
+                  <Download className="w-5 h-5" aria-hidden="true" />
+                  App de escritorio
                 </button>
               </div>
             </motion.div>
@@ -343,20 +436,20 @@ export function Landing() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <FeatureCard 
                 icon={<SlidersHorizontal />}
-                title="Ajustes Mágicos"
-                description="Ecualizador paramétrico intuitivo. Arrastra las curvas de frecuencia de forma visual para lograr tu sonido ideal sin ser un ingeniero de sonido."
+                title="Ajustes mágicos"
+                description="Ecualizador paramétrico intuitivo. Arrastrá las curvas de frecuencia de forma visual para lograr tu sonido ideal sin ser un ingeniero de sonido."
                 colorType="secondary"
               />
               <FeatureCard 
                 icon={<Library />}
-                title="Librería Integrada"
-                description="Explora miles de perfiles pre-configurados. Con un solo clic, corrige imperfecciones y resalta lo mejor de tu música, ideal para esos géneros que mezclan dos mundos."
+                title="Biblioteca integrada"
+                description="Explorá miles de perfiles listos para usar. Con un solo clic, corregí imperfecciones y resaltá lo mejor de tu música, ideal para esos géneros que mezclan dos mundos."
                 colorType="primary"
               />
               <FeatureCard 
                 icon={<Monitor />}
-                title="Tu Rincón Hi-Fi"
-                description="Guarda tus diferentes equipos (DACs, amplificadores y auriculares) en un inventario visual hermoso. Cambiar de perfil es tan sorprendente como un 'O.O'."
+                title="Tu rincón Hi-Fi"
+                description="Guardá tus diferentes equipos (DACs, amplificadores y auriculares) en un inventario visual hermoso. Cambiar de perfil es tan sorprendente como un 'O.O'."
                 colorType="accent"
               />
             </div>
@@ -369,7 +462,7 @@ export function Landing() {
         <section id="comparison" className="py-24 px-6">
           <div className="max-w-5xl mx-auto">
             <div className="text-center mb-16">
-              <h2 className="text-3xl md:text-5xl font-extrabold mb-6">¿Por qué la App de Escritorio?</h2>
+              <h2 className="text-3xl md:text-5xl font-extrabold mb-6">¿Por qué la app de escritorio?</h2>
               <p className="text-lg md:text-xl max-w-2xl mx-auto font-medium text-[var(--c-text-muted)]">
                 La web es fantástica para explorar, pero la aplicación instalada desata el verdadero poder de tu hardware.
               </p>
@@ -410,7 +503,7 @@ export function Landing() {
                     "text-2xl font-extrabold text-transparent bg-clip-text bg-linear-to-r",
                     "from-[var(--c-primary)] to-[var(--c-secondary)]"
                   )}>
-                    MixxMatch Desktop
+                    MixxMatch para Windows
                   </h3>
                 </div>
                 
@@ -477,7 +570,7 @@ export function Landing() {
                   <div className="p-2 rounded-xl bg-[var(--c-secondary-light)] text-[var(--c-secondary-dark)]">
                     <Terminal className="w-5 h-5" />
                   </div>
-                  <span className="font-bold text-sm tracking-widest uppercase opacity-70 text-[var(--c-text-muted)]">Creador & Desarrollador</span>
+                  <span className="font-bold text-sm tracking-widest uppercase text-[var(--c-text-muted)]">Creador & Desarrollador</span>
                 </div>
                 <h2 className="text-3xl md:text-5xl font-extrabold mb-6">¡Hola! Soy el Desarrollador 👋</h2>
                 <p className="text-lg md:text-xl mb-8 leading-relaxed font-medium text-[var(--c-text-muted)]">
@@ -487,7 +580,7 @@ export function Landing() {
                 <div className="flex flex-wrap items-center justify-center md:justify-start gap-4">
                   <Badge icon={<Code className="w-4 h-4"/>} text="Desarrollador de Software" />
                   <Badge icon={<AudioLines className="w-4 h-4" />} text="Amante de la Música" />
-                  <Badge icon={<FishSymbol className="w-4 h-4"/>} text="Pasionado por la Tecnología" />
+                  <Badge icon={<FishSymbol className="w-4 h-4"/>} text="Apasionado por la Tecnología" />
                 </div>
               </div>
             </div>
@@ -504,14 +597,19 @@ export function Landing() {
         "border-[var(--c-border)] text-[var(--c-text-muted)] bg-[var(--c-bg)]"
       )}>
         <div className="max-w-7xl mx-auto px-6 flex flex-col items-center">
-          <div className="flex items-center gap-2 mb-6 group cursor-pointer text-[var(--c-text)] hover:text-[var(--c-primary)] transition-colors">
-            <Activity className="w-6 h-6" />
+          <a
+            href="/"
+            onClick={e => { e.preventDefault(); scrollTo('hero'); }}
+            aria-label="MixxMatch, volver al principio"
+            className="flex items-center gap-2 mb-6 rounded-xl text-[var(--c-text)] hover:text-[var(--c-primary)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)]"
+          >
+            <Activity className="w-6 h-6" aria-hidden="true" />
             <span className="font-extrabold text-xl tracking-tight text-current">MixxMatch</span>
-          </div>
+          </a>
           <p className="text-base font-medium max-w-sm text-[var(--c-text)]">
             Diseñado con corazón para la comunidad amante del buen sonido.
           </p>
-          <p className="text-sm mt-6 opacity-60">
+          <p className="text-sm mt-6">
             © {new Date().getFullYear()} MixxMatch. Todos los derechos reservados.
           </p>
         </div>
@@ -527,7 +625,8 @@ export function Landing() {
 // Link del menú superior que baja hasta una sección
 function NavLink({ label, onClick }: { label: string, onClick: () => void }) {
   return (
-    <button 
+    <button
+      type="button"
       onClick={onClick}
       className="text-[15px] font-bold transition-all duration-200 hover:-translate-y-0.5 text-[var(--c-text-muted)] hover:text-[var(--c-primary)]"
     >
@@ -573,7 +672,7 @@ function ComparisonItem({ text, active, highlight = false }: { text: string, act
           ? (highlight 
               ? "bg-[var(--c-card-bg)] shadow-sm text-[var(--c-primary)]" 
               : "bg-[var(--c-bg)] text-[var(--c-text-muted)] border border-[var(--c-border)]")
-          : "bg-red-50 text-red-500"
+          : "bg-red-50 dark:bg-red-500/10 text-red-500 dark:text-red-400"
       )}>
         {active ? <Check className="w-3.5 h-3.5" strokeWidth={3} /> : <X className="w-3.5 h-3.5" strokeWidth={3} />}
       </div>
@@ -581,7 +680,7 @@ function ComparisonItem({ text, active, highlight = false }: { text: string, act
         "text-base md:text-lg font-semibold",
         active 
           ? (highlight ? "text-[var(--c-text)]" : "text-[var(--c-text-muted)]")
-          : "text-[var(--c-text-muted)] line-through opacity-50"
+          : "text-[var(--c-text-muted)] line-through"
       )}>
         {text}
       </span>

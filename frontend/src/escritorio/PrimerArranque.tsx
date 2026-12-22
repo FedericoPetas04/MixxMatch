@@ -5,6 +5,7 @@
 //  2. Tu auricular: se busca en el catálogo.
 //  3. Tu perfil: el oficial del auricular o, si no tiene, un AutoEQ hacia la curva de su forma.
 //     Se aplica a todo el sistema y queda guardado en la app.
+// El auricular elegido queda en la cadena de este equipo (services/cadenaLocal.ts).
 // Se puede omitir en cualquier momento y volver a ver desde Configuración › General. Qué proponer
 // lo decide primerArranque.ts.
 // =========================================================================
@@ -19,6 +20,7 @@ import { puenteEscritorio, type EstadoAppEscritorio } from '../plataforma/plataf
 import { useEstadoApp } from '../plataforma/useEstadoApp';
 import { catalogService, type CatalogItem } from '../services/catalogService';
 import { peqService, type PEQBand } from '../services/peqService';
+import { guardarCadenaLocal } from '../services/cadenaLocal';
 import { calcularAutoEq } from '../app/pages/dashboard/autoeq';
 import { enGrilla, targetPorDefecto, useCurvaTarget, useMediciones, useTargets } from '../app/pages/dashboard/curvas';
 import { textoExportacion } from '../app/pages/dashboard/peq';
@@ -28,7 +30,7 @@ import { apoListo, buscarAuriculares, nombreDelPerfil, perfilOficialPreferido, p
 const DynamicPEQGraph = lazy(() => import('../app/pages/dashboard/PeqComponents').then(m => ({ default: m.DynamicPEQGraph })));
 
 const CLASE_TARJETA = 'p-6 @3xl:p-8 rounded-[2.5rem] bg-[var(--c-card-bg)] border border-[var(--c-border)] shadow-sm space-y-6';
-const CLASE_BOTON = 'px-5 py-2.5 rounded-xl text-xs font-extrabold bg-[var(--c-primary)] text-white shadow-md hover:opacity-90 transition-opacity disabled:opacity-50 inline-flex items-center justify-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--c-bg)]';
+const CLASE_BOTON = 'px-5 py-2.5 rounded-xl text-xs font-extrabold bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-md hover:opacity-90 transition-opacity disabled:opacity-50 inline-flex items-center justify-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--c-bg)]';
 const CLASE_BOTON_SUAVE = 'px-4 py-2.5 rounded-xl text-xs font-extrabold border border-[var(--c-border)] bg-[var(--c-bg)] text-[var(--c-text)] hover:border-[var(--c-primary)] transition-colors disabled:opacity-50 inline-flex items-center justify-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)]';
 const CLASE_INSIGNIA = 'text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border whitespace-nowrap';
 
@@ -330,7 +332,7 @@ export function PrimerArranque() {
               aria-current={i === paso ? 'step' : undefined}
               className={cn(
                 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border',
-                i === paso ? 'bg-[var(--c-primary)] text-white border-[var(--c-primary)] shadow-md'
+                i === paso ? 'bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] border-[var(--c-primary-solid)] shadow-md'
                   : i < paso ? 'bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] border-transparent'
                   : 'bg-[var(--c-card-bg)] text-[var(--c-text-muted)] border-[var(--c-border)]'
               )}
@@ -345,7 +347,7 @@ export function PrimerArranque() {
         ) : paso === 0 ? (
           <PasoApo estado={estado} onSeguir={() => setPaso(1)} />
         ) : paso === 1 || !auricular ? (
-          <PasoAuricular elegido={auricular} onElegir={h => { setAuricular(h); setPaso(2); }} onVolver={() => setPaso(0)} />
+          <PasoAuricular elegido={auricular} onElegir={h => { setAuricular(h); guardarCadenaLocal({ hpId: h.id }); setPaso(2); }} onVolver={() => setPaso(0)} />
         ) : (
           <PasoPerfil auricular={auricular} estado={estado} onListo={() => { terminar('/dashboard?tab=inicio'); }} onVolver={() => setPaso(1)} />
         )}

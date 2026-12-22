@@ -2,6 +2,8 @@
 // MIXXMATCH FRONTEND - CÁLCULO DE SINERGIA
 // Funciones puras que evalúan una cadena fuente (+ amplificador) → auricular: volumen máximo
 // alcanzable, margen, relación de impedancias, ruido audible y un resumen en una frase.
+// Un auricular con DAC integrado (USB o inalámbrico) trae su propio amplificador: no hay cadena
+// que evaluar y suena sin fuente aparte, salvo que se use por cable con una fuente (porCable).
 // =========================================================================
 
 import { potenciaEnCarga, SENSIBILIDAD_DUDOSA, type CatalogItem } from '../../../services/catalogService';
@@ -30,6 +32,8 @@ export interface OpcionesSinergia {
   // Amplificador separado entre el DAC y el auricular: la potencia, la impedancia de salida
   // y el ruido salen del último eslabón (el amplificador), no del DAC
   amplificador?: CatalogItem | null;
+  // Un auricular con DAC integrado usado por cable con una fuente aparte: se calcula como uno común
+  porCable?: boolean;
 }
 
 // Todo lo que devuelve el cálculo
@@ -39,7 +43,7 @@ export interface ResultadoSinergia {
   maxMw: number | null;
   nivel: 'sin_datos' | 'insuficiente' | 'aceptable' | 'ideal' | 'sobrada';
   // Por qué no se pudo calcular (solo cuando nivel === 'sin_datos')
-  motivo?: 'energizador' | 'sin_sensibilidad' | 'sin_potencia';
+  motivo?: 'energizador' | 'sin_sensibilidad' | 'sin_potencia' | 'dac_integrado';
   // La sensibilidad del fabricante es ambigua (sin unidad declarada o sin documento): el resultado puede variar ±10-15 dB
   sensibilidadDudosa?: boolean;
   // Z del auricular / Z de salida de la fuente (null si la fuente no publica su impedancia de salida)
@@ -65,6 +69,13 @@ const numero = (v: unknown): number | null => {
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 };
+
+// Diagnóstico de un auricular con DAC y amplificador propios (con o sin una fuente elegida en la cadena)
+export function mensajeDacIntegrado(conFuente: boolean): string {
+  return conFuente
+    ? 'Tiene su propio DAC y amplificador: suena conectado directo a la PC o al teléfono, así que la fuente de la cadena no se usa con este auricular.'
+    : 'Tiene su propio DAC y amplificador: suena conectado directo a la PC o al teléfono, sin fuente aparte.';
+}
 
 // Relación entre la impedancia del auricular y la de salida de la fuente
 function evaluarImpedancia(hp: CatalogItem, src: CatalogItem) {
@@ -99,12 +110,21 @@ export function estimarHiss(hp: CatalogItem, src: CatalogItem): { hissDb: number
  * de impedancias (regla de 1/8), el ruido de fondo y el margen de volumen.
  * Usa la sensibilidad normalizada a dB SPL/mW.
  */
-export function calcularSinergia(hp: CatalogItem, fuente: CatalogItem, opciones: OpcionesSinergia = {}): ResultadoSinergia {
+export function calcularSinergia(hp: CatalogItem, fuente: CatalogItem | null, opciones: OpcionesSinergia = {}): ResultadoSinergia {
   const splObjetivo = opciones.splObjetivo ?? SPL_OBJETIVO_DB;
   const preampDb = Math.min(0, opciones.preampDb ?? 0);
   // La etapa analógica que ve el auricular: el amplificador si lo hay, si no la fuente
   const src = opciones.amplificador ?? fuente;
   const base = { splObjetivo, preampDb, etapa: (opciones.amplificador ? 'amplificador' : 'fuente') as ResultadoSinergia['etapa'] };
+
+  // Con DAC y amplificador propios, ninguna fuente lo alimenta (puede no haber fuente); por cable
+  // con una fuente aparte, se calcula como un auricular común
+  if (hp.dacIntegrado && !opciones.porCable) {
+    return { ...base, pct: 0, reqMw: 0, maxMw: null, nivel: 'sin_datos', motivo: 'dac_integrado', relacionImpedancia: null, impedanciaSalidaAlta: false };
+  }
+  if (!src) {
+    return { ...base, pct: 0, reqMw: 0, maxMw: null, nivel: 'sin_datos', motivo: 'sin_potencia', relacionImpedancia: null, impedanciaSalidaAlta: false };
+  }
   const sensibilidadDudosa = SENSIBILIDAD_DUDOSA.has(hp.sensitivityBasis || '');
   const impedancia = evaluarImpedancia(hp, src);
 
@@ -148,6 +168,7 @@ export function calcularSinergia(hp: CatalogItem, fuente: CatalogItem, opciones:
 
 // Texto corto para mostrar el diagnóstico de una cadena (barra lateral)
 export function resumirSinergia(r: ResultadoSinergia): { nivel: 'ok' | 'warning' | 'good'; mensaje: string } {
+  if (r.motivo === 'dac_integrado') return { nivel: 'good', mensaje: mensajeDacIntegrado(true) };
   if (r.nivel === 'sin_datos') {
     const mensaje = r.motivo === 'energizador'
       ? 'Auricular electrostático: necesita un energizador dedicado, no un amplificador común.'
@@ -166,7 +187,9 @@ export function resumirSinergia(r: ResultadoSinergia): { nivel: 'ok' | 'warning'
     r.hissAudible ? `Puede oírse ruido de fondo (≈ ${r.hissDb?.toFixed(0)} dB SPL) en silencio.` : '',
     r.volumenIncomodo ? 'Sobra tanta potencia que el volumen útil queda al principio de la perilla: usá la ganancia baja.' : ''
   ].filter(Boolean).join(' ');
-  const sufijo = avisos ? ` ${avisos}` : '';
+  // El preamp del EQ activo es parte de por qué la potencia alcanza o no: se dice que está contado
+  const conEq = r.preampDb < 0 ? ` Cuenta el preamp de tu EQ activo (${r.preampDb.toFixed(1)} dB).` : '';
+  const sufijo = `${avisos ? ` ${avisos}` : ''}${conEq}`;
 
   if (r.nivel === 'insuficiente') {
     return { nivel: 'warning', mensaje: `⚠️ Cuello de botella: ${r.etapa === 'amplificador' ? 'el amplificador' : 'la fuente'} no llega a ${r.splObjetivo} dB SPL limpios con este auricular.${sufijo}` };
@@ -180,7 +203,7 @@ export function resumirSinergia(r: ResultadoSinergia): { nivel: 'ok' | 'warning'
   return {
     nivel: 'good',
     mensaje: r.relacionImpedancia === null
-      ? '✨ Potencia suficiente con margen dinámico (la fuente no publica su impedancia de salida).'
-      : '✨ Potencia suficiente con margen dinámico e impedancia de salida adecuada.'
+      ? `✨ Potencia suficiente con margen dinámico (la fuente no publica su impedancia de salida).${conEq}`
+      : `✨ Potencia suficiente con margen dinámico e impedancia de salida adecuada.${conEq}`
   };
 }

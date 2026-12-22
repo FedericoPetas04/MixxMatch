@@ -56,7 +56,16 @@ const validarNombre = (valor, campo, max = 100) => {
 const validarBooleanoOpcional = (valor, campo) =>
     valor === undefined || typeof valor === 'boolean' ? null : `"${campo}" debe ser true o false.`;
 
+// Fuente de un setup: obligatoria salvo que el auricular tenga DAC integrado (migración 008).
+// Sin fuente tampoco puede haber amplificador aparte.
+const validarFuenteDelSetup = ({ dacIntegrado, sourceId, ampId }) => {
+    if (!sourceId && !dacIntegrado) return 'Elegí una fuente (DAC, DAC/Amp o DAP): este auricular no tiene DAC propio.';
+    if (!sourceId && ampId) return 'Sin fuente no puede haber un amplificador aparte: el auricular ya trae el suyo.';
+    return null;
+};
+
 module.exports = {
+    validarFuenteDelSetup,
     validarEmail,
     validarUsername,
     validarPassword,

@@ -1,7 +1,7 @@
 // =========================================================================
 // MIXXMATCH FRONTEND - CONFIGURACIÓN DE VITE
-// Plugins de React y Tailwind, alias "@" → src/, resolución de los assets "figma:asset/…" y
-// dependencias que se preparan al arrancar el servidor de desarrollo.
+// Plugins de React y Tailwind, alias "@" → src/ y dependencias que se preparan al arrancar el
+// servidor de desarrollo.
 // El modo "escritorio" (npm run build:escritorio) usa esta misma configuración y además deja
 // config-escritorio.json junto al build, con la URL de la API para la app de escritorio.
 // =========================================================================
@@ -11,19 +11,6 @@ import path from 'node:path';
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 
-
-// Resuelve los imports "figma:asset/archivo" a src/assets/archivo
-function figmaAssetResolver() {
-  return {
-    name: 'figma-asset-resolver',
-    resolveId(id: any) {
-      if (id.startsWith('figma:asset/')) {
-        const filename = id.replace('figma:asset/', '')
-        return path.resolve(__dirname, 'src/assets', filename)
-      }
-    },
-  }
-}
 
 // En el build de escritorio, escribe config-escritorio.json con la URL de la API (VITE_API_URL):
 // la app la lee para permitir en su política de seguridad solo las conexiones a esa API
@@ -42,22 +29,36 @@ function configEscritorio(mode: string) {
 
 export default defineConfig(({ mode }) => ({
   plugins: [
-    figmaAssetResolver(),
-    // The React and Tailwind plugins are both required for Make, even if
-    // Tailwind is not being actively used – do not remove them
     react(),
     tailwindcss(),
     configEscritorio(mode),
   ],
   resolve: {
     alias: {
-      // Alias @ to the src directory
+      // "@/…" apunta a src/
       '@': path.resolve(__dirname, './src'),
     },
   },
 
-  // File types to support raw imports. Never add .css, .tsx, or .ts files to this.
-  assetsInclude: ['**/*.svg', '**/*.csv'],
+  // Las librerías base van en archivos aparte: cambian poco entre versiones y el navegador las
+  // conserva en su caché aunque cambie el código de la app
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router'],
+          motion: ['motion'],
+        },
+      },
+    },
+  },
+
+  // Lo que escribe Playwright mientras corren los tests (trazas en HTML) no recarga la página
+  server: {
+    watch: {
+      ignored: ['**/e2e/.resultados/**'],
+    },
+  },
 
   // En desarrollo, cmdk (paleta de comandos) se prepara al arrancar: como se carga recién al abrir
   // la paleta, Vite lo descubriría tarde y recargaría la página

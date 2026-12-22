@@ -79,6 +79,7 @@ const REGLAS_AURICULAR = {
     driver_type: { enum: ENUMS.driver_type },
     sound_signature: { enum: ENUMS.sound_signature },
     needs_energizer: { tipo: 'booleano' },
+    dac_integrado: { tipo: 'booleano' },
     source_url: { tipo: 'texto', max: 2000 }
 };
 

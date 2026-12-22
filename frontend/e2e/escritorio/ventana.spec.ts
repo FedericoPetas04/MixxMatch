@@ -9,10 +9,10 @@ import { test, expect, _electron, type ElectronApplication } from '@playwright/t
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { RAIZ, entornoConLibrerias, fijarTamano } from '../apoyo';
+import { RAIZ, entornoConLibrerias, fijarTamano, rutaDeElectron } from '../apoyo';
 
 const CARPETA_APP = path.join(RAIZ, 'escritorio');
-const ELECTRON = path.join(CARPETA_APP, 'node_modules', 'electron', 'dist', process.platform === 'win32' ? 'electron.exe' : 'electron');
+const ELECTRON = rutaDeElectron();
 // El gestor de ventanas puede correr la ventana unos píxeles (bordes, barra del sistema)
 const MARGEN = 60;
 

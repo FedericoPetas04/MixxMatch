@@ -65,8 +65,8 @@ export function Restablecer() {
         className="w-full max-w-md p-8 md:p-10 rounded-[2.5rem] bg-[var(--c-card-bg)] border border-[var(--c-border)] shadow-2xl relative z-10 space-y-8"
       >
         <div className="text-center space-y-3">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-linear-to-br from-[var(--c-secondary)] to-[var(--c-primary)] shadow-[var(--c-shadow)] mb-2">
-            <Activity className="w-8 h-8 text-white" />
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-linear-to-br from-[var(--c-secondary-solid)] to-[var(--c-primary-solid)] shadow-[var(--c-shadow)] mb-2">
+            <Activity className="w-8 h-8 text-[var(--c-on-primary)]" />
           </div>
           <h1 className="text-3xl font-black tracking-tight">Contraseña nueva</h1>
           <p className="text-xs font-semibold text-[var(--c-text-muted)] max-w-xs mx-auto leading-relaxed">
@@ -84,7 +84,7 @@ export function Restablecer() {
             </div>
             <Link
               to="/auth"
-              className="w-full py-4 rounded-2xl font-extrabold text-sm text-white bg-linear-to-r from-[var(--c-secondary)] to-[var(--c-primary)] shadow-[var(--c-shadow)] hover:scale-[1.02] transition-all flex items-center justify-center gap-2"
+              className="w-full py-4 rounded-2xl font-extrabold text-sm text-[var(--c-on-primary)] bg-linear-to-r from-[var(--c-secondary-solid)] to-[var(--c-primary-solid)] shadow-[var(--c-shadow)] hover:scale-[1.02] transition-all flex items-center justify-center gap-2"
             >
               Ir a iniciar sesión <ArrowRight className="w-4 h-4" />
             </Link>
@@ -136,7 +136,7 @@ export function Restablecer() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-4 rounded-2xl font-extrabold text-sm text-white bg-linear-to-r from-[var(--c-secondary)] to-[var(--c-primary)] shadow-[var(--c-shadow)] hover:scale-[1.02] active:scale-100 transition-all flex items-center justify-center gap-2 mt-6 disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
+              className="w-full py-4 rounded-2xl font-extrabold text-sm text-[var(--c-on-primary)] bg-linear-to-r from-[var(--c-secondary-solid)] to-[var(--c-primary-solid)] shadow-[var(--c-shadow)] hover:scale-[1.02] active:scale-100 transition-all flex items-center justify-center gap-2 mt-6 disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
             >
               {isLoading ? <><Loader2 className="w-4 h-4 animate-spin" /> Guardando...</> : <>Guardar contraseña <ArrowRight className="w-4 h-4" /></>}
             </button>

@@ -12,10 +12,10 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { RAIZ, entornoConLibrerias, leerUsuario } from '../apoyo';
+import { RAIZ, entornoConLibrerias, leerUsuario, rutaDeElectron } from '../apoyo';
 
 const CARPETA_APP = path.join(RAIZ, 'escritorio');
-const ELECTRON = path.join(CARPETA_APP, 'node_modules', 'electron', 'dist', process.platform === 'win32' ? 'electron.exe' : 'electron');
+const ELECTRON = rutaDeElectron();
 const SIN_SANDBOX = process.platform === 'linux' ? ['--no-sandbox'] : [];
 
 const AURICULARES = { id: '{0.0.0.00000000}.{auriculares-prueba}', nombre: 'Auriculares de prueba (USB)', factorForma: 3, apo: true };

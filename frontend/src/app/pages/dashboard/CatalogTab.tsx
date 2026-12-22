@@ -8,7 +8,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
-import { Headphones, Search, Plus, CheckCircle2, Zap, Loader2, LineChart, AlertTriangle, Info, Scale, SlidersHorizontal, PackagePlus, Pencil, Trash2, UserRound } from 'lucide-react';
+import { Headphones, Search, Plus, CheckCircle2, Zap, Loader2, LineChart, AlertTriangle, Info, Scale, SlidersHorizontal, PackagePlus, Pencil, Trash2, UserRound, Cpu } from 'lucide-react';
 import {
   catalogService,
   potenciaEnCarga,
@@ -166,7 +166,7 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory, onC
     <div className="space-y-8">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-[var(--c-text)] mb-1">Catálogo de Equipos</h1>
+          <h1 className="text-2xl md:text-3xl font-extrabold text-[var(--c-text)] mb-1">Catálogo de equipos</h1>
           <p className="text-[var(--c-text-muted)] text-sm">
             {publicos.filter(c => c.type === 'headphone').length} auriculares y {publicos.filter(c => c.type === 'source').length} fuentes con specs del fabricante y mediciones independientes
             {cantidadPropios > 0 ? `, más ${cantidadPropios} ${cantidadPropios === 1 ? 'equipo propio' : 'equipos propios'}` : ''}.
@@ -180,7 +180,7 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory, onC
                 key={valor}
                 onClick={() => { setFilterType(valor); setMarca(''); if (valor === 'source') { setFilterForma(''); setFirma(''); setSoloMedidos(false); setSoloConPerfil(false); } if (valor === 'headphone') { setTipoFuente(''); setFormaFuente(''); } }}
                 aria-pressed={filterType === valor}
-                className={cn("px-3 py-1.5 rounded-xl transition-all", filterType === valor && "bg-[var(--c-primary)] text-white shadow-sm")}
+                className={cn("px-3 py-1.5 rounded-xl transition-all", filterType === valor && "bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-sm")}
               >
                 {etiqueta}
               </button>
@@ -228,7 +228,7 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory, onC
             <button
               onClick={onCargarPropio}
               title="Para equipos que no están en el catálogo"
-              className="flex items-center gap-2 py-2.5 px-3 rounded-2xl text-xs font-bold bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] hover:bg-[var(--c-primary)] hover:text-white transition-all shadow-sm"
+              className="flex items-center gap-2 py-2.5 px-3 rounded-2xl text-xs font-bold bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] hover:bg-[var(--c-primary-solid)] hover:text-[var(--c-on-primary)] transition-all shadow-sm"
             >
               <PackagePlus className="w-4 h-4" /> Cargar equipo propio
             </button>
@@ -303,7 +303,7 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory, onC
             Mostrando {Math.min(visibles, filtered.length)} de {filtered.length} equipos
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 min-[1400px]:grid-cols-3 gap-6">
             {filtered.slice(0, visibles).map(item => {
               const inInventory = inventory.includes(item.id);
               const isHp = item.type === 'headphone';
@@ -316,6 +316,7 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory, onC
               return (
                 <div
                   key={item.id}
+                  data-testid="tarjeta-equipo"
                   className="rounded-[2rem] bg-[var(--c-card-bg)] border border-[var(--c-border)] p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-5"
                 >
                   <div className="space-y-4">
@@ -337,8 +338,13 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory, onC
                           <UserRound className="w-3 h-3" /> Propio
                         </span>
                       )}
+                      {isHp && item.dacIntegrado && (
+                        <span title="Trae su propio DAC y amplificador: suena conectado directo a la PC o al teléfono" data-testid="pastilla-dac-integrado" className="px-2.5 py-1 rounded-full text-[10px] font-black bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] border border-[var(--c-primary)] shrink-0 flex items-center gap-1">
+                          <Cpu className="w-3 h-3" /> DAC
+                        </span>
+                      )}
                       {isHp && item.hasMeasurement && (
-                        <span title="Tiene medición de respuesta en frecuencia" className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0 flex items-center gap-1">
+                        <span title="Tiene medición de respuesta en frecuencia" className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 shrink-0 flex items-center gap-1">
                           <LineChart className="w-3 h-3" /> FR
                         </span>
                       )}
@@ -360,7 +366,7 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory, onC
                           {item.needsEnergizer ? (
                             <p className="font-black text-[var(--c-text)]">por 100 V</p>
                           ) : (
-                            <p className={cn("font-black flex items-center justify-center gap-1", sensDudosa ? 'text-amber-600' : 'text-[var(--c-text)]')}>
+                            <p className={cn("font-black flex items-center justify-center gap-1", sensDudosa ? 'text-amber-600 dark:text-amber-400' : 'text-[var(--c-text)]')}>
                               {item.sensitivity ?? 's/d'}{item.sensitivity !== null && item.sensitivity !== undefined && ' dB/mW'}
                               {sensDudosa && <AlertTriangle className="w-3 h-3" />}
                             </p>
@@ -375,7 +381,7 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory, onC
                       <div className="grid grid-cols-3 gap-2 p-3 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] text-center text-xs">
                         <div className="col-span-2">
                           <p className="text-[10px] text-[var(--c-text-muted)] font-bold">Potencia</p>
-                          <p className="font-black text-emerald-600 truncate" title={item.power}>{item.power}</p>
+                          <p className="font-black text-emerald-600 dark:text-emerald-400 truncate" title={item.power}>{item.power}</p>
                         </div>
                         <div title="Impedancia de salida: conviene que sea al menos 8 veces menor que la del auricular">
                           <p className="text-[10px] text-[var(--c-text-muted)] font-bold">Z salida</p>
@@ -416,7 +422,7 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory, onC
                         </button>
                         <button
                           onClick={() => onBorrarPropio(item)}
-                          className="flex-1 py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 bg-[var(--c-bg)] border border-[var(--c-border)] text-rose-600 hover:border-rose-400 transition-colors"
+                          className="flex-1 py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 bg-[var(--c-bg)] border border-[var(--c-border)] text-rose-600 dark:text-rose-400 hover:border-rose-400 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" /> Borrar
                         </button>
@@ -428,10 +434,10 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory, onC
                         "w-full py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all text-xs",
                         inInventory
                           ? "bg-[var(--c-bg)] text-[var(--c-text-muted)] border border-[var(--c-border)]"
-                          : "bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] hover:bg-[var(--c-primary)] hover:text-white"
+                          : "bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] hover:bg-[var(--c-primary-solid)] hover:text-[var(--c-on-primary)]"
                       )}
                     >
-                      {inInventory ? <><CheckCircle2 className="w-4 h-4 text-emerald-500"/> En mi Inventario</> : <><Plus className="w-4 h-4"/> Añadir al Inventario</>}
+                      {inInventory ? <><CheckCircle2 className="w-4 h-4 text-emerald-500"/> En mi inventario</> : <><Plus className="w-4 h-4"/> Agregar al inventario</>}
                     </button>
                   </div>
                 </div>
@@ -460,7 +466,7 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory, onC
             <button
               onClick={() => setComparando(true)}
               disabled={itemsAComparar.length < 2}
-              className="px-4 py-1.5 rounded-full text-white bg-linear-to-r from-[var(--c-secondary)] to-[var(--c-primary)] disabled:opacity-40"
+              className="px-4 py-1.5 rounded-full text-[var(--c-on-primary)] bg-linear-to-r from-[var(--c-secondary-solid)] to-[var(--c-primary-solid)] disabled:opacity-40"
             >
               Comparar
             </button>
@@ -481,9 +487,11 @@ export function CatalogTab({ catalog, isLoading, inventory, toggleInventory, onC
           {fuentesDatos.map(f => (
             <p key={f.id} className="text-[11px] text-[var(--c-text-muted)]">
               {f.atribucion}{' '}
-              <a href={f.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-[var(--c-primary)]">
-                {f.licencia}
-              </a>
+              {f.url ? (
+                <a href={f.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-[var(--c-primary)]">
+                  {f.licencia}
+                </a>
+              ) : f.licencia}
             </p>
           ))}
         </footer>

@@ -2,12 +2,32 @@
 // MIXXMATCH E2E - DASHBOARD CON SESIÓN
 // Catálogo, Ajustar sonido y exportación (también .mixxeq y "Abrir en la app"), archivos de EQ
 // arrastrados a la ventana, links viejos, equipos propios y setups, pestañas, menú del usuario y
-// panel del celular con teclado, con la sesión del usuario de prueba guardada en global-setup.
+// panel del celular con teclado, diálogos, títulos de la pestaña, Fuentes Hi-Res, la cadena guardada
+// al entrar directo a una vista y el arranque de un usuario nuevo (guía, cadena y nombre del setup),
+// con la sesión del usuario de prueba guardada en global-setup.
 // =========================================================================
 
-import { test, expect } from '@playwright/test';
+import { test, expect, type Browser } from '@playwright/test';
 import fs from 'node:fs';
-import { leerUsuario } from '../apoyo';
+import { API, PASSWORD_PRUEBA, WEB, api, cerrarBase, crearUsuarioPrueba, leerUsuario } from '../apoyo';
+
+test.afterAll(async () => { await cerrarBase(); });
+
+// Navegador con la sesión de un usuario recién creado: sin inventario, setups ni perfiles
+async function sesionDeUsuarioNuevo(browser: Browser) {
+  const { email } = await crearUsuarioPrueba('n');
+  const login = await api('/usuarios/login', { method: 'POST', body: { email, password: PASSWORD_PRUEBA } });
+  expect(login.status).toBe(200);
+  const contexto = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    locale: 'es-AR',
+    storageState: {
+      cookies: [],
+      origins: [{ origin: WEB, localStorage: [{ name: 'token', value: login.data.token }, { name: 'usuario', value: JSON.stringify(login.data.usuario) }] }]
+    }
+  });
+  return { contexto, page: await contexto.newPage(), token: login.data.token as string, usuarioId: String(login.data.usuario.id) };
+}
 
 test('el catálogo carga y el buscador filtra', async ({ page }) => {
   await page.goto('/dashboard?tab=catalog');
@@ -109,6 +129,45 @@ test('el Panel DAC de la web muestra lo que ve el navegador, sin controles simul
 test('los links viejos de Curvas llevan a Comparar curvas', async ({ page }) => {
   await page.goto('/dashboard?tab=curves');
   await expect(page.getByRole('tablist', { name: 'Ajustar sonido' }).getByRole('tab', { selected: true })).toContainText('Comparar');
+});
+
+test('entrando directo a cada vista manda la cadena guardada, y la barra cuenta el EQ activo igual que Sinergia', async ({ browser }) => {
+  const { contexto, page, token, usuarioId } = await sesionDeUsuarioNuevo(browser);
+  // Un auricular que no es el primero del catálogo, con una fuente que alcanza justo sin EQ
+  const { headphones } = (await api<{ headphones: { id: string; brand: string; model: string }[] }>('/headphones')).data;
+  const { sources } = (await api<{ sources: { id: string; brand: string; model: string }[] }>('/sources')).data;
+  const hp = headphones.find(h => `${h.brand} ${h.model}` === 'Sennheiser HD 600')!;
+  const src = sources.find(s => `${s.brand} ${s.model}` === 'FiiO K7')!;
+  const crear = (ruta: string, body: unknown) => api(`/usuarios/${usuarioId}/${ruta}`, { method: 'POST', token, body });
+  const graves = (gain: number) => [{ band: 1, type: 'LowShelf', frequency: 105, gain, q_factor: 0.71 }];
+  expect((await crear('setups', { headphone_id: hp.id, source_id: src.id, setup_name: 'Mi escritorio', is_active: true })).status).toBe(201);
+  expect((await crear('custom-configs', { headphone_id: hp.id, config_name: 'Graves suaves', peq_settings: graves(3), is_active: true })).status).toBe(201);
+  expect((await crear('custom-configs', { headphone_id: hp.id, config_name: 'Graves fuertes', peq_settings: graves(9), is_active: false })).status).toBe(201);
+
+  try {
+    // Al abrir (o recargar) Comparar curvas y Probá antes, el auricular es el de la cadena
+    await page.goto('/dashboard?tab=ajustar&vista=comparar');
+    await expect(page.getByLabel('Auricular A')).toHaveValue(hp.id);
+    // Elegido otro a mano, queda ese
+    await page.getByLabel('Auricular A').selectOption({ label: 'A: HiFiMAN Sundara' });
+    await expect(page.getByLabel('Auricular A').locator('option:checked')).toHaveText('A: HiFiMAN Sundara');
+    await page.goto('/dashboard?tab=ajustar&vista=probar');
+    await expect(page.getByLabel('El auricular que tenés')).toHaveValue(hp.id);
+
+    // La barra lateral cuenta el EQ activo, y se entera sola cuando se aplica otro
+    await page.goto('/dashboard?tab=ajustar&vista=ecualizar');
+    const barra = page.getByRole('complementary');
+    await expect(barra).toContainText('Potencia suficiente');
+    await expect(barra).toContainText('preamp de tu EQ activo (-3.0 dB)');
+    await page.getByRole('button', { name: 'Aplicar', exact: true }).click();
+    await expect(barra).toContainText('Cuello de botella');
+    await expect(barra).toContainText('preamp de tu EQ activo (-9.0 dB)');
+    await page.getByRole('tab', { name: 'Sinergia' }).click();
+    await expect(page.getByText('Insuficiente: le falta voltaje')).toBeVisible();
+    await expect(page.getByText('Incluir mi EQ activo "Graves fuertes" (preamp -9.0 dB)')).toBeVisible();
+  } finally {
+    await contexto.close();
+  }
 });
 
 test('si una sección no se puede descargar, se avisa y el resto sigue andando', async ({ page }) => {
@@ -303,15 +362,15 @@ test('sin conexión la web muestra la copia guardada y avisa de cuándo es; guar
   await page.goto('/dashboard?tab=catalog&buscar=Sennheiser');
   await expect(page.getByText(/Sennheiser HD/).first()).toBeVisible();
 
-  await page.route('http://localhost:3000/**', ruta => ruta.abort('connectionrefused'));
+  await page.route(`${API}/**`, ruta => ruta.abort('connectionrefused'));
   await page.reload();
   await expect(page.getByText(/Sennheiser HD/).first()).toBeVisible();
   await expect(page.getByText(/Sin conexión con el servidor: se muestran los datos guardados el/)).toBeVisible();
   // Agregar al inventario necesita el servidor
-  await page.getByRole('button', { name: 'Añadir al Inventario' }).first().click();
+  await page.getByRole('button', { name: 'Agregar al inventario' }).first().click();
   await expect(page.getByText('Sin conexión con el servidor de MixxMatch: no se pudo guardar.')).toBeVisible();
 
-  await page.unroute('http://localhost:3000/**');
+  await page.unroute(`${API}/**`);
   await page.reload();
   await expect(page.getByText(/Sennheiser HD/).first()).toBeVisible();
 });
@@ -340,15 +399,29 @@ test('pestañas y menú del usuario se manejan con teclado', async ({ page }) =>
   await botonUsuario.focus();
   await page.keyboard.press('Enter');
   const menu = page.getByRole('menu', { name: 'Cuenta' });
-  await expect(menu.getByRole('menuitem', { name: 'Mi Cuenta' })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: 'Mi cuenta' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(menu.getByRole('menuitem', { name: 'Configuración' })).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
-  await expect(menu.getByRole('menuitem', { name: 'Cerrar Sesión' })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: 'Cerrar sesión' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
   await expect(page.getByRole('button', { expanded: false }).filter({ hasText: leerUsuario().username })).toBeFocused();
+});
+
+test('con teclado, el primer Tab ofrece saltar al contenido de la sección', async ({ page }) => {
+  await page.goto('/dashboard?tab=catalog');
+  await expect(page.getByLabel('Buscar en el catálogo')).toBeVisible();
+  await page.keyboard.press('Tab');
+  const saltar = page.getByRole('link', { name: 'Saltar al contenido' });
+  await expect(saltar).toBeFocused();
+  await expect(saltar).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#contenido')).toBeFocused();
+  // El Tab siguiente ya queda dentro de la sección, sin pasar por la barra lateral ni las pestañas
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => Boolean(document.activeElement?.closest('#contenido')))).toBe(true);
 });
 
 test('en el celular, "Mi cadena" guarda el foco adentro y se cierra con Escape', async ({ page }) => {
@@ -368,4 +441,214 @@ test('en el celular, "Mi cadena" guarda el foco adentro y se cierra con Escape',
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
   await expect(abrir).toBeFocused();
+});
+
+test('un auricular con DAC integrado (Redragon H510 Zeus-X por USB) arma la cadena y el setup sin fuente', async ({ page, request }) => {
+  const nombre = `USB E2E ${Date.now().toString(36)}`;
+  await page.goto('/dashboard?tab=catalog');
+  await page.getByLabel('Buscar en el catálogo').fill('Zeus-X');
+  const tarjeta = page.getByTestId('tarjeta-equipo').filter({ hasText: 'Redragon H510 Zeus-X' });
+  await expect(tarjeta.getByTestId('pastilla-dac-integrado')).toBeVisible();
+
+  // La ficha dice que trae DAC y amplificador, y lleva a la hoja del fabricante
+  await tarjeta.getByRole('button', { name: /Ver ficha/ }).click();
+  const ficha = page.getByRole('dialog', { name: /^Ficha de / });
+  await expect(ficha.getByText('Integrados (suena sin fuente aparte)')).toBeVisible();
+  await expect(ficha.getByRole('link', { name: /Documento del fabricante/ })).toHaveAttribute('href', /redragon/);
+  await ficha.getByRole('button', { name: 'Cerrar' }).click();
+
+  // Al agregarlo al inventario pasa a ser el auricular de la cadena: PC → auricular, sin fuente
+  await tarjeta.getByRole('button', { name: /Agregar al inventario/ }).click();
+  await expect(page.getByTestId('cadena-dac-integrado')).toBeVisible();
+  await expect(page.getByText('Tiene su propio DAC y amplificador: suena conectado directo a la PC o al teléfono, sin fuente aparte.')).toBeVisible();
+
+  // Sinergia no pide fuente ni muestra el medidor de potencia
+  await page.getByRole('tab', { name: 'Sinergia' }).click();
+  await expect(page.getByTestId('sinergia-dac-integrado')).toBeVisible();
+  await expect(page.getByText('DAC y amplificador integrados: no necesita fuente')).toBeVisible();
+  await expect(page.getByRole('meter')).toHaveCount(0);
+
+  // Un setup con nombre se guarda sin fuente y vuelve igual al recargar
+  await page.getByRole('button', { name: 'Gestionar setups' }).click();
+  const modal = page.getByRole('dialog', { name: 'Mis setups' });
+  await modal.getByLabel('Nombre del setup nuevo').fill(nombre);
+  await modal.getByRole('button', { name: 'Crear' }).click();
+  await expect(modal.getByText(nombre)).toBeVisible();
+  await modal.getByRole('button', { name: 'Cerrar' }).click();
+  await page.reload();
+  await expect(page.getByLabel('Setup activo')).toContainText(nombre);
+  await expect(page.getByTestId('cadena-dac-integrado')).toBeVisible();
+
+  // Su EQ paramétrico de OPRA (AutoEQ, medido por Filk) quedó como perfil oficial
+  const lista = await request.get(`${API}/headphones?form_factor=over_ear`);
+  const zeus = (await lista.json()).headphones.find((h: { brand: string; model: string }) => h.brand === 'Redragon' && h.model === 'H510 Zeus-X');
+  expect(zeus.dac_integrado).toBe(true);
+  const perfiles = await (await request.get(`${API}/headphones/${zeus.id}/dsp-profiles?oficial=true`)).json();
+  expect(perfiles.profiles.some((p: { measured_by?: string | null }) => /Filk/.test(p.measured_by || ''))).toBe(true);
+});
+
+test('un auricular inalámbrico con DAC integrado (Soundcore Space One) también se puede usar por cable con una fuente', async ({ page }) => {
+  await page.goto('/dashboard?tab=catalog');
+  await page.getByLabel('Buscar en el catálogo').fill('Space One');
+  const tarjeta = page.getByTestId('tarjeta-equipo').filter({ hasText: 'Anker Soundcore Space One' });
+  // Trae su DAC y, a diferencia del Zeus-X, tiene medición (oratory1990 y Rtings)
+  await expect(tarjeta.getByTestId('pastilla-dac-integrado')).toBeVisible();
+  await expect(tarjeta.getByTitle('Tiene medición de respuesta en frecuencia')).toBeVisible();
+  await tarjeta.getByRole('button', { name: /Agregar al inventario/ }).click();
+  await expect(page.getByTestId('cadena-dac-integrado')).toBeVisible();
+
+  // Por defecto suena solo; al elegir usarlo por cable aparecen la fuente, el medidor y el cálculo
+  await page.getByRole('tab', { name: 'Sinergia' }).click();
+  await expect(page.getByTestId('sinergia-dac-integrado')).toBeVisible();
+  await page.getByTestId('usar-fuente-aparte').check();
+  await expect(page.getByTestId('sinergia-dac-integrado')).toHaveCount(0);
+  await expect(page.getByLabel(/Amplificador \/ Fuente|Fuente \/ DAC/)).toBeVisible();
+  await expect(page.getByRole('meter')).toBeVisible();
+  await expect(page.getByTestId('cadena-por-cable')).toBeVisible();
+
+  // Volver a usarlo solo
+  await page.getByTestId('usar-fuente-aparte').uncheck();
+  await expect(page.getByTestId('sinergia-dac-integrado')).toBeVisible();
+  await expect(page.getByTestId('cadena-dac-integrado')).toBeVisible();
+});
+
+test('un usuario nuevo ve cómo empezar y, al cargar sus equipos, la cadena y el nombre del setup los siguen', async ({ browser }) => {
+  const { contexto, page } = await sesionDeUsuarioNuevo(browser);
+  try {
+    await page.goto('/dashboard?tab=ajustar&vista=ecualizar');
+    // Sin perfiles propios: cómo empezar, y un atajo a los oficiales
+    const sinPerfiles = page.getByTestId('sin-perfiles');
+    await expect(sinPerfiles).toBeVisible();
+    await sinPerfiles.getByRole('button', { name: 'Ver los oficiales' }).click();
+    await expect(page.getByRole('button', { name: /^Oficiales \(/ })).toHaveAttribute('aria-pressed', 'true');
+
+    // Inventario vacío con salida al catálogo; mientras tanto la cadena es de ejemplo
+    const vacio = page.getByTestId('inventario-vacio');
+    await expect(vacio).toBeVisible();
+    await expect(page.getByText('De ejemplo', { exact: true })).toBeVisible();
+    await vacio.getByRole('button', { name: 'Catálogo' }).click();
+    await expect(page.getByRole('tab', { name: 'Catálogo' })).toHaveAttribute('aria-selected', 'true');
+
+    // Un auricular y una fuente agregados pasan a la cadena y se guardan en un setup con su nombre
+    const buscador = page.getByLabel('Buscar en el catálogo');
+    const agregar = async (busqueda: string, nombre: string) => {
+      await buscador.fill(busqueda);
+      await page.getByTestId('tarjeta-equipo').filter({ hasText: nombre }).getByRole('button', { name: /Agregar al inventario/ }).click();
+      await expect(page.getByText(`«${nombre}» agregado al inventario`)).toBeVisible();
+    };
+    const items = page.getByTestId('item-inventario');
+    const setupActivo = page.getByLabel('Setup activo').locator('option:checked');
+    await agregar('HD 600', 'Sennheiser HD 600');
+    await agregar('Atom Amp 2', 'JDS Labs Atom Amp 2');
+    await expect(items).toHaveCount(2);
+    await expect(items.filter({ hasText: 'En la cadena' })).toHaveCount(2);
+    await expect(page.getByText('De ejemplo', { exact: true })).toHaveCount(0);
+    await expect(setupActivo).toHaveText('Sennheiser HD 600 + JDS Labs Atom Amp 2');
+
+    // Otra fuente entra a la cadena y el nombre automático del setup la sigue
+    await agregar('Magni+', 'Schiit Magni+');
+    await expect(setupActivo).toHaveText('Sennheiser HD 600 + Schiit Magni+');
+    // Un clic en la fuente anterior la vuelve a usar
+    await items.filter({ hasText: 'JDS Labs Atom Amp 2' }).click();
+    await expect(items.filter({ hasText: 'JDS Labs Atom Amp 2' })).toContainText('En la cadena');
+    await expect(setupActivo).toHaveText('Sennheiser HD 600 + JDS Labs Atom Amp 2');
+
+    // Cambiar la fuente en Sinergia avisa que la cadena no está guardada; Guardar la guarda
+    await page.getByRole('tab', { name: 'Sinergia' }).click();
+    const fuente = page.locator('#sinergia-src');
+    await fuente.selectOption((await fuente.locator('option', { hasText: 'Schiit Magni+' }).first().getAttribute('value'))!);
+    const aviso = page.getByRole('status').filter({ hasText: 'La cadena cambió y no está guardada en el setup.' });
+    await expect(aviso).toBeVisible();
+    await aviso.getByRole('button', { name: 'Guardar' }).click();
+    await expect(aviso).toHaveCount(0);
+    await expect(setupActivo).toHaveText('Sennheiser HD 600 + Schiit Magni+');
+
+    // Todo quedó en la cuenta
+    await page.reload();
+    await expect(items).toHaveCount(3);
+    await expect(setupActivo).toHaveText('Sennheiser HD 600 + Schiit Magni+');
+  } finally {
+    await contexto.close();
+  }
+});
+
+test('los diálogos tapan toda la ventana, guardan el foco y Escape cierra solo el de más arriba', async ({ page }) => {
+  const usuario = leerUsuario();
+  const fuentes = await api('/sources');
+  const nombre = `Diálogo E2E ${Date.now().toString(36)}`;
+  const creado = await api(`/usuarios/${usuario.id}/setups`, {
+    method: 'POST',
+    token: usuario.token,
+    body: { setup_name: nombre, headphone_id: usuario.headphoneId, source_id: (fuentes.data.sources ?? fuentes.data)[0].id, is_active: false }
+  });
+  expect(creado.status).toBe(201);
+  try {
+    await page.goto('/dashboard?tab=catalog');
+    const abrir = page.getByRole('button', { name: 'Gestionar setups' });
+    await abrir.click();
+    const modal = page.getByRole('dialog', { name: 'Mis setups' });
+    await expect(modal.getByText(nombre)).toBeVisible();
+    // El fondo oscuro cubre toda la ventana, sin franjas
+    const fondo = await modal.evaluate(d => { const r = d.parentElement!.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });
+    expect(fondo).toEqual([0, 0, 1440, 900]);
+    // Tab y Mayús+Tab no salen del diálogo
+    for (let i = 0; i < 15; i++) await page.keyboard.press('Tab');
+    expect(await modal.evaluate(d => d.contains(document.activeElement))).toBe(true);
+    for (let i = 0; i < 15; i++) await page.keyboard.press('Shift+Tab');
+    expect(await modal.evaluate(d => d.contains(document.activeElement))).toBe(true);
+
+    // Con la confirmación encima, Escape cierra solo la confirmación
+    const fila = modal.locator('div', { hasText: nombre }).filter({ has: page.getByRole('button', { name: 'Borrar' }) }).last();
+    await fila.getByRole('button', { name: 'Borrar' }).click();
+    const confirmacion = page.getByRole('alertdialog');
+    await expect(confirmacion).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(confirmacion).toHaveCount(0);
+    await expect(modal).toBeVisible();
+    // Otro Escape cierra el diálogo y el foco vuelve al botón que lo abrió
+    await page.keyboard.press('Escape');
+    await expect(modal).toHaveCount(0);
+    await expect(abrir).toBeFocused();
+
+    // Mi cuenta, abierta desde el menú del usuario, devuelve el foco al botón del menú
+    const menuUsuario = page.getByRole('button', { name: `Menú de ${usuario.username}` });
+    await menuUsuario.click();
+    await page.getByRole('menuitem', { name: 'Mi cuenta' }).click();
+    const cuenta = page.getByRole('dialog', { name: usuario.username });
+    await expect(cuenta).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(cuenta).toHaveCount(0);
+    await expect(menuUsuario).toBeFocused();
+  } finally {
+    await api(`/usuarios/${usuario.id}/setups/${creado.data.setup_creado.id}`, { method: 'DELETE', token: usuario.token });
+  }
+});
+
+test('las pestañas entran enteras desde 1280 px y la pestaña del navegador dice la sección', async ({ page }) => {
+  for (const ancho of [1280, 1440]) {
+    await page.setViewportSize({ width: ancho, height: 800 });
+    await page.goto('/dashboard?tab=catalog');
+    const pestanas = page.getByRole('tablist', { name: 'Secciones del dashboard' }).getByRole('tab');
+    await expect(pestanas.first()).toBeVisible();
+    const cortadas = await pestanas.evaluateAll(els => {
+      const lista = els[0].parentElement!.getBoundingClientRect();
+      return els.filter(e => { const r = e.getBoundingClientRect(); return r.left < lista.left - 1 || r.right > lista.right + 1; }).map(e => e.textContent);
+    });
+    expect(cortadas, `${ancho} px`).toEqual([]);
+  }
+  await expect(page).toHaveTitle('Catálogo · MixxMatch');
+  await page.getByRole('tab', { name: 'Sinergia' }).click();
+  await expect(page).toHaveTitle('Sinergia · MixxMatch');
+  await page.goto('/dashboard?tab=ajustar&vista=comparar');
+  await expect(page).toHaveTitle('Comparar curvas · MixxMatch');
+});
+
+test('Fuentes Hi-Res compara los servicios de streaming y si llegan sin cambios al DAC', async ({ page }) => {
+  await page.goto('/dashboard?tab=sources');
+  await expect(page).toHaveTitle('Fuentes Hi-Res · MixxMatch');
+  const servicios = page.getByTestId('servicio-streaming');
+  await expect(servicios).toHaveCount(6);
+  await expect(servicios.filter({ hasText: 'Qobuz' })).toContainText('Modo exclusivo');
+  await expect(servicios.filter({ hasText: 'Apple Music' })).toContainText('Pasa por el mezclador');
+  await expect(servicios.filter({ hasText: 'YouTube Music' })).toContainText('con pérdida');
 });

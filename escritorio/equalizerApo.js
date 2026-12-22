@@ -4,6 +4,10 @@
 // instante a todo el audio de Windows. MixxMatch escribe su EQ en MixxMatch.txt
 // y agrega una sola vez "Include: MixxMatch.txt" al final de config.txt, así no
 // pisa la configuración que el usuario ya tenga. Qué perfil escribir lo decide eqSistema.js.
+// Única excepción: Equalizer APO se instala con un ejemplo activo (baja 6 dB y realza los
+// graves) que se sumaría a cada perfil. Si config.txt tiene solo ese ejemplo, al escribir el EQ
+// se comentan sus líneas y queda una copia de la configuración anterior. Cualquier otra
+// instrucción activa no se toca: el estado la informa para avisar que se suma al perfil.
 // =========================================================================
 
 const fs = require('node:fs/promises');
@@ -13,6 +17,20 @@ const { execFile } = require('node:child_process');
 const ARCHIVO_EQ = 'MixxMatch.txt';
 const LINEA_INCLUDE = `Include: ${ARCHIVO_EQ}`;
 const LARGO_MAXIMO = 64 * 1024;
+
+// El config.txt con el que se instala Equalizer APO: preamp de -6 dB, el realce de graves de
+// example.txt y un GraphicEQ plano
+const CONFIG_DE_FABRICA = [
+  'Preamp: -6 dB',
+  'Include: example.txt',
+  'GraphicEQ: 25 0; 40 0; 63 0; 100 0; 160 0; 250 0; 400 0; 630 0; 1000 0; 1600 0; 2500 0; 4000 0; 6300 0; 10000 0; 16000 0'
+];
+// Cómo empieza cada línea del ejemplo que comenta MixxMatch, y la copia de config.txt de antes
+const MARCA_DESACTIVADA = '# Desactivado por MixxMatch (ejemplo de Equalizer APO): ';
+const COPIA_ORIGINAL = 'config.antes-de-MixxMatch.txt';
+// Cuántas instrucciones ajenas se informan y cuánto de cada una (el estado viaja a la ventana)
+const MAXIMO_OTRAS = 20;
+const LARGO_OTRA = 200;
 
 // Solo se aceptan las líneas que genera MixxMatch (paramétrico o GraphicEQ).
 // Equalizer APO tiene comandos más potentes (Copy, Eval, Device...) que no hace falta permitir.
@@ -43,6 +61,46 @@ function conInclude(configActual) {
   if (yaIncluido) return configActual;
   const separador = configActual === '' || configActual.endsWith('\n') ? '' : '\r\n';
   return `${configActual}${separador}# Agregado por MixxMatch: el EQ que aplicás desde la app\r\n${LINEA_INCLUDE}\r\n`;
+}
+
+// Una línea de config.txt lista para comparar: sin espacios de más ni mayúsculas
+function normalizarLinea(linea) {
+  return linea.trim().replace(/\s*;\s*/g, '; ').replace(/\s+/g, ' ').toLowerCase();
+}
+
+// Instrucciones activas de config.txt que no son de MixxMatch (sin comentarios ni líneas vacías)
+function lineasAjenas(config) {
+  const include = normalizarLinea(LINEA_INCLUDE);
+  return config.split(/\r?\n/)
+    .map(l => l.trim())
+    .filter(l => l !== '' && !l.startsWith('#') && normalizarLinea(l) !== include);
+}
+
+// true si, además de MixxMatch, config.txt tiene exactamente el ejemplo con el que se instala Equalizer APO
+function esConfigDeFabrica(config) {
+  const ajenas = lineasAjenas(config).map(normalizarLinea);
+  const fabrica = CONFIG_DE_FABRICA.map(normalizarLinea);
+  return ajenas.length === fabrica.length && ajenas.every((l, i) => l === fabrica[i]);
+}
+
+// config.txt con las líneas del ejemplo de fábrica comentadas (el resto queda igual)
+function sinEjemplo(config) {
+  const fabrica = new Set(CONFIG_DE_FABRICA.map(normalizarLinea));
+  return config.split(/\r?\n/)
+    .map(l => (!l.trim().startsWith('#') && fabrica.has(normalizarLinea(l)) ? `${MARCA_DESACTIVADA}${l.trim()}` : l))
+    .join('\r\n');
+}
+
+// true si MixxMatch ya comentó el ejemplo de fábrica en config.txt
+function ejemploDesactivado(config) {
+  const marca = MARCA_DESACTIVADA.trim().toLowerCase();
+  return config.split(/\r?\n/).some(l => l.trim().toLowerCase().startsWith(marca));
+}
+
+// Fecha y hora del comentario de MixxMatch.txt, siempre con la hora de 0 a 23 (el formato de
+// es-AR por defecto puede salir en 12 horas sin "a. m." ni "p. m.")
+function fechaAplicado(fecha = new Date()) {
+  return fecha.toLocaleString('es-AR', { hourCycle: 'h23' });
 }
 
 // Lee un valor del registro de Windows (null si no existe)
@@ -98,7 +156,12 @@ function errorLegible(error) {
   return error instanceof Error ? error : new Error(String(error));
 }
 
-// Si Equalizer APO está instalado, dónde, y si hay un EQ de MixxMatch sonando
+/**
+ * Si Equalizer APO está instalado, dónde, y si hay un EQ de MixxMatch sonando. Además:
+ *  ejemploDeFabrica:   config.txt tiene el ejemplo de fábrica activo (se desactiva al escribir el EQ)
+ *  ejemploDesactivado: MixxMatch ya lo comentó; copiaOriginal es la copia de antes (si existe)
+ *  otrasLineas:        otras instrucciones activas, que se suman al EQ de MixxMatch
+ */
 async function estado() {
   const carpeta = await carpetaConfig();
   if (!carpeta) return { disponible: false, motivo: 'Equalizer APO solo existe en Windows.' };
@@ -107,11 +170,17 @@ async function estado() {
   }
   const config = await fs.readFile(path.join(carpeta, 'config.txt'), 'utf8').catch(() => '');
   const eq = await fs.readFile(path.join(carpeta, ARCHIVO_EQ), 'utf8').catch(() => '');
+  const deFabrica = esConfigDeFabrica(config);
+  const desactivado = ejemploDesactivado(config);
   return {
     disponible: true,
     ruta: carpeta,
     incluido: conInclude(config) === config,
-    activo: /^(Filter|GraphicEQ)/im.test(eq)
+    activo: /^(Filter|GraphicEQ)/im.test(eq),
+    ejemploDeFabrica: deFabrica,
+    ejemploDesactivado: desactivado,
+    copiaOriginal: desactivado && (await existe(path.join(carpeta, COPIA_ORIGINAL))) ? COPIA_ORIGINAL : null,
+    otrasLineas: deFabrica ? [] : lineasAjenas(config).slice(0, MAXIMO_OTRAS).map(l => l.slice(0, LARGO_OTRA))
   };
 }
 
@@ -120,7 +189,8 @@ function nombreSeguro(nombre) {
   return String(nombre).replace(/[\r\n]+/g, ' ').slice(0, 120);
 }
 
-// Escribe MixxMatch.txt y se asegura de que config.txt lo incluya
+// Escribe MixxMatch.txt y se asegura de que config.txt lo incluya. Si config.txt tiene solo el
+// ejemplo de fábrica, lo comenta y guarda antes una copia (si ya hay una, no la pisa).
 async function escribirEq(contenido) {
   const info = await estado();
   if (!info.disponible) throw new Error(info.motivo);
@@ -128,7 +198,12 @@ async function escribirEq(contenido) {
     await escribirSeguro(path.join(info.ruta, ARCHIVO_EQ), contenido);
     const rutaConfig = path.join(info.ruta, 'config.txt');
     const config = await fs.readFile(rutaConfig, 'utf8').catch(() => '');
-    const nuevo = conInclude(config);
+    let nuevo = conInclude(config);
+    if (esConfigDeFabrica(config)) {
+      const rutaCopia = path.join(info.ruta, COPIA_ORIGINAL);
+      if (!(await existe(rutaCopia))) await escribirSeguro(rutaCopia, config);
+      nuevo = conInclude(sinEjemplo(config));
+    }
     if (nuevo !== config) await escribirSeguro(rutaConfig, nuevo);
   } catch (error) {
     throw errorLegible(error);
@@ -138,7 +213,7 @@ async function escribirEq(contenido) {
 // Hace sonar el EQ en todo el sistema
 async function aplicar(texto, nombre = 'EQ de MixxMatch') {
   const eq = validarTextoApo(texto);
-  await escribirEq(`# MixxMatch: ${nombreSeguro(nombre)}\r\n# Aplicado el ${new Date().toLocaleString('es-AR')}\r\n${eq}\r\n`);
+  await escribirEq(`# MixxMatch: ${nombreSeguro(nombre)}\r\n# Aplicado el ${fechaAplicado()}\r\n${eq}\r\n`);
 }
 
 // Apaga los filtros pero deja el preamp: así se compara con y sin EQ al mismo volumen
@@ -158,4 +233,8 @@ async function quitar() {
   }
 }
 
-module.exports = { validarTextoApo, conInclude, estado, aplicar, comparar, quitar, rutaConfigurador, ARCHIVO_EQ, LINEA_INCLUDE };
+module.exports = {
+  validarTextoApo, conInclude, esConfigDeFabrica, sinEjemplo, lineasAjenas, fechaAplicado,
+  estado, aplicar, comparar, quitar, rutaConfigurador,
+  ARCHIVO_EQ, LINEA_INCLUDE, CONFIG_DE_FABRICA, MARCA_DESACTIVADA, COPIA_ORIGINAL
+};

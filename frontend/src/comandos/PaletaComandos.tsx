@@ -3,8 +3,8 @@
 // Ventana de búsqueda para hacer cualquier cosa sin el mouse: ir a una sección o a un ajuste,
 // cambiar el tema, ver un equipo en el catálogo y, en la app de escritorio, manejar el EQ del
 // sistema. Qué comandos hay lo decide comandos.ts; acá se muestran y se ejecutan.
-// Usa cmdk para la lista y el teclado (flechas, Enter, Escape). Se descarga recién la primera vez
-// que se abre, así no pesa en el arranque.
+// Usa cmdk para la lista y el teclado (flechas y Enter); Escape la cierra y, mientras está abierta,
+// el foco no sale de ella. Se descarga recién la primera vez que se abre, así no pesa en el arranque.
 // =========================================================================
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -13,6 +13,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { CornerDownLeft, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '../app/components/ui/utils';
+import { useFocoAtrapado } from '../app/components/teclado';
 import { almacen } from '../configuracion/almacen';
 import { plataformaActual, puenteEscritorio } from '../plataforma/plataforma';
 import { useEstadoApp } from '../plataforma/useEstadoApp';
@@ -44,7 +45,9 @@ export default function PaletaComandos({ onCerrar }: { onCerrar: () => void }) {
   const estado = useEstadoApp();
   const [texto, setTexto] = useState('');
   const [equipos, setEquipos] = useState<EquipoParaComando[]>([]);
-  const anterior = useRef<HTMLElement | null>(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+  const caja = useRef<HTMLDivElement>(null);
+  const entrada = useRef<HTMLInputElement>(null);
+  useFocoAtrapado(true, caja, onCerrar, entrada);
   const plataforma = plataformaActual();
   // El Recomendador vive en el dashboard (en la app, también en Configuración, que usa la misma disposición)
   const enDashboard = pathname.startsWith('/dashboard') || (plataforma === 'escritorio' && pathname.startsWith('/configuracion'));
@@ -52,11 +55,7 @@ export default function PaletaComandos({ onCerrar }: { onCerrar: () => void }) {
   useEffect(() => {
     let vigente = true;
     cargarEquipos().then(lista => { if (vigente) setEquipos(lista); });
-    const foco = anterior.current;
-    return () => {
-      vigente = false;
-      foco?.focus?.();
-    };
+    return () => { vigente = false; };
   }, []);
 
   const comandos = useMemo(
@@ -85,16 +84,17 @@ export default function PaletaComandos({ onCerrar }: { onCerrar: () => void }) {
   return (
     <div className="fixed inset-0 z-[65] flex items-start justify-center p-4 pt-[12vh] bg-black/50 backdrop-blur-sm" onMouseDown={e => { if (e.target === e.currentTarget) onCerrar(); }}>
       <Command
+        ref={caja}
         label="Paleta de comandos"
         shouldFilter={false}
         loop
         data-testid="paleta"
-        onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); onCerrar(); } }}
         className="w-full max-w-xl rounded-[2rem] bg-[var(--c-bg)] border border-[var(--c-border)] shadow-2xl overflow-hidden"
       >
         <div className="flex items-center gap-3 px-5 border-b border-[var(--c-border)]">
           <Search className="w-4 h-4 text-[var(--c-text-muted)] shrink-0" aria-hidden="true" />
           <Command.Input
+            ref={entrada}
             autoFocus
             value={texto}
             onValueChange={setTexto}
@@ -120,12 +120,12 @@ export default function PaletaComandos({ onCerrar }: { onCerrar: () => void }) {
                   onSelect={() => ejecutar(comando.accion)}
                   className={cn(
                     'group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-[var(--c-text)] cursor-pointer',
-                    'data-[selected=true]:bg-[var(--c-primary)] data-[selected=true]:text-white'
+                    'data-[selected=true]:bg-[var(--c-primary-solid)] data-[selected=true]:text-[var(--c-on-primary)]'
                   )}
                 >
                   <span className="flex-1 min-w-0 truncate">{comando.titulo}</span>
                   {comando.detalle && (
-                    <span className="text-[11px] font-semibold text-[var(--c-text-muted)] group-data-[selected=true]:text-white/80 shrink-0">{comando.detalle}</span>
+                    <span className="text-[11px] font-semibold text-[var(--c-text-muted)] group-data-[selected=true]:text-[var(--c-on-primary)] shrink-0">{comando.detalle}</span>
                   )}
                   <CornerDownLeft className="w-3.5 h-3.5 opacity-0 group-data-[selected=true]:opacity-100 shrink-0" aria-hidden="true" />
                 </Command.Item>

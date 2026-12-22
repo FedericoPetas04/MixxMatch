@@ -19,7 +19,7 @@ import { usePreferencia } from './usePreferencias';
 export const CLASE_FILA = 'p-4 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)]';
 export const CLASE_SELECT = 'p-2.5 rounded-xl bg-[var(--c-card-bg)] border border-[var(--c-border)] font-bold text-xs text-[var(--c-text)] outline-none focus:border-[var(--c-primary)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed max-w-full';
 export const CLASE_BOTON = 'px-3 py-2 rounded-xl text-xs font-extrabold border border-[var(--c-border)] bg-[var(--c-card-bg)] text-[var(--c-text)] hover:border-[var(--c-primary)] transition-colors disabled:opacity-50 inline-flex items-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)]';
-export const CLASE_BOTON_PRIMARIO = 'px-3 py-2 rounded-xl text-xs font-extrabold bg-[var(--c-primary)] text-white shadow-md hover:opacity-90 transition-opacity disabled:opacity-50 inline-flex items-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--c-bg)]';
+export const CLASE_BOTON_PRIMARIO = 'px-3 py-2 rounded-xl text-xs font-extrabold bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-md hover:opacity-90 transition-opacity disabled:opacity-50 inline-flex items-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--c-bg)]';
 
 // Muestra el motivo si un cambio no se pudo guardar
 const avisarError = (error: unknown) => toast.error(error instanceof Error ? error.message : 'No se pudo guardar el ajuste');

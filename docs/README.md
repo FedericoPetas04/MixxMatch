@@ -24,6 +24,7 @@ Funciona como **aplicación web** (React + Express + PostgreSQL) y como **aplica
 | [Datos del catálogo](datos-del-catalogo.md) | Fuentes y licencias, importador, normalización, firma sonora y cobertura |
 | [App de escritorio](app-de-escritorio.md) | Electron, puente nativo, EQ en todo el sistema con Equalizer APO, EQ automático por salida, Dispositivos, bandeja y atajos, enlaces `mixxmatch://`, archivos `.mixxeq`, avisos, barra de tareas, diagnóstico, instalador y actualizaciones |
 | [Tests](tests.md) | Tests unitarios, de punta a punta (Playwright) e integración continua |
+| [Pruebas a mano](pruebas-a-mano.md) | Recorrido para probar a mano todas las funciones de la web, la administración y la app de escritorio antes de publicar |
 | [Glosario](glosario.md) | Términos de audio y del proyecto |
 
 ## Funciones principales

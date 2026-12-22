@@ -29,6 +29,7 @@ export const CAMPOS_AURICULAR: Campo[] = [
   { id: 'driver_type', label: 'Transductor', tipo: 'select', opciones: ['dinamico', 'planar_magnetico', 'balanced_armature', 'electrostatico', 'hibrido', 'otro'] },
   { id: 'sound_signature', label: 'Firma sonora', tipo: 'select', opciones: FIRMAS, ayuda: 'Cargada a mano queda como origen "manual" y el importador no la pisa' },
   { id: 'needs_energizer', label: 'Necesita energizador (electrostático)', tipo: 'bool' },
+  { id: 'dac_integrado', label: 'Trae su propio DAC y amplificador (USB o inalámbrico)', tipo: 'bool' },
   { id: 'source_url', label: 'URL del documento del fabricante', tipo: 'texto', completo: true }
 ];
 

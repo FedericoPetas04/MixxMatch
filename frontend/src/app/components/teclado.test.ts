@@ -1,11 +1,12 @@
 // =========================================================================
 // MIXXMATCH FRONTEND - TESTS DEL TECLADO EN LISTAS
-// Adónde lleva cada tecla en las pestañas (en fila) y en los menús (en columna).
+// Adónde lleva cada tecla en las pestañas (en fila) y en los menús (en columna), y qué panel
+// abierto atiende el teclado cuando hay varios.
 // Correr con: npm test
 // =========================================================================
 
 import { describe, expect, it } from 'vitest';
-import { indiceConTecla } from './teclado';
+import { anotarPanel, indiceConTecla } from './teclado';
 import { idDePanel, idDePestana, propsDePanel } from './Pestanas';
 
 describe('indiceConTecla', () => {
@@ -49,5 +50,34 @@ describe('identificadores de las pestañas', () => {
     expect(idDePestana('dashboard', 'catalog')).toBe('dashboard-pestana-catalog');
     expect(idDePanel('dashboard')).toBe('dashboard-panel');
     expect(propsDePanel('admin', 'curvas')).toEqual({ id: 'admin-panel', role: 'tabpanel', 'aria-labelledby': 'admin-pestana-curvas' });
+  });
+});
+
+describe('paneles abiertos', () => {
+  it('solo el último que se abrió atiende el teclado', () => {
+    const modal = anotarPanel();
+    expect(modal.arriba()).toBe(true);
+    const confirmacion = anotarPanel();
+    expect(confirmacion.arriba()).toBe(true);
+    expect(modal.arriba()).toBe(false);
+    confirmacion.cerrar();
+    expect(modal.arriba()).toBe(true);
+    modal.cerrar();
+  });
+
+  it('cerrar uno del medio deja arriba al último', () => {
+    const a = anotarPanel();
+    const b = anotarPanel();
+    const c = anotarPanel();
+    b.cerrar();
+    expect(c.arriba()).toBe(true);
+    c.cerrar();
+    expect(a.arriba()).toBe(true);
+    // Cerrar dos veces no rompe nada
+    c.cerrar();
+    a.cerrar();
+    const d = anotarPanel();
+    expect(d.arriba()).toBe(true);
+    d.cerrar();
   });
 });

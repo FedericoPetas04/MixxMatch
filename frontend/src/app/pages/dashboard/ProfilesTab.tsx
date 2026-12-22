@@ -6,8 +6,9 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
-import { Plus, Download, Sparkles, FolderHeart, X, FileInput } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { Plus, Download, Sparkles, FolderHeart, FileInput } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { Dialogo } from '../../components/Dialogo';
 import { toast } from 'sonner';
 import { type Usuario } from '../../../services/authService';
 import { type CatalogItem } from '../../../services/catalogService';
@@ -20,17 +21,20 @@ import { importarTextoEq } from './peq';
 import { funcionDisponible } from '../../../plataforma/funciones';
 import { cn } from '../../components/ui/utils';
 import { confirmar } from '../../components/Confirmar';
+import { OpcionesEquipos } from './OpcionesEquipos';
 
 interface ProfilesTabProps {
   usuario: Usuario | null;
   catalog: CatalogItem[];
+  // Inventario del usuario: sus auriculares van primero en los selectores
+  inventory?: string[];
   selectedHpId: string | '';
   setSelectedHpId: (id: string) => void;
   selectedSrcId: string | '';
 }
 
 // Vista Ecualizar completa
-export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, selectedSrcId }: ProfilesTabProps) {
+export function ProfilesTab({ usuario, catalog, inventory = [], selectedHpId, setSelectedHpId, selectedSrcId }: ProfilesTabProps) {
   const headphones = useMemo(() => catalog.filter(c => c.type === 'headphone'), [catalog]);
   const [configs, setConfigs] = useState<CustomConfigDB[]>([]);
   const [officialProfiles, setOfficialProfiles] = useState<DSPProfileDB[]>([]);
@@ -97,11 +101,11 @@ export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, s
 
   const handleClonarOficial = async (perfilId: string) => {
     if (!usuario?.id) {
-      toast.error('Debes iniciar sesión para clonar perfiles');
+      toast.error('Iniciá sesión para clonar perfiles');
       return;
     }
     if (!selectedHpId) {
-      toast.error('Selecciona un auricular primero');
+      toast.error('Elegí un auricular primero');
       return;
     }
 
@@ -202,7 +206,7 @@ export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, s
 
   const handleCreateNewConfig = async (name: string, hpId: string, bandasImportadas?: PEQBand[]) => {
     if (!usuario?.id) {
-      toast.error('Debes iniciar sesión para crear perfiles');
+      toast.error('Iniciá sesión para crear perfiles');
       return;
     }
 
@@ -238,40 +242,44 @@ export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, s
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-black text-[var(--c-text)] tracking-tight mb-1 flex items-center gap-2">
-            <FolderHeart className="w-7 h-7 text-[var(--c-primary)]" /> Laboratorio DSP & Perfiles
+            <FolderHeart className="w-7 h-7 text-[var(--c-primary)]" /> Laboratorio DSP y perfiles
           </h1>
           <p className="text-[var(--c-text-muted)] text-sm">
-            Personaliza tus ecualizaciones o clona presets de la comunidad (AutoEQ, oratory1990, Rtings) vía OPRA.
+            Personalizá tus ecualizaciones o cloná perfiles de la comunidad (AutoEQ, oratory1990, Rtings) vía OPRA.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <div className="flex p-1 rounded-2xl bg-[var(--c-card-bg)] border border-[var(--c-border)]">
             <button
+              type="button"
               onClick={() => setViewMode('custom')}
+              aria-pressed={viewMode === 'custom'}
               className={cn(
-                "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all",
-                viewMode === 'custom' ? "bg-[var(--c-primary)] text-white shadow-sm" : "text-[var(--c-text-muted)] hover:text-[var(--c-text)]"
+                "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap",
+                viewMode === 'custom' ? "bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-sm" : "text-[var(--c-text-muted)] hover:text-[var(--c-text)]"
               )}
             >
-              Mis Perfiles ({configs.length})
+              Mis perfiles ({configs.length})
             </button>
             <button
+              type="button"
               onClick={() => setViewMode('official')}
+              aria-pressed={viewMode === 'official'}
               className={cn(
-                "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5",
-                viewMode === 'official' ? "bg-[var(--c-primary)] text-white shadow-sm" : "text-[var(--c-text-muted)] hover:text-[var(--c-text)]"
+                "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap",
+                viewMode === 'official' ? "bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-sm" : "text-[var(--c-text-muted)] hover:text-[var(--c-text)]"
               )}
             >
-              <Sparkles className="w-3.5 h-3.5" /> Oficiales ({officialProfiles.length})
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" /> Oficiales ({officialProfiles.length})
             </button>
           </div>
 
           <button 
             onClick={() => setIsNewModalOpen(true)}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] hover:bg-[var(--c-primary)] hover:text-white transition-all shadow-sm"
+            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] hover:bg-[var(--c-primary-solid)] hover:text-[var(--c-on-primary)] transition-all shadow-sm whitespace-nowrap"
           >
-            <Plus className="w-4 h-4" /> Nuevo Perfil
+            <Plus className="w-4 h-4" /> Nuevo perfil
           </button>
         </div>
       </div>
@@ -281,33 +289,59 @@ export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, s
           {viewMode === 'custom' ? (
             <>
               <p className="text-xs font-black uppercase tracking-widest text-[var(--c-text-muted)] px-1">
-                Tus Configuraciones ({configs.length})
+                Tus perfiles ({configs.length})
               </p>
-              <ProfileList 
-                configs={configs} 
-                catalog={catalog}
-                selectedId={selectedConfig?.id || ''} 
-                onSelect={setSelectedConfig} 
-                onActivate={handleActivateProfile} 
-                onDelete={handleEliminarConfig}
-              />
+              {configs.length === 0 && !isLoading ? (
+                <div className="p-6 rounded-[2rem] border border-dashed border-[var(--c-border)] bg-[var(--c-card-bg)] text-center space-y-3" data-testid="sin-perfiles">
+                  <p className="text-sm font-extrabold text-[var(--c-text)]">Todavía no tenés perfiles</p>
+                  <p className="text-xs font-medium text-[var(--c-text-muted)] leading-relaxed">
+                    Creá uno desde cero, cloná uno oficial o calculalo con AutoEQ para tu auricular.
+                  </p>
+                  <div className="flex flex-col gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setIsNewModalOpen(true)}
+                      className="w-full py-2.5 rounded-xl text-xs font-bold bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] hover:opacity-90 flex items-center justify-center gap-2 transition-opacity"
+                    >
+                      <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Nuevo perfil
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('official')}
+                      className="w-full py-2.5 rounded-xl text-xs font-bold bg-[var(--c-bg)] border border-[var(--c-border)] text-[var(--c-text)] hover:border-[var(--c-primary)] flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-[var(--c-primary)]" aria-hidden="true" /> Ver los oficiales
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <ProfileList
+                  configs={configs}
+                  catalog={catalog}
+                  selectedId={selectedConfig?.id || ''}
+                  onSelect={setSelectedConfig}
+                  onActivate={handleActivateProfile}
+                  onDelete={handleEliminarConfig}
+                />
+              )}
             </>
           ) : (
             <>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[var(--c-text-muted)] block">
-                  Filtrar Oficiales por Auricular:
+                <label htmlFor="filtro-oficiales" className="text-[10px] font-black uppercase tracking-wider text-[var(--c-text-muted)] block">
+                  Perfiles oficiales de
                 </label>
                 <select
+                  id="filtro-oficiales"
                   value={selectedHpId}
                   onChange={(e) => setSelectedHpId(e.target.value)}
                   className="w-full p-2.5 rounded-xl bg-[var(--c-card-bg)] border border-[var(--c-border)] text-xs font-bold text-[var(--c-text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)] cursor-pointer"
                 >
-                  {headphones.map(hp => (
-                    <option key={hp.id} value={hp.id}>
-                      {hp.name}{hp.officialProfiles ? ` (${hp.officialProfiles} ${hp.officialProfiles === 1 ? 'perfil' : 'perfiles'})` : ''}
-                    </option>
-                  ))}
+                  <OpcionesEquipos
+                    items={headphones}
+                    inventario={inventory}
+                    texto={hp => `${hp.name}${hp.officialProfiles ? ` (${hp.officialProfiles} ${hp.officialProfiles === 1 ? 'perfil' : 'perfiles'})` : ''}`}
+                  />
                 </select>
               </div>
 
@@ -323,7 +357,7 @@ export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, s
                       className="p-5 rounded-[2rem] border border-[var(--c-border)] bg-[var(--c-card-bg)] shadow-sm space-y-3"
                     >
                       <div>
-                        <span className="text-[10px] font-black uppercase tracking-wider text-[var(--c-primary)] bg-[var(--c-primary-light)] px-2.5 py-0.5 rounded-full">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-[var(--c-primary-dark)] bg-[var(--c-primary-light)] px-2.5 py-0.5 rounded-full">
                           {prof.author || 'Oficial'}
                         </span>
                         <h4 className="font-extrabold text-sm text-[var(--c-text)] mt-1.5">
@@ -337,9 +371,9 @@ export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, s
 
                       <button
                         onClick={() => handleClonarOficial(prof.id)}
-                        className="w-full py-2.5 rounded-xl text-xs font-bold bg-[var(--c-secondary)] text-white hover:opacity-90 flex items-center justify-center gap-2 shadow-sm transition-opacity"
+                        className="w-full py-2.5 rounded-xl text-xs font-bold bg-[var(--c-secondary-solid)] text-[var(--c-on-primary)] hover:opacity-90 flex items-center justify-center gap-2 shadow-sm transition-opacity"
                       >
-                        <Download className="w-3.5 h-3.5" /> Clonar para Modificar
+                        <Download className="w-3.5 h-3.5" /> Clonar para editar
                       </button>
                     </div>
                   ))
@@ -390,7 +424,7 @@ export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, s
             </>
           ) : (
             <div className="p-12 text-center rounded-[2rem] border border-[var(--c-border)] text-[var(--c-text-muted)] font-medium bg-[var(--c-card-bg)]">
-              {isLoading ? 'Cargando curvas de audio...' : 'Selecciona o clona un perfil para comenzar a calibrar faders.'}
+              {isLoading ? 'Cargando curvas de audio...' : 'Elegí o cloná un perfil para empezar a ajustar sus bandas.'}
             </div>
           )}
         </div>
@@ -400,6 +434,7 @@ export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, s
         {isNewModalOpen && (
           <NewPresetModal
             catalog={catalog}
+            inventario={inventory}
             hpInicial={selectedHpId}
             onClose={() => setIsNewModalOpen(false)} 
             onCreate={handleCreateNewConfig} 
@@ -414,8 +449,9 @@ export function ProfilesTab({ usuario, catalog, selectedHpId, setSelectedHpId, s
 // =========================================================================
 // MÓDULO 8: MODALES
 // =========================================================================
-function NewPresetModal({ catalog, hpInicial, onClose, onCreate }: {
+function NewPresetModal({ catalog, inventario, hpInicial, onClose, onCreate }: {
   catalog: CatalogItem[];
+  inventario: string[];
   hpInicial: string;
   onClose: () => void;
   onCreate: (name: string, hpId: string, bandas?: PEQBand[]) => void;
@@ -442,90 +478,76 @@ function NewPresetModal({ catalog, hpInicial, onClose, onCreate }: {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Nuevo perfil PEQ"
-        className="w-full max-w-md max-h-[92vh] overflow-y-auto p-6 md:p-8 rounded-[2.5rem] bg-[var(--c-card-bg)] border border-[var(--c-border)] shadow-2xl relative space-y-6"
-      >
-        <button onClick={onClose} aria-label="Cerrar" className="absolute top-6 right-6 p-2 rounded-full bg-[var(--c-bg)] border border-[var(--c-border)]">
-          <X className="w-4 h-4" />
-        </button>
+    <Dialogo etiqueta="Nuevo perfil PEQ" onCerrar={onClose} ancho="max-w-md" cerrarAlTocarFondo={false}>
+      <div className="flex items-center gap-3">
+        <div className="w-10 h-10 rounded-2xl bg-[var(--c-primary-light)] flex items-center justify-center text-[var(--c-primary-dark)]">
+          <Plus className="w-5 h-5" />
+        </div>
+        <div>
+          <h2 className="text-lg font-black">Nuevo perfil PEQ</h2>
+          <p className="text-xs text-[var(--c-text-muted)] font-medium">Ponele un nombre y elegí su auricular</p>
+        </div>
+      </div>
 
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-[var(--c-primary-light)] flex items-center justify-center text-[var(--c-primary-dark)]">
-            <Plus className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-lg font-black">Nuevo Perfil PEQ</h2>
-            <p className="text-xs text-[var(--c-text-muted)] font-medium">Asigna un nombre y auricular asociado</p>
-          </div>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-1.5">
+          <label htmlFor="nuevo-perfil-nombre" className="text-xs font-bold text-[var(--c-text-muted)] uppercase tracking-wider block">Nombre del perfil</label>
+          <input
+            id="nuevo-perfil-nombre"
+            type="text"
+            required
+            placeholder="Ej. Realce de Voces / Graves"
+            maxLength={100}
+            value={presetName}
+            onChange={(e) => setPresetName(e.target.value)}
+            className="w-full px-4 py-3 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] text-sm font-semibold outline-none focus:border-[var(--c-primary)]"
+          />
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-[var(--c-text-muted)] uppercase tracking-wider block">Nombre del Perfil</label>
-            <input 
-              type="text"
-              required
-              placeholder="Ej. Realce de Voces / Graves"
-              maxLength={100}
-              value={presetName}
-              onChange={(e) => setPresetName(e.target.value)}
-              className="w-full px-4 py-3 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] text-sm font-semibold outline-none focus:border-[var(--c-primary)]"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-[var(--c-text-muted)] uppercase tracking-wider block">Auricular</label>
-            <select
-              value={selectedHpId}
-              onChange={(e) => setSelectedHpId(e.target.value)}
-              className="w-full px-4 py-3 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] text-sm font-semibold outline-none focus:border-[var(--c-primary)] cursor-pointer"
-            >
-              {headphones.map(hp => (
-                <option key={hp.id} value={hp.id}>{hp.name}</option>
-              ))}
-            </select>
-          </div>
-
-          <label className="flex items-center gap-2 text-xs font-bold cursor-pointer select-none">
-            <input type="checkbox" checked={importar} onChange={(e) => setImportar(e.target.checked)} className="accent-[var(--c-primary)] w-4 h-4" />
-            <FileInput className="w-4 h-4 text-[var(--c-primary)]" /> Importar un EQ existente (Equalizer APO, AutoEQ, squig.link)
-          </label>
-
-          {importar && (
-            <div className="space-y-1.5">
-              <textarea
-                aria-label="Texto del EQ a importar"
-                rows={6}
-                placeholder={'Preamp: -6.2 dB\nFilter 1: ON PK Fc 105 Hz Gain 5.5 dB Q 0.70\nFilter 2: ON LSC Fc 105 Hz Gain 3.0 dB Q 0.71'}
-                value={textoEq}
-                onChange={(e) => setTextoEq(e.target.value)}
-                className="w-full px-4 py-3 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] text-xs font-mono outline-none focus:border-[var(--c-primary)]"
-              />
-              <p className="text-[11px] font-medium text-[var(--c-text-muted)]">¿Lo tenés en un archivo? Arrastrá el .txt o el .mixxeq a la ventana.</p>
-              {importado && (
-                <p className={cn("text-[11px] font-bold", importado.bandas.length > 0 ? 'text-emerald-600' : 'text-rose-600')}>
-                  {importado.bandas.length} filtro(s) reconocido(s){importado.descartadas > 0 ? ` • ${importado.descartadas} descartado(s)` : ''}
-                  {importado.preampDb !== null ? ` • el preamp (${importado.preampDb} dB) se recalcula al exportar` : ''}
-                </p>
-              )}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            className="w-full py-3.5 rounded-2xl font-extrabold text-sm text-white bg-linear-to-r from-[var(--c-secondary)] to-[var(--c-primary)] shadow-md hover:scale-[1.02] transition-all mt-4"
+        <div className="space-y-1.5">
+          <label htmlFor="nuevo-perfil-auricular" className="text-xs font-bold text-[var(--c-text-muted)] uppercase tracking-wider block">Auricular</label>
+          <select
+            id="nuevo-perfil-auricular"
+            value={selectedHpId}
+            onChange={(e) => setSelectedHpId(e.target.value)}
+            className="w-full px-4 py-3 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] text-sm font-semibold outline-none focus:border-[var(--c-primary)] cursor-pointer"
           >
-            Guardar Configuración
-          </button>
-        </form>
-      </motion.div>
-    </div>
+            <OpcionesEquipos items={headphones} inventario={inventario} />
+          </select>
+        </div>
+
+        <label className="flex items-center gap-2 text-xs font-bold cursor-pointer select-none">
+          <input type="checkbox" checked={importar} onChange={(e) => setImportar(e.target.checked)} className="accent-[var(--c-primary)] w-4 h-4" />
+          <FileInput className="w-4 h-4 text-[var(--c-primary)]" /> Importar un EQ existente (Equalizer APO, AutoEQ, squig.link)
+        </label>
+
+        {importar && (
+          <div className="space-y-1.5">
+            <textarea
+              aria-label="Texto del EQ a importar"
+              rows={6}
+              placeholder={'Preamp: -6.2 dB\nFilter 1: ON PK Fc 105 Hz Gain 5.5 dB Q 0.70\nFilter 2: ON LSC Fc 105 Hz Gain 3.0 dB Q 0.71'}
+              value={textoEq}
+              onChange={(e) => setTextoEq(e.target.value)}
+              className="w-full px-4 py-3 rounded-2xl bg-[var(--c-bg)] border border-[var(--c-border)] text-xs font-mono outline-none focus:border-[var(--c-primary)]"
+            />
+            <p className="text-[11px] font-medium text-[var(--c-text-muted)]">¿Lo tenés en un archivo? Arrastrá el .txt o el .mixxeq a la ventana.</p>
+            {importado && (
+              <p className={cn("text-[11px] font-bold", importado.bandas.length > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')}>
+                {importado.bandas.length} filtro(s) reconocido(s){importado.descartadas > 0 ? ` • ${importado.descartadas} descartado(s)` : ''}
+                {importado.preampDb !== null ? ` • el preamp (${importado.preampDb} dB) se recalcula al exportar` : ''}
+              </p>
+            )}
+          </div>
+        )}
+
+        <button
+          type="submit"
+          className="w-full py-3.5 rounded-2xl font-extrabold text-sm text-[var(--c-on-primary)] bg-linear-to-r from-[var(--c-secondary-solid)] to-[var(--c-primary-solid)] shadow-md hover:scale-[1.02] transition-all mt-4"
+        >
+          Crear perfil
+        </button>
+      </form>
+    </Dialogo>
   );
 }

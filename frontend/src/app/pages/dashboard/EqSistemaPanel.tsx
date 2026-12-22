@@ -75,7 +75,7 @@ export function EqSistemaPanel({ nombre, bandas }: EqSistemaPanelProps) {
             <button
               onClick={() => ejecutar('aplicar')}
               disabled={ocupado || bandas.length === 0}
-              className="flex-1 py-3 rounded-xl text-xs font-extrabold bg-[var(--c-primary)] text-white shadow-md hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
+              className="flex-1 py-3 rounded-xl text-xs font-extrabold bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-md hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {ocupado ? <Loader2 className="w-4 h-4 animate-spin" /> : <MonitorSpeaker className="w-4 h-4" />} Aplicar al sistema
             </button>

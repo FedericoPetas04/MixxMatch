@@ -54,6 +54,10 @@ export interface CrearConfigDTO {
   is_active?: boolean;
 }
 
+// Aviso (en window) de que cambiaron los perfiles de la cuenta: se creó, editó, activó o borró uno
+export const EVENTO_PERFILES = 'mixxmatch:perfiles';
+const avisarCambio = () => window.dispatchEvent(new CustomEvent(EVENTO_PERFILES));
+
 // Llamadas de perfiles de EQ
 export const peqService = {
   // Obtener las configuraciones personalizadas del usuario
@@ -73,6 +77,7 @@ export const peqService = {
       auth: true,
       errorPorDefecto: 'Error al guardar configuración PEQ'
     });
+    avisarCambio();
     return data.config_creada;
   },
 
@@ -84,6 +89,7 @@ export const peqService = {
       auth: true,
       errorPorDefecto: 'Error al actualizar ecualización PEQ'
     });
+    avisarCambio();
     return data.config_actualizada;
   },
 
@@ -94,6 +100,7 @@ export const peqService = {
       auth: true,
       errorPorDefecto: 'Error al eliminar perfil PEQ'
     });
+    avisarCambio();
   },
 
   // Obtener perfiles de fábrica oficiales para un auricular
@@ -118,6 +125,7 @@ export const peqService = {
       auth: true,
       errorPorDefecto: 'Error al clonar perfil oficial'
     });
+    avisarCambio();
     return data.config_custom;
   }
 };

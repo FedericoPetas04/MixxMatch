@@ -12,10 +12,10 @@ import { test, expect, _electron, type ElectronApplication, type Page } from '@p
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { RAIZ, api, entornoConLibrerias, fijarTamano, leerUsuario } from '../apoyo';
+import { RAIZ, api, entornoConLibrerias, fijarTamano, leerUsuario, rutaDeElectron } from '../apoyo';
 
 const CARPETA_APP = path.join(RAIZ, 'escritorio');
-const ELECTRON = path.join(CARPETA_APP, 'node_modules', 'electron', 'dist', process.platform === 'win32' ? 'electron.exe' : 'electron');
+const ELECTRON = rutaDeElectron();
 // Salidas simuladas, como las informa el ayudante (factorForma 3 = auriculares, 1 = parlantes)
 const AURICULARES = { id: '{0.0.0.00000000}.{auriculares-prueba}', nombre: 'Auriculares de prueba (USB)', factorForma: 3, apo: true };
 const PARLANTES = { id: '{0.0.0.00000000}.{parlantes-prueba}', nombre: 'Parlantes de prueba', factorForma: 1, apo: false };
@@ -125,7 +125,7 @@ test('arranca en los primeros pasos y después en Inicio, sin cuenta ni landing,
   await expect(pasos.locator('[data-paso]')).toHaveCount(2);
   await expect(pasos.locator('[data-paso="primer-perfil"]')).toContainText('Aplicá tu primer EQ');
   await expect(pasos.locator('[data-paso="cuenta"]')).toContainText('opcional');
-  await expect(ventana.getByTestId('panel-cadena')).toContainText('Iniciá sesión para guardar tu inventario');
+  await expect(ventana.getByTestId('panel-cadena')).toContainText('la cadena queda guardada en esta PC');
   // El catálogo se puede ver sin cuenta
   await secciones().getByRole('button', { name: 'Catálogo' }).click();
   await expect(ventana).toHaveURL(/tab=catalog/);
@@ -144,8 +144,8 @@ test('arranca en los primeros pasos y después en Inicio, sin cuenta ni landing,
   const cuenta = ventana.getByRole('button', { name: `Cuenta de ${usuario.username}` });
   await expect(cuenta).toBeVisible();
   await cuenta.click();
-  await expect(ventana.getByRole('menuitem', { name: 'Mi Cuenta' })).toBeVisible();
-  await expect(ventana.getByRole('menuitem', { name: 'Cerrar Sesión' })).toBeVisible();
+  await expect(ventana.getByRole('menuitem', { name: 'Mi cuenta' })).toBeVisible();
+  await expect(ventana.getByRole('menuitem', { name: 'Cerrar sesión' })).toBeVisible();
   await ventana.keyboard.press('Escape');
   await expect(ventana.getByRole('menu')).toHaveCount(0);
   await expect(ventana.getByTestId('inicio-pasos').locator('[data-paso="cuenta"]')).toHaveCount(0);
@@ -346,11 +346,11 @@ test('la barra lateral lleva a cada sección, se pliega y recuerda cómo quedó,
 
   // Mi cadena: muestra la cadena y el inventario, y se cierra a una franja
   const cadena = ventana.getByTestId('panel-cadena');
-  await expect(cadena).toContainText('Cadena de Sonido Activa');
-  await expect(cadena).toContainText('Mi Inventario');
+  await expect(cadena).toContainText('Cadena de sonido activa');
+  await expect(cadena).toContainText('Mi inventario');
   await cadena.getByRole('button', { name: 'Cerrar Mi cadena' }).click();
   await expect(cadena).toHaveAttribute('data-abierto', 'false');
-  await expect(cadena).not.toContainText('Cadena de Sonido Activa');
+  await expect(cadena).not.toContainText('Cadena de sonido activa');
 
   // Al volver a abrir la app queda como se dejó
   await ventana.reload();
@@ -359,7 +359,7 @@ test('la barra lateral lleva a cada sección, se pliega y recuerda cómo quedó,
   await ventana.getByTestId('panel-cadena').getByRole('button', { name: 'Abrir Mi cadena' }).click();
   await ventana.getByTestId('barra-lateral').getByRole('button', { name: 'Mostrar los nombres de las secciones' }).click();
   await expect(ventana.getByTestId('barra-lateral')).toHaveAttribute('data-plegada', 'false');
-  await expect(ventana.getByTestId('panel-cadena')).toContainText('Cadena de Sonido Activa');
+  await expect(ventana.getByTestId('panel-cadena')).toContainText('Cadena de sonido activa');
 
   // El Recomendador se abre desde la barra lateral
   await ventana.getByTestId('barra-lateral').getByRole('button', { name: 'Recomendador' }).click();
@@ -391,7 +391,7 @@ test('con la ventana angosta el contenido conserva su lugar', async () => {
 
     // Mi cadena se abre por encima: el contenido no se achica. Escape o un clic afuera la cierran.
     await cadena.getByRole('button', { name: 'Abrir Mi cadena' }).click();
-    await expect(cadena).toContainText('Cadena de Sonido Activa');
+    await expect(cadena).toContainText('Cadena de sonido activa');
     expect(await anchoDelContenido()).toBe(1100 - 68 - 48);
     await ventana.keyboard.press('Escape');
     await expect(cadena).toHaveAttribute('data-abierto', 'false');
@@ -783,6 +783,9 @@ test('EQ del sistema: comparar, EQ automático por salida y perfiles guardados',
   await expect(ventana.getByTestId('eq-sistema-ahora')).toContainText('Auriculares');
   await expect(ventana.getByTestId('salida-sin-apo')).toHaveCount(0);
   await expect(ventana.getByTestId('deteccion-salidas')).toContainText('Salidas simuladas');
+  // config.txt tiene una instrucción propia (no es el ejemplo de fábrica): no se toca y se avisa que se suma
+  await expect(ventana.getByTestId('eq-sistema-otras-lineas')).toContainText('Include: example.txt');
+  await expect(ventana.getByTestId('eq-sistema-ejemplo-desactivado')).toHaveCount(0);
   // En Linux no hay bandeja ni arranque con Windows
   await expect(ventana.getByRole('switch', { name: 'Arrancar con Windows' })).toHaveCount(0);
 

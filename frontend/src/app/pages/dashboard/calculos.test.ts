@@ -6,7 +6,7 @@
 // Tests de los cálculos del frontend (sinergia, PEQ y curvas). Correr con: npm test
 import { describe, it, expect } from 'vitest';
 import type { CatalogItem } from '../../../services/catalogService';
-import { calcularSinergia, estimarHiss, resumirSinergia, sensibilidadDbV } from './sinergia';
+import { calcularSinergia, estimarHiss, mensajeDacIntegrado, resumirSinergia, sensibilidadDbV } from './sinergia';
 import { gananciaTotal, calcularPreamp, exportarEqualizerAPO, exportarGraphicEq, importarTextoEq } from './peq';
 import { GRILLA, suavizar, ajustarTarget, desvioRms, SIN_AJUSTES } from './curvas';
 import { funcionDisponible } from '../../../plataforma/funciones';
@@ -70,6 +70,44 @@ describe('sinergia', () => {
     expect(calcularSinergia(auricular({ needsEnergizer: true }), fuente()).motivo).toBe('energizador');
     expect(calcularSinergia(auricular({ sensitivity: null }), fuente()).motivo).toBe('sin_sensibilidad');
     expect(resumirSinergia(calcularSinergia(auricular({ needsEnergizer: true }), fuente())).nivel).toBe('ok');
+  });
+
+  it('el resumen de la cadena cuenta el EQ activo y lo dice', () => {
+    // 91,8 dB/mW a 300 Ω con 140 mW: alcanza para 110 dB, y deja de alcanzar con un EQ que baja 9 dB
+    const hp = auricular({ impedance: 300, sensitivity: 91.8 });
+    const dac = fuente({ powerOutput: { '32': 1220, '300': 140 } });
+    const sinEq = resumirSinergia(calcularSinergia(hp, dac));
+    expect(sinEq.nivel).toBe('good');
+    expect(sinEq.mensaje).not.toMatch(/EQ activo/);
+    const suave = resumirSinergia(calcularSinergia(hp, dac, { preampDb: -3 }));
+    expect(suave.nivel).toBe('good');
+    expect(suave.mensaje).toMatch(/Potencia suficiente.*preamp de tu EQ activo \(-3\.0 dB\)/);
+    const fuerte = resumirSinergia(calcularSinergia(hp, dac, { preampDb: -9 }));
+    expect(fuerte.nivel).toBe('warning');
+    expect(fuerte.mensaje).toMatch(/Cuello de botella.*preamp de tu EQ activo \(-9\.0 dB\)/);
+  });
+
+  it('un auricular con DAC integrado no necesita fuente: no se calcula potencia y el resumen lo explica', () => {
+    const usb = auricular({ dacIntegrado: true });
+    const sinFuente = calcularSinergia(usb, null);
+    expect(sinFuente.motivo).toBe('dac_integrado');
+    expect(sinFuente.pct).toBe(0);
+    // Con una fuente elegida en la cadena tampoco se calcula, y se avisa que no se usa
+    const conFuente = resumirSinergia(calcularSinergia(usb, fuente()));
+    expect(conFuente.nivel).toBe('good');
+    expect(conFuente.mensaje).toBe(mensajeDacIntegrado(true));
+    expect(conFuente.mensaje).toMatch(/la fuente de la cadena no se usa/);
+    expect(mensajeDacIntegrado(false)).toMatch(/sin fuente aparte/);
+    // Un auricular común sin fuente no tiene con qué calcular
+    expect(calcularSinergia(auricular(), null).motivo).toBe('sin_potencia');
+  });
+
+  it('un auricular con DAC integrado usado por cable con una fuente se calcula como uno común', () => {
+    const conCable = calcularSinergia(auricular({ dacIntegrado: true }), fuente(), { porCable: true });
+    const comun = calcularSinergia(auricular(), fuente());
+    expect(conCable.motivo).toBeUndefined();
+    expect(conCable.pct).toBe(comun.pct);
+    expect(conCable.nivel).toBe(comun.nivel);
   });
 });
 

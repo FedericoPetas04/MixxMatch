@@ -2,7 +2,8 @@
 // MIXXMATCH E2E - APP DE ESCRITORIO: PRIMEROS PASOS
 // Abre la app con una carpeta de datos vacía y recorre los tres pasos de la primera vez: Equalizer
 // APO listo, elegir el auricular y aplicar el perfil propuesto (el oficial, y en otro auricular un
-// AutoEQ calculado con su medición). También el caso sin Equalizer APO instalado.
+// AutoEQ calculado con su medición). El auricular elegido queda en Mi cadena, sin cuenta, y la cadena
+// se recuerda al volver a abrir. También el caso sin Equalizer APO instalado.
 // Los auriculares de prueba se eligen del catálogo real a través de la API.
 // Necesita `npm run build:escritorio` y `npm install` en escritorio/.
 // =========================================================================
@@ -11,10 +12,10 @@ import { test, expect, _electron, type ElectronApplication, type Page } from '@p
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { RAIZ, api, entornoConLibrerias } from '../apoyo';
+import { RAIZ, api, entornoConLibrerias, fijarTamano, rutaDeElectron } from '../apoyo';
 
 const CARPETA_APP = path.join(RAIZ, 'escritorio');
-const ELECTRON = path.join(CARPETA_APP, 'node_modules', 'electron', 'dist', process.platform === 'win32' ? 'electron.exe' : 'electron');
+const ELECTRON = rutaDeElectron();
 const SALIDA = { id: '{0.0.0.00000000}.{auriculares-prueba}', nombre: 'Auriculares de prueba (USB)', factorForma: 3, apo: true };
 
 let carpeta: string;
@@ -57,7 +58,12 @@ test('con Equalizer APO listo, aplica el perfil oficial del auricular y no vuelv
   const { headphones } = (await api<{ headphones: { brand: string; model: string; perfiles_oficiales: number; tiene_medicion: boolean }[] }>('/headphones')).data;
   const conOficial = headphones.find(h => h.perfiles_oficiales > 0)!;
   const conMedicion = headphones.find(h => h.tiene_medicion && !h.perfiles_oficiales)!;
+  const { sources } = (await api<{ sources: { id: string; brand: string; model: string }[] }>('/sources')).data;
+  const fuente = sources.find(s => `${s.brand} ${s.model}` === 'FiiO K7')!;
   const datos = path.join(carpeta, 'datos');
+  // Equalizer APO recién instalado: config.txt con el ejemplo que trae (baja 6 dB y realza los graves)
+  const configDeFabrica = 'Preamp: -6 dB\r\nInclude: example.txt\r\nGraphicEQ: 25 0; 40 0; 63 0; 100 0; 160 0; 250 0; 400 0; 630 0; 1000 0; 1600 0; 2500 0; 4000 0; 6300 0; 10000 0; 16000 0\r\n';
+  fs.writeFileSync(path.join(carpeta, 'apo', 'config.txt'), configDeFabrica);
 
   let { app, ventana } = await abrir(datos, path.join(carpeta, 'apo'));
   try {
@@ -70,6 +76,8 @@ test('con Equalizer APO listo, aplica el perfil oficial del auricular y no vuelv
     await expect(apo.locator('[data-chequeo="instalado"]')).toHaveAttribute('data-ok', 'true');
     await expect(apo.locator('[data-chequeo="salida"]')).toHaveAttribute('data-ok', 'true');
     await expect(apo.getByTestId('pasos-instalar-apo')).toHaveCount(0);
+    await expect(apo.locator('[data-chequeo="solo"]')).toHaveAttribute('data-ok', 'null');
+    await expect(apo.locator('[data-chequeo="solo"]')).toContainText('lo desactiva al aplicar el primer EQ');
     await apo.getByRole('button', { name: 'Seguir' }).click();
 
     // Paso 2: el auricular, con los que tienen perfil marcados
@@ -89,6 +97,19 @@ test('con Equalizer APO listo, aplica el perfil oficial del auricular y no vuelv
     await expect(ventana.getByTestId('inicio-perfil')).toContainText(nombre);
     expect(eqSonando()).toContain(`# MixxMatch: ${nombre}`);
     expect(eqSonando()).toMatch(/^Filter 1:/m);
+    // Mi cadena arranca con el auricular que se acaba de elegir
+    await fijarTamano(app);
+    await expect(ventana.getByTestId('panel-cadena')).toContainText(nombre);
+
+    // El ejemplo de fábrica quedó comentado (con una copia de antes) y no se suma al perfil
+    const config = fs.readFileSync(path.join(carpeta, 'apo', 'config.txt'), 'utf8');
+    expect(config).not.toMatch(/^(Preamp|Include: example|GraphicEQ)/m);
+    expect(config).toMatch(/^# Desactivado por MixxMatch \(ejemplo de Equalizer APO\): Preamp: -6 dB$/m);
+    expect(config).toMatch(/^Include: MixxMatch\.txt$/m);
+    expect(fs.readFileSync(path.join(carpeta, 'apo', 'config.antes-de-MixxMatch.txt'), 'utf8')).toBe(configDeFabrica);
+    const chequeoSolo = ventana.getByTestId('inicio-apo').locator('[data-chequeo="solo"]');
+    await expect(chequeoSolo).toHaveAttribute('data-ok', 'true');
+    await expect(chequeoSolo).toContainText('quedó desactivado');
 
     // Desde Configuración se pueden volver a ver: esta vez, un auricular con medición y sin perfil
     await ventana.goto('app://mixxmatch/configuracion?seccion=general');
@@ -102,6 +123,12 @@ test('con Equalizer APO listo, aplica el perfil oficial del auricular y no vuelv
     await ventana.getByTestId('paso-perfil').getByRole('button', { name: 'Aplicar al sistema' }).click();
     await expect(ventana.getByTestId('inicio-perfil')).toContainText(`${otro} · AutoEQ hacia`);
     expect(eqSonando()).toMatch(/^Filter 1:/m);
+    await expect(ventana.getByTestId('panel-cadena')).toContainText(otro);
+
+    // La fuente se elige en Sinergia y, sin cuenta, la cadena queda guardada en esta PC
+    await ventana.goto('app://mixxmatch/dashboard?tab=synergy');
+    await ventana.locator('#sinergia-src').selectOption({ value: fuente.id });
+    await expect(ventana.getByTestId('panel-cadena')).toContainText(`${fuente.brand} ${fuente.model}`);
   } finally {
     await app.close();
   }
@@ -112,6 +139,9 @@ test('con Equalizer APO listo, aplica el perfil oficial del auricular y no vuelv
     await expect(ventana.getByTestId('shell-escritorio')).toBeVisible();
     await expect(ventana.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible();
     expect(ventana.url()).not.toContain('bienvenida');
+    await fijarTamano(app);
+    await expect(ventana.getByTestId('panel-cadena')).toContainText(`${conMedicion.brand} ${conMedicion.model}`);
+    await expect(ventana.getByTestId('panel-cadena')).toContainText(`${fuente.brand} ${fuente.model}`);
   } finally {
     await app.close();
   }

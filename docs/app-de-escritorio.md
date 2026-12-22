@@ -106,7 +106,7 @@ Lo implementa `escritorio/preload.js` siguiendo el contrato `PuenteEscritorio` d
 | `version` | Versión de la app |
 | `apiUrl` | Servidor elegido en Configuración con el que arrancó la app (`null` = el del build) |
 | `capacidades` | Lo que la app puede hacer en este sistema: `sistema` (`windows`, `mac` o `linux`), `motorEq` (`equalizer-apo` o `null`) y `botonesVentana` (de qué lado dibuja el sistema los botones de la ventana). La interfaz lo consulta en lugar de dar por hecho Windows |
-| `estadoEqSistema()` | Si Equalizer APO está instalado, en qué carpeta, si `config.txt` ya incluye MixxMatch y si hay un EQ sonando |
+| `estadoEqSistema()` | Si Equalizer APO está instalado, en qué carpeta, si `config.txt` ya incluye MixxMatch, si hay un EQ sonando, si su ejemplo de fábrica está activo o ya se desactivó (y la copia de antes) y las otras instrucciones activas que se suman al perfil |
 | `aplicarEqSistema(textoApo, nombre?)` | Hace sonar el EQ en todo Windows y lo guarda en la app con su nombre |
 | `quitarEqSistema()` | Deja el sistema sin EQ |
 | `textoPerfilGuardado(id)` | Nombre y texto de un perfil guardado en la app (para subirlo a la cuenta) |
@@ -165,8 +165,8 @@ El código propio de la disposición de escritorio está en `frontend/src/escrit
 
 ### Barra lateral, Inicio y Mi cadena
 - **Barra lateral** (`BarraLateral.tsx`): reemplaza a las pestañas de la web. Las secciones salen del mismo registro que la web (`pages/dashboard/secciones.ts`), agrupadas, y cada vista de Ajustar sonido es un ítem más. Abajo están el Recomendador y la cuenta. Se pliega a solo íconos.
-- **Inicio** (`InicioEscritorio.tsx`): la primera pantalla. Muestra en vivo la salida de audio (con su volumen y un aviso si un programa la usa en modo exclusivo), el perfil que suena con su preamp, el interruptor del EQ, los tres chequeos de Equalizer APO (instalado, puesto en la salida actual, incluido en su configuración), los últimos perfiles para cambiar con un clic y los pasos pendientes. Se actualiza sola cuando el cambio viene de la bandeja, del atajo o de enchufar otro auricular.
-- **Mi cadena** (`PanelCadena.tsx`): la cadena activa y el inventario, en un panel a la derecha que se abre y se cierra. Usa las mismas piezas que la barra lateral de la web.
+- **Inicio** (`InicioEscritorio.tsx`): la primera pantalla. Muestra en vivo la salida de audio (con su volumen y un aviso si un programa la usa en modo exclusivo), el perfil que suena con su preamp, el interruptor del EQ, los chequeos de Equalizer APO (instalado, puesto en la salida actual, incluido en su configuración y, si está instalado, que nada más se sume al perfil), los últimos perfiles para cambiar con un clic y los pasos pendientes. Se actualiza sola cuando el cambio viene de la bandeja, del atajo o de enchufar otro auricular.
+- **Mi cadena** (`PanelCadena.tsx`): la cadena activa y el inventario, en un panel a la derecha que se abre y se cierra. Usa las mismas piezas que la barra lateral de la web. Sin cuenta, la cadena elegida se recuerda en esta PC.
 - La sección sigue en la URL (`?tab=` y `?vista=`), igual que en la web: los links son los mismos y el botón "atrás" funciona.
 - La app recuerda si la barra quedó plegada y si Mi cadena quedó abierta.
 - **Ventana angosta:** por debajo de 1240 px la barra lateral queda en solo íconos, y por debajo de 1400 px Mi cadena se abre por encima del contenido en lugar de correrlo. El contenido nunca queda apretado.
@@ -178,7 +178,7 @@ Una segunda ventana (`/mini`, `MiniVentana.tsx`) de 340 × 172, sin marco, siemp
 La primera vez que se abre la app, sin perfiles guardados, se muestran tres pasos (`/bienvenida`, `PrimerArranque.tsx`):
 
 1. **Equalizer APO:** si está instalado, puesto en la salida actual e incluido en su configuración. Si falta, cómo instalarlo, con el link a su página y "Volver a comprobar"; si está pero no en la salida actual, abre su programa para elegir las salidas.
-2. **Tu auricular:** se busca en el catálogo; los que tienen perfil oficial o medición aparecen primero y marcados.
+2. **Tu auricular:** se busca en el catálogo; los que tienen perfil oficial o medición aparecen primero y marcados. El elegido queda en Mi cadena.
 3. **Tu perfil:** el oficial del auricular (prefiere oratory1990, después AutoEQ) o, si no tiene, un AutoEQ calculado con su medición hacia la curva objetivo de su forma. Se ve la curva y se aplica a todo el sistema; queda guardado en la app.
 
 Se puede omitir en cualquier momento y volver a ver desde Configuración › General. No se ofrece a quien ya tiene perfiles guardados ni en un sistema sin motor de EQ.
@@ -402,7 +402,7 @@ Un archivo se abre con doble clic o "Abrir con" (la app), arrastrándolo a la ve
 
 ### Copiar diagnóstico
 
-Configuración › Avanzado › **Copiar diagnóstico** (`diagnostico.js`) arma un texto para pedir ayuda: versión de la app, de Electron y de Chromium, sistema, aceleración por hardware, Equalizer APO, cuántos perfiles hay y si suena uno, EQ automático, las salidas con su tipo, formato y volumen, qué se puede controlar, los atajos que fallaron y los últimos 20 errores y avisos del registro. No lleva los nombres ni el texto de los perfiles ni nada de la cuenta, y pasa por el mismo filtro que el registro (carpeta del usuario, emails y tokens). Queda en el portapapeles y se muestra en la pantalla: **nada sale de la PC**.
+Configuración › Avanzado › **Copiar diagnóstico** (`diagnostico.js`) arma un texto para pedir ayuda: versión de la app, de Electron y de Chromium, sistema, aceleración por hardware, Equalizer APO (con el estado de su ejemplo de fábrica y cuántas instrucciones ajenas tiene `config.txt`), cuántos perfiles hay y si suena uno, EQ automático, las salidas con su tipo, formato y volumen, qué se puede controlar, los atajos que fallaron y los últimos 20 errores y avisos del registro. No lleva los nombres ni el texto de los perfiles ni nada de la cuenta, y pasa por el mismo filtro que el registro (carpeta del usuario, emails y tokens). Queda en el portapapeles y se muestra en la pantalla: **nada sale de la PC**.
 
 ## Equalizer APO
 
@@ -410,9 +410,11 @@ Configuración › Avanzado › **Copiar diagnóstico** (`diagnostico.js`) arma 
 
 1. **Busca la carpeta config** en el registro (`HKLM\SOFTWARE\EqualizerAPO\ConfigPath`) o en `C:\Program Files\EqualizerAPO\config`. Si no existe, la app explica cómo instalar Equalizer APO.
 2. **Valida el texto:** solo acepta líneas `Preamp:`, `Filter N: ON PK|LSC|HSC…` y `GraphicEQ:`, más comentarios, hasta 64 KB. Rechaza cualquier otro comando de Equalizer APO.
-3. **Escribe el EQ** en `MixxMatch.txt`, con el nombre del perfil y la fecha. Apagado para comparar, escribe solo el `Preamp:`.
+3. **Escribe el EQ** en `MixxMatch.txt`, con el nombre del perfil y la fecha (hora de 0 a 23). Apagado para comparar, escribe solo el `Preamp:`.
 4. **Agrega una sola vez** `Include: MixxMatch.txt` al final de `config.txt`, sin tocar la configuración que el usuario ya tenga.
-5. **Sin EQ** deja `MixxMatch.txt` sin filtros (el `Include` queda, sin efecto).
+5. **Desactiva el ejemplo de fábrica.** Equalizer APO se instala con un `config.txt` de ejemplo activo: `Preamp: -6 dB`, `Include: example.txt` (realza los graves) y un `GraphicEQ` plano. Como se sumaría a cada perfil, si `config.txt` tiene solo esas tres líneas (además de las de MixxMatch), al escribir el EQ las comenta con `# Desactivado por MixxMatch (ejemplo de Equalizer APO):`. Antes guarda la configuración en `config.antes-de-MixxMatch.txt`, en la misma carpeta, si esa copia no existe. La comparación no distingue mayúsculas ni espacios.
+6. **Informa lo que se suma.** Cualquier otra instrucción activa de `config.txt` no se toca: `estado()` la devuelve en `otrasLineas` (hasta 20). Inicio y los primeros pasos lo muestran en el chequeo "solo", y EQ del sistema lista esas líneas y explica cómo desactivarlas.
+7. **Sin EQ** deja `MixxMatch.txt` sin filtros (el `Include` queda, sin efecto).
 
 Las escrituras son atómicas (archivo temporal + renombrar). Si Windows no deja escribir, el mensaje explica que hay que abrir el Configurator de Equalizer APO una vez o ejecutar la app como administrador.
 
@@ -470,6 +472,7 @@ Ver [Tests](tests.md).
 - **Desde WSL o Linux, sin Wine:** electron-builder edita el ícono y los datos del ejecutable con una biblioteca en JavaScript, y para sacar el desinstalador del instalador el script usa su lector en JavaScript (el que usa en macOS) en lugar de Wine.
 - **Lo que registra el instalador** (todo para el usuario, en `HKCU`): la app en "Agregar o quitar programas", el protocolo `mixxmatch://`, la extensión `.mixxeq` y MixxMatch en "Abrir con" de los `.txt`, **sin** quedar como programa predeterminado de los `.txt` (`instalador/installer.nsh`).
 - **Al desinstalar** se borra todo eso, más las descargas de las actualizaciones. Los datos del usuario (`%APPDATA%\MixxMatch`) quedan.
+- **Dependencias y `npm audit`:** lo que viaja dentro de la app (electron-updater) no tiene avisos; `package.json` fija con `overrides` el `semver` 7 corregido que usan electron-updater y electron-builder. Los avisos que quedan (glob, minimatch y tar dentro de electron-builder 26.18, la última estable) son de las herramientas que arman el instalador en la PC del desarrollador con los archivos propios del proyecto: no llegan al usuario. No se usa `npm audit fix --force`, que bajaría electron-builder a la 24.
 
 ### Actualizaciones
 

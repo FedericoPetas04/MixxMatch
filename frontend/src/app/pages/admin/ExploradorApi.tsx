@@ -48,11 +48,11 @@ const ENDPOINTS: Endpoint[] = [
   { metodo: 'POST', ruta: '/headphones/:headphoneId/dsp-profiles/:id/clone', descripcion: 'Clonar un perfil oficial como propio', permiso: 'sesión', usadoEn: 'Ajustar sonido › Ecualizar' },
   { metodo: 'POST', ruta: '/usuarios/forgot-password', descripcion: 'Pedir el link de recuperación (responde igual exista o no la cuenta)', permiso: 'público', usadoEn: 'Acceso', cuerpo: { email: 'usuario@ejemplo.com' } },
   { metodo: 'POST', ruta: '/usuarios/reset-password', descripcion: 'Contraseña nueva con el token del email', permiso: 'público', usadoEn: 'Restablecer contraseña', cuerpo: { token: '…', password: 'nueva-contraseña' } },
-  { metodo: 'GET', ruta: '/usuarios/profile/:id', descripcion: 'Perfil de un usuario', permiso: 'dueño', usadoEn: 'Mi Cuenta, Recomendador' },
-  { metodo: 'PUT', ruta: '/usuarios/update-preferences/:id', descripcion: 'Preferencias (parcial)', permiso: 'dueño', usadoEn: 'Mi Cuenta, Recomendador', cuerpo: { environment: 'home_office' } },
+  { metodo: 'GET', ruta: '/usuarios/profile/:id', descripcion: 'Perfil de un usuario', permiso: 'dueño', usadoEn: 'Mi cuenta, Recomendador' },
+  { metodo: 'PUT', ruta: '/usuarios/update-preferences/:id', descripcion: 'Preferencias (parcial)', permiso: 'dueño', usadoEn: 'Mi cuenta, Recomendador', cuerpo: { environment: 'home_office' } },
   { metodo: 'GET', ruta: '/usuarios/setup/:id', descripcion: 'Setup activo de un usuario (resumen)', permiso: 'dueño' },
-  { metodo: 'POST', ruta: '/usuarios/change-password', descripcion: 'Cambiar la contraseña propia (cierra las demás sesiones)', permiso: 'sesión', usadoEn: 'Mi Cuenta' },
-  { metodo: 'DELETE', ruta: '/usuarios/delete-account/:id', descripcion: 'Borrar una cuenta', permiso: 'dueño', usadoEn: 'Mi Cuenta' },
+  { metodo: 'POST', ruta: '/usuarios/change-password', descripcion: 'Cambiar la contraseña propia (cierra las demás sesiones)', permiso: 'sesión', usadoEn: 'Mi cuenta' },
+  { metodo: 'DELETE', ruta: '/usuarios/delete-account/:id', descripcion: 'Borrar una cuenta', permiso: 'dueño', usadoEn: 'Mi cuenta' },
   { metodo: 'GET', ruta: '/usuarios/:usuarioId/setups', descripcion: 'Setups de un usuario', permiso: 'dueño', usadoEn: 'Dashboard' },
   { metodo: 'GET', ruta: '/usuarios/:usuarioId/setups/:id', descripcion: 'Un setup', permiso: 'dueño' },
   { metodo: 'DELETE', ruta: '/usuarios/:usuarioId/setups/:id', descripcion: 'Borrar un setup', permiso: 'dueño' },
@@ -66,10 +66,10 @@ const ENDPOINTS: Endpoint[] = [
 
 // Color de la etiqueta de cada método HTTP
 const COLOR_METODO: Record<Metodo, string> = {
-  GET: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  GET: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30',
   POST: 'bg-sky-50 text-sky-700 border-sky-200',
-  PUT: 'bg-amber-50 text-amber-700 border-amber-200',
-  DELETE: 'bg-rose-50 text-rose-700 border-rose-200'
+  PUT: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30',
+  DELETE: 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/30'
 };
 
 // Lista de endpoints, editor del pedido y respuesta
@@ -99,7 +99,7 @@ export function ExploradorApi({ usuarioId }: { usuarioId: string }) {
       try { body = JSON.parse(cuerpo); } catch { toast.error('El cuerpo no es un JSON válido'); return; }
     }
     if (metodo === 'DELETE' && ruta.includes('/delete-account/')) {
-      toast.error('Para borrar cuentas usá "Mi Cuenta": desde acá podrías borrar la tuya sin querer.');
+      toast.error('Para borrar cuentas usá "Mi cuenta": desde acá podrías borrar la tuya sin querer.');
       return;
     }
     setEnviando(true);
@@ -169,7 +169,7 @@ export function ExploradorApi({ usuarioId }: { usuarioId: string }) {
               </button>
             </div>
             {metodo !== 'GET' && (
-              <p className="text-[10px] font-semibold text-amber-700">Los POST, PUT y DELETE cambian datos reales de la base.</p>
+              <p className="text-[10px] font-semibold text-amber-700 dark:text-amber-300">Los POST, PUT y DELETE cambian datos reales de la base.</p>
             )}
           </form>
         </Tarjeta>
@@ -177,7 +177,7 @@ export function ExploradorApi({ usuarioId }: { usuarioId: string }) {
         {respuesta && (
           <Tarjeta className="space-y-3">
             <div className="flex items-center gap-3 text-xs font-bold">
-              <span className={cn('px-2.5 py-1 rounded-full border', respuesta.ok ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200')}>
+              <span className={cn('px-2.5 py-1 rounded-full border', respuesta.ok ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30' : 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/30')}>
                 {respuesta.status}
               </span>
               <span className="text-[var(--c-text-muted)]">{respuesta.ms} ms</span>

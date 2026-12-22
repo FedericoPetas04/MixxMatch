@@ -43,11 +43,13 @@ export function SeccionActiva({ d, vistasEnNavegacion = false }: Props) {
 
         {activeTab === 'synergy' && (
           <SynergyTab
-            usuario={usuario}
             catalog={catalog}
+            eqActivo={d.eqActivo}
+            inventory={inventory}
             selectedHpId={d.selectedHpId} setSelectedHpId={d.setSelectedHpId}
             selectedSrcId={d.selectedSrcId} setSelectedSrcId={d.setSelectedSrcId}
             selectedAmpId={d.selectedAmpId} setSelectedAmpId={d.setSelectedAmpId}
+            sinFuente={d.cadenaSinFuente} usarFuenteAparte={d.usarFuenteAparte}
           />
         )}
 

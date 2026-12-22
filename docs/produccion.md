@@ -5,7 +5,7 @@ Qué hay que configurar para que MixxMatch funcione en un servidor con usuarios 
 Las piezas:
 
 - **Web:** el build de `frontend/` (archivos estáticos).
-- **API:** `backend/`, con Node.js 20.
+- **API:** `backend/`, con Node.js 20 o posterior.
 - **Base:** PostgreSQL 16.
 - **App de escritorio:** usa la misma API (ver [App de escritorio](app-de-escritorio.md)).
 

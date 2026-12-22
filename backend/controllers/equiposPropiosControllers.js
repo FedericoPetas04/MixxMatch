@@ -10,7 +10,7 @@ const auriculares = require('./headphonesControllers');
 const fuentes = require('./sourcesControllers');
 
 // Campos que un usuario puede cargar (el resto del catálogo es información de las fuentes de datos)
-const CAMPOS_AURICULAR = ['brand', 'model', 'impedance_ohms', 'sensitivity_db_mw', 'sensitivity_db_v', 'form_factor', 'acoustic_design', 'driver_type'];
+const CAMPOS_AURICULAR = ['brand', 'model', 'impedance_ohms', 'sensitivity_db_mw', 'sensitivity_db_v', 'form_factor', 'acoustic_design', 'driver_type', 'dac_integrado'];
 const CAMPOS_FUENTE = ['brand', 'model', 'type', 'form_factor', 'power_output_mw', 'output_impedance_ohms', 'max_output_vrms', 'output_noise_uv', 'pcm_max_khz', 'pcm_max_bits'];
 const MAX_EQUIPOS_PROPIOS = 50;
 

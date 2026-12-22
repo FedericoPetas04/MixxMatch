@@ -46,7 +46,7 @@ export function AjustarSonidoTab({ vista, setVista, usuario, catalog, inventory,
           claseIcono="w-3.5 h-3.5"
           clase={elegida => cn(
             'px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap',
-            elegida ? 'bg-[var(--c-primary)] text-white shadow-sm' : 'text-[var(--c-text-muted)] hover:text-[var(--c-text)]'
+            elegida ? 'bg-[var(--c-primary-solid)] text-[var(--c-on-primary)] shadow-sm' : 'text-[var(--c-text-muted)] hover:text-[var(--c-text)]'
           )}
         />
       </div>}
@@ -57,12 +57,13 @@ export function AjustarSonidoTab({ vista, setVista, usuario, catalog, inventory,
             <ProfilesTab
               usuario={usuario}
               catalog={catalog}
+              inventory={inventory}
               selectedHpId={selectedHpId}
               setSelectedHpId={setSelectedHpId}
               selectedSrcId={selectedSrcId}
             />
           )}
-          {vista === 'comparar' && <CurvesTab catalog={catalog} selectedHpId={selectedHpId} />}
+          {vista === 'comparar' && <CurvesTab catalog={catalog} inventory={inventory} selectedHpId={selectedHpId} />}
           {vista === 'probar' && (
             <ProbarAntesTab
               usuario={usuario}

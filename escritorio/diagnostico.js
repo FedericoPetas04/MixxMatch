@@ -35,7 +35,14 @@ function lineaSalida(salida, actualId) {
 function lineaApo(apo) {
   if (!apo) return 'no se sabe';
   if (!apo.disponible) return `no disponible${apo.motivo ? ` (${apo.motivo})` : ''}`;
-  return [`instalado en ${apo.ruta || 's/d'}`, `MixxMatch en config.txt: ${siNo(apo.incluido)}`, `EQ de MixxMatch sonando: ${siNo(apo.activo)}`].join(' · ');
+  const ejemplo = apo.ejemploDeFabrica ? 'activo' : apo.ejemploDesactivado ? 'desactivado por MixxMatch' : 'no está';
+  return [
+    `instalado en ${apo.ruta || 's/d'}`,
+    `MixxMatch en config.txt: ${siNo(apo.incluido)}`,
+    `EQ de MixxMatch sonando: ${siNo(apo.activo)}`,
+    `ejemplo de fábrica: ${ejemplo}`,
+    `otras instrucciones: ${Array.isArray(apo.otrasLineas) ? apo.otrasLineas.length : 's/d'}`
+  ].join(' · ');
 }
 
 /**

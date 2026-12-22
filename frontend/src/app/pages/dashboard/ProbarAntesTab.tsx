@@ -4,7 +4,7 @@
 // una aproximación de cómo sonaría el otro, sin comprarlo.
 // =========================================================================
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ShoppingBag, ArrowRight, AlertTriangle, Info, Loader2, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { type Usuario } from '../../../services/authService';
@@ -36,11 +36,12 @@ export function ProbarAntesTab({ usuario, catalog, inventory, selectedHpId, sele
   const propios = conMedicion.filter(h => inventory.includes(h.id));
   const inicial = conMedicion.some(h => h.id === selectedHpId) ? selectedHpId : propios[0]?.id || '';
 
-  const [tuyoId, setTuyoId] = useState(inicial);
+  // "El que tenés" es el de la cadena (que llega después que el catálogo) hasta que se elija otro acá
+  const [tuyoElegidoId, setTuyoElegidoId] = useState('');
+  const tuyoId = tuyoElegidoId || inicial;
   const [otroId, setOtroId] = useState('');
   const [bandasMax, setBandasMax] = useState(10);
   const [guardando, setGuardando] = useState(false);
-  useEffect(() => { if (!tuyoId && inicial) setTuyoId(inicial); }, [inicial]);
 
   const tuyo = catalog.find(c => c.id === tuyoId);
   const otro = catalog.find(c => c.id === otroId);
@@ -106,7 +107,7 @@ export function ProbarAntesTab({ usuario, catalog, inventory, selectedHpId, sele
         <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-end">
           <label className="space-y-2 text-xs font-bold text-[var(--c-text-muted)] uppercase tracking-wider">
             El auricular que tenés
-            <select value={tuyoId} onChange={(e) => setTuyoId(e.target.value)} className={selectCls}>
+            <select value={tuyoId} onChange={(e) => setTuyoElegidoId(e.target.value)} className={selectCls}>
               <option value="">Elegí tu auricular...</option>
               {propios.length > 0 && <optgroup label="Mi inventario">{propios.map(opcion)}</optgroup>}
               <optgroup label="Catálogo">{conMedicion.filter(h => !inventory.includes(h.id)).map(opcion)}</optgroup>
@@ -150,7 +151,7 @@ export function ProbarAntesTab({ usuario, catalog, inventory, selectedHpId, sele
             {antes !== null && despues !== null && (
               <p className="text-xs font-bold text-[var(--c-text-muted)]">
                 Diferencia con {otro?.name} (20 Hz–10 kHz): {antes.toFixed(1)} dB →{' '}
-                <span className="text-emerald-600">{despues.toFixed(1)} dB con el EQ</span>
+                <span className="text-emerald-600 dark:text-emerald-400">{despues.toFixed(1)} dB con el EQ</span>
                 {' '}• {bandas.length} filtros • preamp {calcularPreamp(bandas).toFixed(1)} dB.
               </p>
             )}
@@ -162,7 +163,7 @@ export function ProbarAntesTab({ usuario, catalog, inventory, selectedHpId, sele
         )}
 
         {(rigsDistintos || formasDistintas) && (
-          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 font-semibold flex gap-2">
+          <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-[11px] text-amber-800 dark:text-amber-200 font-semibold flex gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>
               {formasDistintas ? 'Uno es IEM y el otro no: el aislamiento, la escena y la forma de calzar son muy distintos. ' : ''}
@@ -191,7 +192,7 @@ export function ProbarAntesTab({ usuario, catalog, inventory, selectedHpId, sele
             <button
               onClick={guardarPerfil}
               disabled={guardando}
-              className="flex-1 py-3 rounded-2xl text-xs font-extrabold bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] hover:bg-[var(--c-primary)] hover:text-white transition-all shadow-sm disabled:opacity-50 flex items-center justify-center gap-2"
+              className="flex-1 py-3 rounded-2xl text-xs font-extrabold bg-[var(--c-primary-light)] text-[var(--c-primary-dark)] hover:bg-[var(--c-primary-solid)] hover:text-[var(--c-on-primary)] transition-all shadow-sm disabled:opacity-50 flex items-center justify-center gap-2"
             >
               <Save className="w-4 h-4" /> Guardar como perfil «{nombrePerfil}»
             </button>

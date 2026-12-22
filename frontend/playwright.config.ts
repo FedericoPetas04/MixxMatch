@@ -5,7 +5,10 @@
 // =========================================================================
 
 import { defineConfig } from '@playwright/test';
-import { ARCHIVO_SESION_WEB, WEB, entornoConLibrerias } from './e2e/apoyo';
+import { API, ARCHIVO_SESION_WEB, WEB, entornoConLibrerias } from './e2e/apoyo';
+
+// Puerto de una URL (las que no lo escriben usan el de siempre)
+const puerto = (url: string, porDefecto: string) => new URL(url).port || porDefecto;
 
 export default defineConfig({
   testDir: './e2e',
@@ -26,20 +29,26 @@ export default defineConfig({
     trace: 'retain-on-failure',
     launchOptions: { env: entornoConLibrerias() }
   },
+  // Una carpeta por proyecto. Con testMatch no alcanza: compara la ruta completa, y si el repositorio
+  // está dentro de una carpeta que termina en "web", todos los tests serían de ese proyecto
   projects: [
-    { name: 'web', testMatch: /web\/.*\.spec\.ts/, use: { browserName: 'chromium', viewport: { width: 1440, height: 900 } } },
-    { name: 'web-sesion', testMatch: /sesion\/.*\.spec\.ts/, use: { browserName: 'chromium', viewport: { width: 1440, height: 900 }, storageState: ARCHIVO_SESION_WEB } },
-    { name: 'escritorio', testMatch: /escritorio\/.*\.spec\.ts/ }
+    { name: 'web', testDir: './e2e/web', use: { browserName: 'chromium', viewport: { width: 1440, height: 900 } } },
+    { name: 'web-sesion', testDir: './e2e/sesion', use: { browserName: 'chromium', viewport: { width: 1440, height: 900 }, storageState: ARCHIVO_SESION_WEB } },
+    { name: 'escritorio', testDir: './e2e/escritorio' }
   ],
+  // Los servidores que levanta usan los puertos de E2E_API_URL y E2E_WEB_URL y se conocen entre sí,
+  // sin importar lo que digan los .env
   webServer: [
     {
       command: 'npm --prefix ../backend start',
-      url: 'http://localhost:3000/health',
+      env: { PORT: puerto(API, '3000'), FRONTEND_URL: WEB },
+      url: `${API}/health`,
       reuseExistingServer: true,
       timeout: 30_000
     },
     {
-      command: 'npm run dev -- --port 5173 --strictPort',
+      command: `npm run dev -- --port ${puerto(WEB, '5173')} --strictPort`,
+      env: { VITE_API_URL: API },
       url: WEB,
       reuseExistingServer: true,
       timeout: 60_000
